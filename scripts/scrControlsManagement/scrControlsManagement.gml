@@ -3,11 +3,11 @@ function is_held(control) {
 }
 
 function is_pressed(control) {
-	return keyboard_check_pressed(control);
+	return keyboard_check_pressed(control) || avo_step_pressed(control);
 }
 
 function is_released(control) {
-	return keyboard_check_released(control);
+	return keyboard_check_released(control) || avo_step_released(control);
 }
 
 function is_buffered(control) {

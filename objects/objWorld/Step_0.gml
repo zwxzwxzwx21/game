@@ -36,12 +36,11 @@ if (global.game_started) {
 	
 		if (global.game_paused) {
 			pause_screen = sprite_create_from_surface(application_surface, 0, 0, display_get_gui_width(), display_get_gui_height(), false, false, 0, 0);
-			avo_pause_song(true);
+			avo_pause_song();
 			instance_deactivate_all(true);
 			instance_activate_object(objOnlinePlayer);
 		} else {
 			instance_activate_all();
-			avo_pause_song(false);
 		
 			if (sprite_exists(pause_screen)) {
 				sprite_delete(pause_screen);

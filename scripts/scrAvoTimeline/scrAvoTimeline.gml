@@ -28,8 +28,6 @@ function avo_snap(time) {
 }
 #endregion
 
-global.avo_start_time = 0; //Second of the song to start from, for practicing (debug only, numpad + and -)
-
 function AvoTimeline(owner) constructor {
 	self.owner = owner;
 	self.cues = []; //Always sorted by time
@@ -94,17 +92,11 @@ function avo_shake(strength, steps) {
 	}
 }
 
-///Called by objWorld, because pausing deactivates the controller but not the sound
-function avo_pause_song(paused) {
+///Pausing deactivates the controller but not the sound. The controller resumes it when it's active again
+function avo_pause_song() {
 	with (objAvoController) {
-		if (!audio_exists(song_inst)) {
-			continue;
-		}
-
-		if (paused) {
+		if (audio_exists(song_inst)) {
 			audio_pause_sound(song_inst);
-		} else {
-			audio_resume_sound(song_inst);
 		}
 	}
 }

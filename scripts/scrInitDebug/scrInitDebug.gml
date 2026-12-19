@@ -17,5 +17,8 @@ global.controls_debug = { //Debug controls
 	roomU: vk_pageup,
 	roomD: vk_pagedown,
 	alignL: ord("A"),
-	alignR: ord("D")
+	alignR: ord("D"),
+	freeze: vk_f6,
+	frame: vk_f7,
+	start: vk_f8
 };
