@@ -73,12 +73,39 @@ function avo_orbit(cherries, x, y, turn, radius = undefined, steps = 1) {
 		cherry.orbit_x = x;
 		cherry.orbit_y = y;
 		cherry.orbit_turn = turn;
+		cherry.orbit_turn_goal = turn;
 		cherry.orbit_angle = point_direction(x, y, cherry.x, cherry.y);
 		cherry.orbit_radius = point_distance(x, y, cherry.x, cherry.y);
 		cherry.orbit_target = radius ?? cherry.orbit_radius;
 		cherry.orbit_steps = steps;
 		cherry.speed = 0;
 		cherry.gravity = 0;
+	}
+}
+
+///Circling cherries appear at another distance from their point right away, without flying there
+function avo_orbit_teleport(cherries, radius) {
+	for (var i = 0; i < array_length(cherries); i++) {
+		with (cherries[i]) {
+			orbit_radius = radius;
+			orbit_target = radius;
+			orbit_steps = 0;
+			x = orbit_x + lengthdir_x(radius, orbit_angle);
+			y = orbit_y + lengthdir_y(radius, orbit_angle);
+
+			//Otherwise the trail would show the way between both places
+			trail_x = array_create(AVO_TRAIL_STEPS, x);
+			trail_y = array_create(AVO_TRAIL_STEPS, y);
+		}
+	}
+}
+
+///Changes how fast circling cherries turn, they speed up or slow down smoothly
+function avo_orbit_turn(cherries, turn) {
+	for (var i = 0; i < array_length(cherries); i++) {
+		with (cherries[i]) {
+			orbit_turn_goal = turn;
+		}
 	}
 }
 #endregion

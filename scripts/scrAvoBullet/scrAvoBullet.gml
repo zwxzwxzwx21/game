@@ -104,6 +104,21 @@ function avo_set_speed(cherries, multiplier) {
 	}
 }
 
+///Changes the color of a whole group
+function avo_set_color(cherries, color) {
+	for (var i = 0; i < array_length(cherries); i++) {
+		with (cherries[i]) {
+			image_blend = color;
+		}
+	}
+}
+
+///Colors of the rainbow one after another, "index" can be any number from 0 up
+function avo_rainbow(index) {
+	static colors = [c_red, c_orange, c_yellow, c_lime, c_aqua, #3060FF, c_fuchsia];
+	return colors[floor(index) % array_length(colors)];
+}
+
 ///Makes cherries harmless and fades them out. Takes one cherry, an array, or objAvoCherry for all of them
 function avo_vanish(cherries, steps) {
 	if (is_array(cherries)) {

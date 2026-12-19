@@ -31,32 +31,57 @@ function avo_build_timeline(timeline) {
 #macro AVO_INTRO_BEAT (AVO_BEAT / 2)
 #macro AVO_INTRO_SPEED 12
 
+//The circle starts with 12 cherries, later 10 more fill each of the 12 gaps.
+//With that many it can't be passed through even when it's as big as the screen
+#macro AVO_INTRO_GAPS 12
+#macro AVO_INTRO_FILL 10
+#macro AVO_INTRO_CLOSED 150
+
 function avo_part_intro(timeline) {
-	//Going through the lowest middle platform is punished, the way leads over the left one
+	#region Setup
+	//Only the first 4 are used, so every try looks a bit different
+	intro_shapes = array_shuffle([
+		avo_points_circle(15),
+		avo_points_polygon(3, 5),
+		avo_points_polygon(4, 4),
+		avo_points_polygon(5, 3),
+		avo_points_star(5, [2, 2, 1, 2, 2, 1, 2, 2, 1, 2]),
+		avo_points_heart(17)
+	]);
+
+	intro_colors = array_shuffle([c_red, c_aqua, c_yellow, c_fuchsia, c_lime, c_orange]);
+	intro_cherries = []; //The newest shape
+	intro_ring = [];
+	intro_filled = 0;
 	intro_trap = false;
 
+	//Fills the gaps of the circle until there are "count" new cherries in each one
+	intro_fill = function(count) {
+		while (intro_filled < count && array_length(intro_ring) > 0) {
+			intro_filled++;
+
+			var first = intro_ring[0];
+			var angle = first.orbit_angle + 360 / AVO_INTRO_GAPS * intro_filled / (AVO_INTRO_FILL + 1);
+			var cherries = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, AVO_INTRO_GAPS, first.orbit_radius, angle, 0, 0, {fade: 2});
+
+			avo_orbit(cherries, AVO_INTRO_X, AVO_INTRO_Y, 0, AVO_INTRO_CLOSED, first.orbit_steps);
+			intro_ring = array_concat(intro_ring, cherries);
+		}
+	};
+	#endregion
+
+	#region Trap
+	//Going through the lowest middle platform is punished, the way leads over the left one
 	timeline.during(avo_bar(-1), avo_bar(0, 3.5), function() {
 		if (!intro_trap && collision_rectangle(320, 456, 479, 479, objPlayer, false, true)) {
 			intro_trap = true;
 			avo_spikes(320, 352, 5, 10);
 		}
 	});
+	#endregion
 
-	timeline.at(avo_bar(0), function() {
-		//Only the first 4 are used, so every try looks a bit different
-		intro_shapes = array_shuffle([
-			avo_points_circle(15),
-			avo_points_polygon(3, 5),
-			avo_points_polygon(4, 4),
-			avo_points_polygon(5, 3),
-			avo_points_star(5, [2, 2, 1, 2, 2, 1, 2, 2, 1, 2]),
-			avo_points_heart(17)
-		]);
-
-		intro_colors = array_shuffle([c_red, c_aqua, c_yellow, c_fuchsia, c_lime, c_white]);
-	});
-
-	//The 4 slow hits at the start, each one is a different shape. Whoever is in the middle is inside of them
+	#region 4 slow hits: shapes
+	//Each one is a different shape. Whoever is in the middle is inside of them
 	timeline.beats(avo_bar(0), AVO_INTRO_BEAT, 5, function(i) {
 		//The previous shape was standing still, now it flies away at the normal speed
 		if (i > 0) {
@@ -73,24 +98,61 @@ function avo_part_intro(timeline) {
 	timeline.beats(avo_bar(0) + AVO_INTRO_BEAT / 2, AVO_INTRO_BEAT, 4, function() {
 		avo_set_speed(intro_cherries, 0);
 	});
+	#endregion
 
-	//Starts when the fast hits do, closes 35 steps later and keeps spinning
-	timeline.at(avo_bar(0, 2), function() {
-		//Two rings with the second one filling the gaps of the first, so it can't be passed through
-		for (var i = 0; i < 2; i++) {
-			var ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 48, 560, 3.75 * i, 0, 0, {color: c_orange});
-			avo_orbit(ring, AVO_INTRO_X, AVO_INTRO_Y, 3, 140, 35);
+	#region 4 fast hits: the circle teleports to a smaller size on each one
+	timeline.beats(avo_bar(0, 2), AVO_BEAT / 4, 4, function(i) {
+		var sizes = [390, 290, 235, AVO_INTRO_CLOSED * 1.25]; //The first one doesn't even fit on the screen
+
+		if (i == 0) {
+			intro_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, AVO_INTRO_GAPS, sizes[0], 15, 0, 0, {fade: 4});
+			avo_orbit(intro_ring, AVO_INTRO_X, AVO_INTRO_Y, 0);
+		} else {
+			avo_orbit_teleport(intro_ring, sizes[i]);
 		}
+
+		avo_shake(4, 6);
+	});
+	#endregion
+
+	#region Very fast hits: it gets a bit smaller and the missing cherries appear
+	timeline.at(avo_bar(0, 3), function() {
+		avo_orbit(intro_ring, AVO_INTRO_X, AVO_INTRO_Y, 0, AVO_INTRO_CLOSED, 11);
 	});
 
+	timeline.during(avo_bar(0, 3), avo_bar(0, 3.5), function(progress) {
+		intro_fill(ceil(progress * AVO_INTRO_FILL));
+	});
+
+	timeline.beats(avo_bar(0, 3), AVO_BEAT / 8, 4, function() {
+		avo_shake(3, 4);
+	});
+	#endregion
+
+	#region The closed circle turns and then bursts
 	timeline.at(avo_bar(0, 3.5), function() {
-		avo_shake(8, 15);
+		intro_fill(AVO_INTRO_FILL);
+		avo_orbit_turn(intro_ring, 4);
+		avo_shake(6, 10);
 	});
 
-	//Clears the screen for the next attack
 	timeline.at(avo_bar(1), function() {
-		avo_vanish(objAvoCherry, 15);
+		//Everything besides the circle disappears
+		with (objAvoCherry) {
+			if (!orbiting) {
+				avo_vanish(id, 15);
+			}
+		}
+
 		avo_hide_spikes(10);
+		avo_orbit(intro_ring, AVO_INTRO_X, AVO_INTRO_Y, 4, 620, 25);
+		avo_shake(10, 20);
 	});
+
+	//A new color every 2 steps
+	timeline.during(avo_bar(1), avo_bar(1) + 0.5, function(progress) {
+		avo_set_color(intro_ring, avo_rainbow(progress * 25 / 2));
+	});
+	#endregion
 }
 #endregion

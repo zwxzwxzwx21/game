@@ -45,10 +45,18 @@ if (hold > 0) {
 #region Movement
 if (orbiting) {
 	if (orbit_steps > 0) {
+		var growing = (orbit_target > orbit_radius);
 		orbit_radius += (orbit_target - orbit_radius) / orbit_steps;
 		orbit_steps--;
+
+		//A circle that has grown out of the screen is over
+		if (growing && orbit_steps == 0 && (x < 0 || x > room_width || y < 0 || y > room_height)) {
+			instance_destroy();
+			exit;
+		}
 	}
 
+	orbit_turn = approach(orbit_turn, orbit_turn_goal, 0.5);
 	orbit_angle += orbit_turn;
 	x = orbit_x + lengthdir_x(orbit_radius, orbit_angle);
 	y = orbit_y + lengthdir_y(orbit_radius, orbit_angle);
