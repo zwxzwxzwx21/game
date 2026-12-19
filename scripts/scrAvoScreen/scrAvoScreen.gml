@@ -5,15 +5,44 @@
 
 ///Takes a picture of everything that is visible, it turns grey over the given steps
 function avo_screen_freeze(steps) {
-	//Right behind the player
-	var screen = instance_create_depth(0, 0, layer_get_depth("Player") + 50, objAvoScreen);
-	screen.picture = sprite_create_from_surface(application_surface, 0, 0, surface_get_width(application_surface), surface_get_height(application_surface), false, false, 0, 0);
-	screen.grey_speed = 1 / max(steps, 1);
+	if (!instance_exists(objAvoScreen)) {
+		//Right behind the player
+		instance_create_depth(0, 0, layer_get_depth("Player") + 50, objAvoScreen);
+	}
+
+	avo_screen_picture(0, 0, room_width, room_height, steps);
 	layer_set_visible(AVO_BLOCK_LAYER, false); //The blocks would cover the picture, but they are on it too
 }
 
+///Does the same with the part of the screen that was being played, and closes it
+function avo_screen_freeze_panel(steps) {
+	with (objAvoScreen) {
+		if (panel != undefined) {
+			//A bit bigger because of the white border
+			avo_screen_picture(panel[0] - 2, panel[1] - 2, panel[2] - panel[0] + 4, panel[3] - panel[1] + 4, steps);
+			avo_screen_clear_panel();
+		}
+	}
+}
+
+///Called by the functions above
+function avo_screen_picture(x, y, width, height, steps) {
+	var scale_x = surface_get_width(application_surface) / room_width;
+	var scale_y = surface_get_height(application_surface) / room_height;
+
+	array_push(objAvoScreen.pictures, {
+		sprite: sprite_create_from_surface(application_surface, x * scale_x, y * scale_y, width * scale_x, height * scale_y, false, false, 0, 0),
+		x: x,
+		y: y,
+		width: width,
+		height: height,
+		grey: 0,
+		grey_speed: 1 / max(steps, 1)
+	});
+}
+
 ///Opens the part of the screen to play in. It goes from the top to the bottom of the room, so only the sides get walls
-//"style" is "water" or "fall", water also lets the player swim
+//"style" is "water", "fall" or "room", water also lets the player swim
 function avo_screen_panel(left, right, style) {
 	with (objAvoScreen) {
 		avo_screen_clear_panel();
@@ -50,7 +79,7 @@ function avo_screen_clear_panel() {
 	panel = undefined;
 }
 
-///The picture fades out and the whole room can be used again
+///All pictures fade out and the whole room can be used again
 function avo_screen_unfreeze(steps) {
 	with (objAvoScreen) {
 		avo_screen_clear_panel();

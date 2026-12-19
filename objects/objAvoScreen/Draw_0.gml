@@ -1,7 +1,12 @@
 if (fade > 0) {
 	shader_set(shdAvoGrey);
-	shader_set_uniform_f(grey_uniform, grey);
-	draw_sprite_stretched_ext(picture, 0, 0, 0, room_width, room_height, c_white, fade);
+
+	for (var i = 0; i < array_length(pictures); i++) {
+		var picture = pictures[i];
+		shader_set_uniform_f(grey_uniform, picture.grey);
+		draw_sprite_stretched_ext(picture.sprite, 0, picture.x, picture.y, picture.width, picture.height, c_white, fade);
+	}
+
 	shader_reset();
 }
 
@@ -20,7 +25,7 @@ if (panel != undefined) {
 
 		//Waves that go down, it looks like swimming up even more
 		for (var i = 0; i < 7; i++) {
-			var wave_y = top + (clock * 2 + i * height / 7) % height;
+			var wave_y = top + (clock * 3 + i * height / 7) % height;
 
 			for (var wave_x = left; wave_x < right; wave_x += 16) {
 				var y1 = wave_y + dsin(wave_x * 4 + clock * 6) * 4;
@@ -28,7 +33,7 @@ if (panel != undefined) {
 				draw_line_width(wave_x, clamp(y1, top, bottom), wave_x + 16, clamp(y2, top, bottom), 2);
 			}
 		}
-	} else {
+	} else if (panel_style == "fall") {
 		draw_rectangle_color(left, top, right, bottom, #141830, #141830, #2C1638, #2C1638, false);
 		draw_set_color(c_white);
 		draw_set_alpha(0.2);
@@ -39,6 +44,8 @@ if (panel != undefined) {
 			var line_y = bottom - (clock * (9 + i % 4 * 2) + i * 97) % height;
 			draw_line_width(line_x, line_y, line_x, min(line_y + 50, bottom), 2);
 		}
+	} else {
+		draw_rectangle_color(left, top, right, bottom, #171B2E, #171B2E, #171B2E, #171B2E, false);
 	}
 
 	draw_set_alpha(1);

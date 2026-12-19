@@ -12,6 +12,7 @@ grav = 0;
 
 #region Max Speed
 max_hspd = 3;
+run_speed = 3; //max_hspd is set to this in every step
 max_vspd = 9;
 grav_amount = (global.forms.lunarkid) ? 0 : 0.4;
 #endregion

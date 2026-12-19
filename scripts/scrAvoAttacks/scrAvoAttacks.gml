@@ -146,24 +146,31 @@ function avo_part_intro(timeline) {
 		}
 
 		avo_hide_spikes(10);
+	});
+
+	//The drop stops it on the way, only who is still outside of it gets hit by the rest
+	timeline.at(avo_bar(0, 3.75), function() {
 		avo_orbit(intro_ring, AVO_INTRO_X, AVO_INTRO_Y, 4, 620, 25);
 		avo_shake(10, 20);
 	});
 
 	//A new color every 2 steps
-	timeline.during(avo_bar(1), avo_bar(1) + 0.5, function(progress) {
+	timeline.during(avo_bar(0, 3.75), avo_bar(0, 3.75) + 0.5, function(progress) {
 		avo_set_color(intro_ring, avo_rainbow(progress * 25 / 2));
 	});
 	#endregion
 }
 #endregion
 
-#region 0:01.9 - 0:07.4 Three attacks, each one is a bar long: left, right, and the whole room
+#region 0:01.9 - 0:07.4 Three attacks, each one is a bar long: left, right and middle
 #macro AVO_BUBBLE_START 640 //Where the bubbles come from at the start and at the end
-#macro AVO_BUBBLE_END 385
-#macro AVO_GATE_SPEED 5
+#macro AVO_BUBBLE_END 355
+#macro AVO_FALL_HEIGHT 110 //The screen follows the falling player to stay around here
+#macro AVO_FALL_RUN_SPEED 5 //Normally it's 3
 #macro AVO_GATE_GAP 48 //Half of the gap, between the middles of cherries
-#macro AVO_CHAOS_COUNT 20
+#macro AVO_GATE_SPEED 1.5
+#macro AVO_CHAOS_COUNT 16
+#macro AVO_CHAOS_AREA [32, 32, 768, 576] //The walls of the room, so they also fly over the grey attacks
 
 function avo_part_three(timeline) {
 	#region Setup
@@ -171,8 +178,6 @@ function avo_part_three(timeline) {
 	three_failed = false;
 	three_area = undefined;
 	three_gap = 0;
-	home_x = 400; //Where the player comes back for the last attack
-	home_y = 343;
 
 	//Freezes the screen before the first of these attacks, returns if they can go on
 	three_begin = function() {
@@ -181,29 +186,16 @@ function avo_part_three(timeline) {
 		}
 
 		//Whoever is outside of the circle stays there and gets hit by it
-		if (array_length(intro_ring) > 0) {
-			if (point_distance(objPlayer.x, objPlayer.y, AVO_INTRO_X, AVO_INTRO_Y) > AVO_INTRO_CLOSED && !global.debug_god_mode) {
-				three_failed = true;
-				return false;
-			}
-
-			home_x = objPlayer.x;
-			home_y = objPlayer.y;
+		if (array_length(intro_ring) > 0 && !global.debug_god_mode
+		&& point_distance(objPlayer.x, objPlayer.y, AVO_INTRO_X, AVO_INTRO_Y) > intro_ring[0].orbit_radius) {
+			three_failed = true;
+			return false;
 		}
 
 		three_on = true;
 		avo_screen_freeze(12);
 		avo_remove_platforms();
-
-		//They stay on the picture. The circle still bursts, but it's only an effect now
-		with (objAvoCherry) {
-			if (!orbiting) {
-				instance_destroy();
-			}
-		}
-
 		instance_destroy(objAvoSpike);
-		avo_vanish(intro_ring, 20);
 		return true;
 	};
 	#endregion
@@ -211,13 +203,14 @@ function avo_part_three(timeline) {
 	#region Left: swimming up, away from the bubbles
 	timeline.at(avo_bar(1), function() {
 		if (three_begin()) {
+			instance_destroy(objAvoCherry); //They stay on the picture
 			three_area = avo_screen_panel(32, 256, "water");
 			avo_move_player(144, 470);
 		}
 	});
 
 	//The place they jump out of goes up, not their jump
-	timeline.during(avo_bar(1), avo_bar(2) - 0.1, function(progress) {
+	timeline.during(avo_bar(1), avo_bar(2) - 0.03, function(progress) {
 		if (!three_on) {
 			return;
 		}
@@ -227,74 +220,97 @@ function avo_part_three(timeline) {
 		}
 	});
 
-	timeline.beats(avo_bar(1, 1), AVO_BEAT, 3, function() {
+	timeline.beats(avo_bar(1, 0.5), AVO_BEAT / 2, 6, function() {
 		if (three_on) {
-			var ring_y = clamp(objPlayer.y - random_range(120, 180), 60, 300);
-			avo_ring(random_range(three_area[0] + 50, three_area[2] - 50), ring_y, 6, 8, random(60), 2.5, 0, {fade: 12, color: c_lime, area: three_area});
+			var ring_x, ring_y;
+
+			//Anywhere above the bubbles, but not right next to the player
+			do {
+				ring_x = random_range(three_area[0] + 20, three_area[2] - 20);
+				ring_y = random_range(50, 330);
+			} until (point_distance(ring_x, ring_y, objPlayer.x, objPlayer.y) > 120);
+
+			avo_ring(ring_x, ring_y, 12, 6, random(30), 2.5, 0, {scale: 0.5, fade: 12, color: c_lime, area: three_area});
 			avo_shake(3, 6);
 		}
 	});
 	#endregion
 
 	#region Right: falling through gates
-	//A row of cherries going up with a gap in a different place than the last one
-	three_gate = function(y) {
-		var left = three_area[0];
-		var right = three_area[2];
-		var move = choose(-1, 1) * random_range(45, 95);
-
-		if (three_gap + move < left + 50 || three_gap + move > right - 50) {
-			move *= -1;
-		}
-
-		three_gap = clamp(three_gap + move, left + 50, right - 50);
+	//A row of cherries that moves to the side, what leaves on one side comes back on the other.
+	//"gap" is the middle of the hole after the given steps, when the player gets there
+	three_gate = function(y, gap, steps) {
+		var width = three_area[2] - three_area[0];
+		var dir = choose(-1, 1);
+		var start = gap - dir * AVO_GATE_SPEED * steps - three_area[0];
 
 		for (var i = 0; i < 11; i++) {
-			var cherry_x = lerp(left + 10, right - 10, i / 10);
+			var pos = width / 11 * i;
+			var dist = abs(pos - (start % width + width) % width);
 
-			if (abs(cherry_x - three_gap) >= AVO_GATE_GAP) {
-				avo_cherry(cherry_x, y, 90, AVO_GATE_SPEED, {fade: 8, color: c_red, area: three_area});
+			if (min(dist, width - dist) >= AVO_GATE_GAP) {
+				avo_cherry(three_area[0] + pos, y, (dir > 0) ? 0 : 180, AVO_GATE_SPEED, {color: c_red, area: three_area, wrap: true});
 			}
 		}
 	};
 
 	timeline.at(avo_bar(2), function() {
 		if (three_begin()) {
-			avo_vanish(objAvoCherry, 8);
+			avo_screen_freeze_panel(12);
+			instance_destroy(objAvoCherry);
 			three_area = avo_screen_panel(544, 768, "fall");
-			three_gap = 656;
-			avo_move_player(656, 120);
-			objPlayer.max_vspd = 2.5; //The gates go up, so it feels much faster
+			avo_move_player(656, AVO_FALL_HEIGHT);
+			objPlayer.run_speed = AVO_FALL_RUN_SPEED;
 
-			three_gate(380);
-			three_gate(522);
+			//Nothing here falls, only the player does. 207 pixels are 22 steps of falling
+			var side = choose(-1, 1);
+
+			for (var i = 0; i < 4; i++) {
+				var gate_y = AVO_FALL_HEIGHT + 157 + 207 * i;
+				three_gate(gate_y, 656 + side * ((i == 0) ? random(30) : random_range(45, 70)), 28 + 22 * i);
+				side *= -1;
+
+				//Two cherries between each two gates
+				for (var j = 0; j < 2; j++) {
+					avo_cherry(random_range(three_area[0] + 15, three_area[2] - 15), gate_y + 85 + 40 * j, j * 180, random_range(3, 4.5), {color: c_lime, area: three_area, bounces: -1});
+				}
+			}
 		}
 	});
 
-	//The next gates keep the same distance
-	timeline.beats(avo_bar(2) + 0.4, 142 / AVO_GATE_SPEED / 50, 3, function() {
-		if (three_on) {
-			three_gate(566);
+	//The screen follows the player, so everything goes up instead
+	timeline.during(avo_bar(2), avo_bar(3) - 0.001, function() {
+		if (!three_on) {
+			return;
 		}
-	});
 
-	//Single cherries from the sides
-	timeline.beats(avo_bar(2, 0.5), AVO_BEAT, 3, function() {
-		if (three_on) {
-			var from_left = choose(true, false);
-			avo_cherry(from_left ? three_area[0] + 10 : three_area[2] - 10, objPlayer.y + 50, from_left ? 0 : 180, 3.5, {fade: 10, color: c_lime, area: three_area});
-			avo_shake(3, 6);
+		var move = max(objPlayer.y - AVO_FALL_HEIGHT, 0) * 0.2;
+
+		with (objPlayer) {
+			y -= move;
+			yprevious -= move;
+			ysafe -= move;
+		}
+
+		with (objAvoCherry) {
+			y -= move;
+			visible = (y < room_height - 42);
+
+			if (y < 42) {
+				instance_destroy();
+			}
 		}
 	});
 	#endregion
 
-	#region Whole room: circles around the player that bounce
+	#region Middle: circles around the player that bounce
 	timeline.at(avo_bar(3), function() {
 		if (three_begin()) {
-			avo_vanish(objAvoCherry, 8);
-			avo_screen_unfreeze(12);
-			avo_move_player(home_x, home_y);
-			objPlayer.max_vspd = 9;
+			avo_screen_freeze_panel(12);
+			instance_destroy(objAvoCherry);
+			avo_screen_panel(256, 544, "room");
+			avo_move_player(400, 304);
+			objPlayer.run_speed = 3;
 			objPlayer.jump_total = -1; //Infinite jump
 		}
 	});
@@ -307,12 +323,12 @@ function avo_part_three(timeline) {
 		var angle = random(360);
 
 		for (var j = 0; j < AVO_CHAOS_COUNT; j++) {
-			var cherry = avo_cherry(objPlayer.x, objPlayer.y, angle + 360 / AVO_CHAOS_COUNT * j, random_range(8, 15), {bounces: -1, color: avo_rainbow(i * 2), area: [32, 32, room_width - 32, room_height - 32]});
+			var cherry = avo_cherry(objPlayer.x, objPlayer.y, angle + 360 / AVO_CHAOS_COUNT * j, random_range(8, 15), {scale: 1.5, glow: 2.2, bounces: -1, color: avo_rainbow(i * 2), area: AVO_CHAOS_AREA});
 
 			//It can't kill before it gets away from the player
 			cherry.safe_x = cherry.x;
 			cherry.safe_y = cherry.y;
-			cherry.safe_radius = 70;
+			cherry.safe_radius = 80;
 			cherry.image_alpha = 0;
 		}
 
@@ -329,6 +345,7 @@ function avo_part_three(timeline) {
 				speed *= 2;
 			}
 
+			avo_screen_unfreeze(12);
 			objPlayer.jump_total = 2;
 			reset_jumps();
 			avo_shake(6, 15);

@@ -26,6 +26,9 @@ safe_radius = 0;
 //[left, top, right, bottom], it bounces off or disappears there instead of the edges of the room
 area = undefined;
 
+wrap = false; //Comes back on the other side of the area instead of disappearing
+glow = 0;
+
 orbiting = false; //The rest of it is set by avo_orbit
 
 hold = 0;

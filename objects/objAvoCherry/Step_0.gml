@@ -80,7 +80,12 @@ var top = (area != undefined) ? area[1] : 0;
 var right = (area != undefined) ? area[2] : room_width;
 var bottom = (area != undefined) ? area[3] : room_height;
 
-if (bounces != 0) {
+if (wrap) {
+	if (x < left || x > right) {
+		x += (x < left) ? right - left : left - right;
+		avo_reset_trail();
+	}
+} else if (bounces != 0) {
 	var radius_x = sprite_width / 2;
 	var radius_y = sprite_height / 2;
 	var bounced = false;

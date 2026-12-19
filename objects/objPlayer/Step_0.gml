@@ -189,7 +189,7 @@ if (!global.forms.lunarkid) {
 	if (vine_mod.fire) {
 		max_hspd = 6;
 	} else {
-		max_hspd = 3;
+		max_hspd = run_speed;
 	}
 	#endregion
 

@@ -20,6 +20,8 @@
 //	life		steps until it disappears
 //	harmless	never kills (looks the same)
 //	area		[left, top, right, bottom] to bounce off or disappear at, the whole room by default
+//	wrap		true to come back on the other side of the area
+//	glow		light around it, 2 reaches twice as far as the cherry
 function avo_cherry(x, y, dir, spd, opts = undefined) {
 	var cherry = instance_create_layer(x, y, AVO_LAYER, objAvoCherry);
 
@@ -63,6 +65,8 @@ function avo_cherry_options(opts) {
 			case "life": life = value; break;
 			case "harmless": harmless = value; break;
 			case "area": area = value; break;
+			case "wrap": wrap = value; break;
+			case "glow": glow = value; break;
 			default: show_error($"avo_cherry: there is no option called \"{names[i]}\"", true);
 		}
 	}
@@ -141,6 +145,12 @@ function avo_vanish(cherries, steps) {
 #macro AVO_TRAIL_STEPS 6 //How many past positions are remembered, a standing cherry loses its trail after that
 #macro AVO_TRAIL_COUNT 11 //The most cherries in one trail
 #macro AVO_TRAIL_GAP 4 //Pixels between them
+
+///Forgets the last positions, for cherries that have been moved somewhere else
+function avo_reset_trail() {
+	trail_x = array_create(AVO_TRAIL_STEPS, x);
+	trail_y = array_create(AVO_TRAIL_STEPS, y);
+}
 
 ///Draws smaller, darker and more see-through cherries behind the one that calls it
 function avo_draw_trail() {

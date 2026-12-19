@@ -94,8 +94,7 @@ function avo_orbit_teleport(cherries, radius) {
 			y = orbit_y + lengthdir_y(radius, orbit_angle);
 
 			//Otherwise the trail would show the way between both places
-			trail_x = array_create(AVO_TRAIL_STEPS, x);
-			trail_y = array_create(AVO_TRAIL_STEPS, y);
+			avo_reset_trail();
 		}
 	}
 }

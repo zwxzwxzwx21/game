@@ -1,3 +1,3 @@
-if (sprite_exists(picture)) {
-	sprite_delete(picture);
+for (var i = 0; i < array_length(pictures); i++) {
+	sprite_delete(pictures[i].sprite);
 }
