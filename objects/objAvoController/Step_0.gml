@@ -9,8 +9,7 @@ if (death_steps > 0) {
 		}
 
 		//The pitch also changes the speed, like a record player losing power
-		var dropped = min((AVO_DEATH_STEPS - death_steps) / AVO_DEATH_PITCH_STEPS, 1);
-		audio_sound_pitch(song_inst, lerp(1, AVO_DEATH_PITCH, dropped));
+		audio_sound_pitch(song_inst, lerp(AVO_DEATH_PITCH, 1, left));
 		audio_sound_gain(song_inst, left, 0);
 
 		if (death_steps == 0) {

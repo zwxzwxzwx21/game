@@ -304,6 +304,7 @@
     {"id":{"name":"objAvoCherry","path":"objects/objAvoCherry/objAvoCherry.yy",},},
     {"id":{"name":"objAvoController","path":"objects/objAvoController/objAvoController.yy",},},
     {"id":{"name":"objAvoDebug","path":"objects/objAvoDebug/objAvoDebug.yy",},},
+    {"id":{"name":"objAvoSpike","path":"objects/objAvoSpike/objAvoSpike.yy",},},
     {"id":{"name":"objBlock","path":"objects/objBlock/objBlock.yy",},},
     {"id":{"name":"objBlockBullet","path":"objects/objBlockBullet/objBlockBullet.yy",},},
     {"id":{"name":"objBlockDynamic","path":"objects/objBlockDynamic/objBlockDynamic.yy",},},

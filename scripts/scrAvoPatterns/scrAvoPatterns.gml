@@ -83,6 +83,27 @@ function avo_orbit(cherries, x, y, turn, radius = undefined, steps = 1) {
 }
 #endregion
 
+#region Spikes
+//Behind the blocks, so the spikes are hidden before they come out
+#macro AVO_SPIKE_LAYER "Spikes"
+
+///Spikes that come out of the top of a platform, "x" and "y" are the top left corner of it
+function avo_spikes(x, y, count, steps) {
+	for (var i = 0; i < count; i++) {
+		var spike = instance_create_layer(x + 32 * i, y, AVO_SPIKE_LAYER, objAvoSpike);
+		spike.out_speed = 32 / max(steps, 1);
+	}
+}
+
+///All spikes go back into the platforms
+function avo_hide_spikes(steps) {
+	with (objAvoSpike) {
+		out_target = 0;
+		out_speed = 32 / max(steps, 1);
+	}
+}
+#endregion
+
 #region Lines
 ///Line of cherries between two points, all going in the same direction
 //With "wait" above 0 each next cherry starts that many steps later, which makes a wave

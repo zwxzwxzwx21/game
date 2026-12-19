@@ -32,15 +32,25 @@ function avo_build_timeline(timeline) {
 #macro AVO_INTRO_SPEED 12
 
 function avo_part_intro(timeline) {
+	//Going through the lowest middle platform is punished, the way leads over the left one
+	intro_trap = false;
+
+	timeline.during(avo_bar(-1), avo_bar(0, 3.5), function() {
+		if (!intro_trap && collision_rectangle(320, 456, 479, 479, objPlayer, false, true)) {
+			intro_trap = true;
+			avo_spikes(320, 352, 5, 10);
+		}
+	});
+
 	timeline.at(avo_bar(0), function() {
 		//Only the first 4 are used, so every try looks a bit different
 		intro_shapes = array_shuffle([
-			avo_points_circle(19),
-			avo_points_polygon(3, [7, 6, 6]),
-			avo_points_polygon(4, [5, 5, 5, 4]),
-			avo_points_polygon(5, [4, 4, 4, 4, 3]),
-			avo_points_star(5, [3, 2, 2, 2, 2, 2, 2, 2, 2, 2]),
-			avo_points_heart(21)
+			avo_points_circle(15),
+			avo_points_polygon(3, 5),
+			avo_points_polygon(4, 4),
+			avo_points_polygon(5, 3),
+			avo_points_star(5, [2, 2, 1, 2, 2, 1, 2, 2, 1, 2]),
+			avo_points_heart(17)
 		]);
 
 		intro_colors = array_shuffle([c_red, c_aqua, c_yellow, c_fuchsia, c_lime, c_white]);
@@ -80,6 +90,7 @@ function avo_part_intro(timeline) {
 	//Clears the screen for the next attack
 	timeline.at(avo_bar(1), function() {
 		avo_vanish(objAvoCherry, 15);
+		avo_hide_spikes(10);
 	});
 }
 #endregion
