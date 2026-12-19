@@ -7,3 +7,4 @@ marker = 0; //Circle that shows where the player has been moved to
 clouds = []; //Dark spots that cover the view
 clouds_alpha = 0;
 clouds_goal = 0;
+cloud_sprite = -1; //Black in the middle, gets see-through smoothly, see avo_cloud_sprite

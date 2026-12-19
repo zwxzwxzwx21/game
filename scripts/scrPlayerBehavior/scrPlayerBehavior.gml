@@ -118,6 +118,7 @@ function kill_player() {
 			//In the avoidance only the song slowing down is heard
 			if (instance_exists(objAvoController)) {
 				avo_slow_song();
+				avo_death();
 			} else {
 				audio_play_sound(sndDeath, 0, false);
 				

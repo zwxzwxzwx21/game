@@ -18,19 +18,15 @@ if (instance_exists(objPlayer) && objAvoController.mono_side != undefined) {
 
 #region Dark spots
 if (clouds_alpha > 0) {
-	for (var i = 0; i < array_length(clouds); i++) {
-		var cloud = clouds[i];
-
-		//Many circles on top of each other make a soft edge
-		for (var j = 0; j < 8; j++) {
-			draw_set_alpha(clouds_alpha * 0.35);
-			draw_set_color(#05050A);
-			draw_circle(cloud.x, cloud.y, cloud.radius * (1 - j * 0.07), false);
-		}
+	if (!sprite_exists(cloud_sprite)) {
+		cloud_sprite = avo_cloud_sprite();
 	}
 
-	draw_set_alpha(1);
-	draw_set_color(c_white);
+	for (var i = 0; i < array_length(clouds); i++) {
+		var cloud = clouds[i];
+		var scale = cloud.radius * 2 / sprite_get_width(cloud_sprite);
+		draw_sprite_ext(cloud_sprite, 0, cloud.x, cloud.y, scale, scale, 0, c_white, clouds_alpha);
+	}
 }
 #endregion
 

@@ -2,15 +2,14 @@ draw_set_alpha(alpha);
 
 if (style == "carousel") {
 	//Two halves that turn together with the line
-	var colors = [ #25406E, #5E2A5C];
-
 	for (var half = 0; half < 2; half++) {
+		var color = make_color_hsv(hues[half], 150, 225);
 		draw_primitive_begin(pr_trianglefan);
-		draw_vertex_color(AVO_INTRO_X, AVO_INTRO_Y, merge_color(colors[half], c_black, 0.5), alpha);
+		draw_vertex_color(AVO_INTRO_X, AVO_INTRO_Y, merge_color(color, c_black, 0.5), alpha);
 
 		for (var i = 0; i <= 18; i++) {
 			var dir = angle + 180 * half + 10 * i;
-			draw_vertex_color(AVO_INTRO_X + lengthdir_x(AVO_CAROUSEL_RADIUS, dir), AVO_INTRO_Y + lengthdir_y(AVO_CAROUSEL_RADIUS, dir), colors[half], alpha);
+			draw_vertex_color(AVO_INTRO_X + lengthdir_x(AVO_CAROUSEL_RADIUS, dir), AVO_INTRO_Y + lengthdir_y(AVO_CAROUSEL_RADIUS, dir), color, alpha);
 		}
 
 		draw_primitive_end();

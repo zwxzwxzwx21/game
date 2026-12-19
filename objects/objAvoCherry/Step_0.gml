@@ -33,8 +33,7 @@ if (vanish > 0) {
 }
 
 if (life > 0 && --life == 0) {
-	instance_destroy();
-	exit;
+	avo_vanish(id, 10);
 }
 
 image_xscale = max(image_xscale + grow, 0);
@@ -87,6 +86,10 @@ if (curve != 0) {
 
 if (accel != 0) {
 	speed = clamp(speed + accel, speed_min, speed_max);
+}
+
+if (drag != 1) {
+	speed = max(speed * drag, speed_min);
 }
 #endregion
 

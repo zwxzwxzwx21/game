@@ -15,10 +15,10 @@ with (objAvoCherry) {
 	if (visible) {
 		avo_draw_trail();
 
-		//Black and white cherries have to be visible on every background
-		if (side != undefined) {
-			var outline = image_xscale + 0.25;
-			draw_sprite_ext(sprite_index, image_index, x, y, outline, outline, image_angle, (side == 1) ? #202020 : #F0F0F0, image_alpha);
+		//Otherwise they would disappear on bright backgrounds
+		if (outline != undefined) {
+			var scale = image_xscale + 0.25;
+			draw_sprite_ext(sprite_index, image_index, x, y, scale, scale, image_angle, outline, image_alpha);
 		}
 	}
 }

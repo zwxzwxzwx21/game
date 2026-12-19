@@ -13,17 +13,19 @@
 //	accel		how much the speed changes each step
 //	speed_min	limits for "accel"
 //	speed_max
+//	drag		half of the speed is gone after this many steps, then half of the rest... It stops at speed_min
 //	bounces		how many times it bounces off the room borders, -1 is infinite
 //	delay		steps to wait in place before moving
 //	travel		steps of moving before it stops in place
 //	fade		steps of fading in, it can't kill until it's fully visible
-//	life		steps until it disappears
+//	life		steps until it fades out
 //	harmless	never kills (looks the same)
 //	area		[left, top, right, bottom] to bounce off or disappear at, the whole room by default
 //	wrap		true to come back on the other side of the area
 //	glow		light around it, 2 reaches twice as far as the cherry
 //	sprite		another sprite than the cherry, "frame" is the image of it
 //	side		0 = black, 1 = white, see avo_mono. It also changes the color
+//	outline		color of a thin line around it
 //	tint		color of the glow and the trail, for sprites that already have colors
 function avo_cherry(x, y, dir, spd, opts = undefined) {
 	var cherry = instance_create_layer(x, y, AVO_LAYER, objAvoCherry);
@@ -59,6 +61,7 @@ function avo_cherry_options(opts) {
 			case "grav_dir": gravity_direction = value; break;
 			case "curve": curve = value; break;
 			case "accel": accel = value; break;
+			case "drag": drag = power(0.5, 1 / value); break;
 			case "speed_min": speed_min = value; break;
 			case "speed_max": speed_max = value; break;
 			case "bounces": bounces = value; break;
@@ -70,8 +73,9 @@ function avo_cherry_options(opts) {
 			case "area": area = value; break;
 			case "wrap": wrap = value; break;
 			case "glow": glow = value; break;
+			case "outline": outline = value; break;
 			case "tint": tint = value; break;
-			case "side": side = value; image_blend = (value == 1) ? c_white : c_black; harmless = (value == objAvoController.mono_side); break;
+			case "side": side = value; image_blend = (value == 1) ? c_white : c_black; outline = (value == 1) ? #202020 : #F0F0F0; harmless = (value == objAvoController.mono_side); break;
 			case "sprite": sprite_index = value; break;
 			case "frame": image_index = value; break;
 			default: show_error($"avo_cherry: there is no option called \"{names[i]}\"", true);
@@ -112,6 +116,7 @@ function avo_set_speed(cherries, multiplier) {
 	for (var i = 0; i < array_length(cherries); i++) {
 		//Does nothing for cherries that are already gone
 		with (cherries[i]) {
+			drag = 1;
 			speed = full_speed * multiplier;
 		}
 	}
@@ -139,11 +144,12 @@ function avo_fly_to(cherry, x, y, steps, ghost = false) {
 		gravity = 0;
 		curve = 0;
 		accel = 0;
+		drag = 1;
 	}
 }
 
 ///Cherries fly away from the player faster and faster. Takes an array
-function avo_fly_away(cherries, speed_limit = 14) {
+function avo_fly_away(cherries, speed_limit = 20) {
 	var target = avo_target();
 
 	for (var i = 0; i < array_length(cherries); i++) {
@@ -157,8 +163,10 @@ function avo_fly_away(cherries, speed_limit = 14) {
 			gravity = 0;
 			curve = 0;
 			direction = point_direction(target.x, target.y, x, y);
-			speed = 1;
-			accel = 1;
+			speed = 4;
+			accel = 1.5;
+			drag = 1;
+			speed_min = 0;
 			speed_max = speed_limit;
 		}
 	}
@@ -174,6 +182,7 @@ function avo_evaporate() {
 			}
 
 			side = undefined;
+			outline = undefined;
 			image_blend = merge_color(image_blend, c_black, 0.7);
 			speed *= 0.2;
 			grow = 0.04;

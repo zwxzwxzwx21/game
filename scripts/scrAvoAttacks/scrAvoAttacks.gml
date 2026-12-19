@@ -9,8 +9,9 @@
 //	bar 13	0:24.05		rectangles			bar 69	2:07.44		break
 //	bar 16	0:29.59		1 2 3				bar 70	2:09.28		big cherries
 //	bar 17	0:31.44		colored circle		bar 77	2:22.20		split screen
-//	bar 18	0:33.28		black and white		bar 81	2:29.59		ending
-//	bar 19	0:35.13		(no idea yet)
+//	bar 18	0:33.28		rainbow				bar 81	2:29.59		ending
+//	bar 19	0:35.13		black and white
+//	bar 20	0:36.97		(no idea yet)
 //	bar 25	0:46.20		sphere
 //	bar 29	0:53.59		pre chorus
 //	bar 31	0:57.28		(no idea yet)
@@ -30,6 +31,7 @@ function avo_build_timeline(timeline) {
 	avo_part_rect(timeline);
 	avo_part_numbers(timeline);
 	avo_part_colors(timeline);
+	avo_part_rainbow(timeline);
 	avo_part_mono(timeline);
 }
 

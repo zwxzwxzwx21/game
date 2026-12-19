@@ -18,6 +18,13 @@ function avo_aim(x, y) {
 	var target = avo_target();
 	return point_direction(x, y, target.x, target.y);
 }
+
+///The same for a cherry with "curve": it has to start a bit to the side, so the curve ends on the player
+function avo_aim_curved(x, y, curve, spd) {
+	var target = avo_target();
+	var dist = point_distance(x, y, target.x, target.y);
+	return avo_aim(x, y) - darcsin(clamp(dist * degtorad(curve) / (2 * spd), -1, 1));
+}
 #endregion
 
 #region Bursts

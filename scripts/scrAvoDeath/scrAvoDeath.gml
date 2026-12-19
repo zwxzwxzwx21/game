@@ -1,0 +1,158 @@
+///Effect of a death in the avoidance, see objAvoDeath
+
+#macro AVO_DEATH_BREAK 15 //Steps until the screen breaks
+
+///Starts the effect, called when the player dies
+function avo_death() {
+	if (instance_exists(objAvoController) && !instance_exists(objAvoDeath)) {
+		instance_create_depth(0, 0, -10000, objAvoDeath);
+	}
+}
+
+///Cuts the screen into pieces, smaller ones are closer to the given point (from 0 to 1)
+function avo_death_shards(center_x, center_y) {
+	var width = room_width;
+	var height = room_height;
+	var start_x = center_x * width;
+	var start_y = center_y * height;
+
+	//Cracks go from the point to all 4 corners, with more of them in between
+	var dirs = [];
+	var corners = [[width, 0], [0, 0], [0, height], [width, height]];
+
+	for (var i = 0; i < 4; i++) {
+		var dir = point_direction(start_x, start_y, corners[i][0], corners[i][1]);
+		var next = corners[(i + 1) % 4];
+		var turn = (point_direction(start_x, start_y, next[0], next[1]) - dir + 360) % 360;
+		var count = max(round(turn / 22), 2);
+
+		for (var j = 0; j < count; j++) {
+			array_push(dirs, dir + turn * (j + ((j == 0) ? 0 : random_range(-0.3, 0.3))) / count);
+		}
+	}
+
+	//Points on every crack, the last one is on the edge of the screen
+	var lines = [];
+
+	for (var i = 0; i < array_length(dirs); i++) {
+		var step_x = dcos(dirs[i]);
+		var step_y = -dsin(dirs[i]);
+		var len_x = (abs(step_x) < 0.0001) ? infinity : (((step_x > 0) ? width : 0) - start_x) / step_x;
+		var len_y = (abs(step_y) < 0.0001) ? infinity : (((step_y > 0) ? height : 0) - start_y) / step_y;
+		var len = min(len_x, len_y);
+		var parts = [random_range(0.08, 0.14), random_range(0.24, 0.36), random_range(0.5, 0.72), 1];
+		var line = [];
+
+		for (var j = 0; j < 4; j++) {
+			array_push(line, [start_x + step_x * len * parts[j], start_y + step_y * len * parts[j]]);
+		}
+
+		array_push(lines, line);
+	}
+
+	//The pieces are between two neighboring cracks
+	var shards = [];
+
+	for (var i = 0; i < array_length(lines); i++) {
+		var line1 = lines[i];
+		var line2 = lines[(i + 1) % array_length(lines)];
+		array_push(shards, avo_death_shard([[start_x, start_y], line1[0], line2[0]], start_x, start_y));
+
+		for (var j = 0; j < 3; j++) {
+			if (choose(true, false)) {
+				array_push(shards, avo_death_shard([line1[j], line1[j + 1], line2[j + 1], line2[j]], start_x, start_y));
+			} else {
+				array_push(shards, avo_death_shard([line1[j], line1[j + 1], line2[j + 1]], start_x, start_y));
+				array_push(shards, avo_death_shard([line1[j], line2[j + 1], line2[j]], start_x, start_y));
+			}
+		}
+	}
+
+	return shards;
+}
+
+///One piece of the screen, "corners" are its places on the screen
+function avo_death_shard(corners, start_x, start_y) {
+	var count = array_length(corners);
+	var mid_x = 0;
+	var mid_y = 0;
+
+	for (var i = 0; i < count; i++) {
+		mid_x += corners[i][0] / count;
+		mid_y += corners[i][1] / count;
+	}
+
+	//[place from the middle of the piece, place on the picture from 0 to 1]
+	var points = [];
+
+	for (var i = 0; i < count; i++) {
+		array_push(points, [corners[i][0] - mid_x, corners[i][1] - mid_y, corners[i][0] / room_width, corners[i][1] / room_height]);
+	}
+
+	var dist = point_distance(start_x, start_y, mid_x, mid_y);
+	var dir = point_direction(start_x, start_y, mid_x, mid_y) + random_range(-15, 15);
+	var spd = random_range(0.6, 1.4) * max(9 - dist / 70, 1.5);
+
+	return {
+		points: points,
+		x: mid_x,
+		y: mid_y,
+		hspd: lengthdir_x(spd, dir),
+		vspd: lengthdir_y(spd, dir) - 1,
+		wait: floor(dist / 45) + irandom(4), //The furthest ones hold on a bit longer
+		angle: 0,
+		spin: random_range(-4, 4),
+		flip: 0,
+		flip_spin: random_range(3, 9) * choose(-1, 1),
+		scale: 1,
+		grow: random_range(-0.004, 0.012)
+	};
+}
+
+///Current place of a corner of a piece, it turns around like in 3D
+function avo_death_corner(shard, index) {
+	static result = [0, 0];
+	var point = shard.points[index];
+	var corner_x = point[0] * dcos(shard.flip) * shard.scale;
+	var corner_y = point[1] * shard.scale;
+	result[0] = shard.x + corner_x * dcos(shard.angle) + corner_y * dsin(shard.angle);
+	result[1] = shard.y - corner_x * dsin(shard.angle) + corner_y * dcos(shard.angle);
+	return result;
+}
+
+function avo_death_draw_shard(shard, texture) {
+	var light = 110 + 145 * abs(dcos(shard.flip));
+	var color = make_color_rgb(light, light, light);
+	draw_primitive_begin_texture(pr_trianglefan, texture);
+
+	for (var i = 0; i < array_length(shard.points); i++) {
+		var corner = avo_death_corner(shard, i);
+		draw_vertex_texture_color(corner[0], corner[1], shard.points[i][2], shard.points[i][3], color, 1);
+	}
+
+	draw_primitive_end();
+}
+
+function avo_death_draw_edges(shard) {
+	var color = merge_color(#203048, #B0D8FF, power(abs(dsin(shard.flip)), 3));
+	draw_primitive_begin(pr_linestrip);
+
+	for (var i = 0; i <= array_length(shard.points); i++) {
+		var corner = avo_death_corner(shard, i % array_length(shard.points));
+		draw_vertex_color(corner[0], corner[1], color, 1);
+	}
+
+	draw_primitive_end();
+}
+
+///Turns the shader on, called by objAvoDeath. The values are explained in shdAvoDeath
+function avo_death_shader(radius, push, split, invert, grey) {
+	shader_set(shdAvoDeath);
+	shader_set_uniform_f(uniforms.u_center, center_x, center_y);
+	shader_set_uniform_f(uniforms.u_aspect, room_width / room_height);
+	shader_set_uniform_f(uniforms.u_radius, radius);
+	shader_set_uniform_f(uniforms.u_push, push);
+	shader_set_uniform_f(uniforms.u_split, split);
+	shader_set_uniform_f(uniforms.u_invert, invert);
+	shader_set_uniform_f(uniforms.u_grey, grey);
+}
