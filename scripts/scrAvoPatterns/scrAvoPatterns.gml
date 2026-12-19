@@ -1,0 +1,178 @@
+///Ready-made patterns of cherries
+//
+//Every pattern returns an array with its cherries, so they can be changed later.
+//"opts" is the same as in avo_cherry.
+
+#region Target
+///Position of the player, or the last known one if the player is dead
+function avo_target() {
+	if (instance_exists(objPlayer)) {
+		return {x: objPlayer.x, y: objPlayer.y};
+	}
+
+	return {x: objAvoController.target_x, y: objAvoController.target_y};
+}
+
+///Direction from a point to the player
+function avo_aim(x, y) {
+	var target = avo_target();
+	return point_direction(x, y, target.x, target.y);
+}
+#endregion
+
+#region Bursts
+///Circle of cherries. "turn" is where they go: 0 = outwards, 180 = inwards, 90 = sideways
+function avo_ring(x, y, count, radius, angle, spd, turn = 0, opts = undefined) {
+	var cherries = array_create(count);
+
+	for (var i = 0; i < count; i++) {
+		var dir = angle + 360 / count * i;
+		cherries[i] = avo_cherry(x + lengthdir_x(radius, dir), y + lengthdir_y(radius, dir), dir + turn, spd, opts);
+	}
+
+	return cherries;
+}
+
+///Cherries from one point spread evenly around a direction
+function avo_fan(x, y, count, dir, spread, spd, opts = undefined) {
+	var cherries = array_create(count);
+
+	for (var i = 0; i < count; i++) {
+		var offset = (count > 1) ? (i / (count - 1) - 0.5) * spread : 0;
+		cherries[i] = avo_cherry(x, y, dir + offset, spd, opts);
+	}
+
+	return cherries;
+}
+
+///Random cherries from one point that fall down because of gravity. Repeat it every few steps
+function avo_fountain(x, y, count, dir, spread, spd_min, spd_max, grav, opts = undefined) {
+	var cherries = array_create(count);
+
+	for (var i = 0; i < count; i++) {
+		cherries[i] = avo_cherry(x, y, dir + random_range(-0.5, 0.5) * spread, random_range(spd_min, spd_max), opts);
+		cherries[i].gravity = grav;
+	}
+
+	return cherries;
+}
+
+///One shot of a spiral. Call it repeatedly with "index" going up by 1
+function avo_spiral(x, y, arms, index, angle_step, spd, opts = undefined) {
+	return avo_ring(x, y, arms, 0, index * angle_step, spd, 0, opts);
+}
+#endregion
+
+#region Lines
+///Line of cherries between two points, all going in the same direction
+//With "wait" above 0 each next cherry starts that many steps later, which makes a wave
+function avo_line(x1, y1, x2, y2, count, dir, spd, wait = 0, opts = undefined) {
+	var cherries = array_create(count);
+
+	for (var i = 0; i < count; i++) {
+		var pos = (count > 1) ? i / (count - 1) : 0.5;
+		cherries[i] = avo_cherry(lerp(x1, x2, pos), lerp(y1, y2, pos), dir, spd, opts);
+
+		if (wait > 0 && i > 0) {
+			avo_hold(cherries[i], cherries[i].hold + wait * i);
+		}
+	}
+
+	return cherries;
+}
+#endregion
+
+#region Shapes
+///Draws a shape with cherries, the whole shape moves in one direction
+//"points" comes from one of the avo_points functions below, "size" is the radius in pixels
+function avo_shape(points, x, y, size, angle, dir, spd, opts = undefined) {
+	var count = array_length(points);
+	var cherries = array_create(count);
+
+	for (var i = 0; i < count; i++) {
+		var len = point_distance(0, 0, points[i][0], points[i][1]) * size;
+		var point_dir = point_direction(0, 0, points[i][0], points[i][1]) + angle;
+		cherries[i] = avo_cherry(x + lengthdir_x(len, point_dir), y + lengthdir_y(len, point_dir), dir, spd, opts);
+	}
+
+	return cherries;
+}
+
+///Like avo_shape, but the shape grows outwards from its middle. "spd" is the speed of its furthest points
+function avo_shape_burst(points, x, y, size, angle, spd, opts = undefined) {
+	var count = array_length(points);
+	var cherries = array_create(count);
+
+	for (var i = 0; i < count; i++) {
+		var len = point_distance(0, 0, points[i][0], points[i][1]);
+		var dir = point_direction(0, 0, points[i][0], points[i][1]) + angle;
+		cherries[i] = avo_cherry(x + lengthdir_x(len * size, dir), y + lengthdir_y(len * size, dir), dir, spd * len, opts);
+	}
+
+	return cherries;
+}
+
+///Points between the given corners, "per_side" cherries on each side
+function avo_points_path(corners, per_side) {
+	var points = [];
+	var count = array_length(corners);
+
+	for (var i = 0; i < count; i++) {
+		var from = corners[i];
+		var to = corners[(i + 1) % count];
+
+		for (var j = 0; j < per_side; j++) {
+			array_push(points, [lerp(from[0], to[0], j / per_side), lerp(from[1], to[1], j / per_side)]);
+		}
+	}
+
+	return points;
+}
+
+///Triangle (3), square (4), pentagon (5)...
+function avo_points_polygon(sides, per_side) {
+	var corners = [];
+
+	for (var i = 0; i < sides; i++) {
+		var dir = 90 + 360 / sides * (i + ((sides % 2 == 0) ? 0.5 : 0));
+		array_push(corners, [lengthdir_x(1, dir), lengthdir_y(1, dir)]);
+	}
+
+	return avo_points_path(corners, per_side);
+}
+
+///"ratio" is the height compared to the width, 608 / 800 has the shape of the screen
+function avo_points_rect(ratio, per_side) {
+	return avo_points_path([[-1, -ratio], [1, -ratio], [1, ratio], [-1, ratio]], per_side);
+}
+
+function avo_points_circle(count) {
+	return avo_points_polygon(count, 1);
+}
+
+///"inner" is how deep the star is cut, 0.4 looks like a normal star
+function avo_points_star(tips, per_side, inner = 0.4) {
+	var corners = [];
+
+	for (var i = 0; i < tips * 2; i++) {
+		var dir = 90 + 180 / tips * i;
+		var len = (i % 2 == 0) ? 1 : inner;
+		array_push(corners, [lengthdir_x(len, dir), lengthdir_y(len, dir)]);
+	}
+
+	return avo_points_path(corners, per_side);
+}
+
+function avo_points_heart(count) {
+	var points = [];
+
+	for (var i = 0; i < count; i++) {
+		var t = 360 / count * i;
+		var px = 16 * power(dsin(t), 3);
+		var py = 13 * dcos(t) - 5 * dcos(2 * t) - 2 * dcos(3 * t) - dcos(4 * t);
+		array_push(points, [px / 17, -py / 17]);
+	}
+
+	return points;
+}
+#endregion

@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrAvoTimeline",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrAvoTimeline",
+  "parent":{
+    "name":"Avoidance",
+    "path":"folders/Scripts/Avoidance.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

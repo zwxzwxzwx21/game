@@ -1,0 +1,91 @@
+///Timeline of the avoidance: decides WHAT happens at WHICH second of the song
+//
+//Every function given to the timeline runs as objAvoController.
+//GML functions do NOT remember local variables (var) from the place they were written in,
+//so pass values through "arg" or use instance variables of the controller.
+//
+//	timeline.at(12.5, function() { ... });					once, at 12.5s
+//	timeline.beats(14.8, 0.35, 7, function(i) { ... });		7 times, every 0.35s, i = 0..6
+//	timeline.every(10, 16, 0.2, function(i) { ... });		every 0.2s between 10s and 16s
+//	timeline.during(1, 3, function(progress) { ... });		every step between 1s and 3s, progress = 0..1
+
+global.avo_start_time = 0; //Second of the song to start from, for practicing (debug only, numpad + and -)
+
+function AvoTimeline(owner) constructor {
+	self.owner = owner;
+	self.cues = []; //Always sorted by time
+	self.next_cue = 0;
+	self.spans = [];
+
+	static at = function(time, func, arg = 0) {
+		var pos = array_length(cues);
+
+		while (pos > next_cue && cues[pos - 1].time > time) {
+			pos--;
+		}
+
+		array_insert(cues, pos, {time: time, func: method(owner, func), arg: arg});
+	}
+
+	static beats = function(start, interval, count, func) {
+		for (var i = 0; i < count; i++) {
+			at(start + interval * i, func, i);
+		}
+	}
+
+	static every = function(from, to, interval, func) {
+		beats(from, interval, ceil((to - from) / interval), func);
+	}
+
+	static during = function(from, to, func) {
+		array_push(spans, {from: from, to: to, func: method(owner, func)});
+	}
+
+	//Moves to the given time without running anything that was before it
+	static seek = function(time) {
+		next_cue = 0;
+
+		while (next_cue < array_length(cues) && cues[next_cue].time < time) {
+			next_cue++;
+		}
+	}
+
+	static update = function(time) {
+		while (next_cue < array_length(cues) && cues[next_cue].time <= time) {
+			var cue = cues[next_cue++];
+			cue.func(cue.arg);
+		}
+
+		for (var i = 0; i < array_length(spans); i++) {
+			var span = spans[i];
+
+			if (time >= span.from && time <= span.to) {
+				span.func((time - span.from) / (span.to - span.from));
+			}
+		}
+	}
+}
+
+///Shakes the screen, the strength (in pixels) fades out over the given steps
+function avo_shake(strength, steps) {
+	with (objAvoController) {
+		shake_strength = strength;
+		shake_steps = steps;
+		shake_left = steps;
+	}
+}
+
+///Called by objWorld, because pausing deactivates the controller but not the sound
+function avo_pause_song(paused) {
+	with (objAvoController) {
+		if (!audio_exists(song_inst)) {
+			continue;
+		}
+
+		if (paused) {
+			audio_pause_sound(song_inst);
+		} else {
+			audio_resume_sound(song_inst);
+		}
+	}
+}

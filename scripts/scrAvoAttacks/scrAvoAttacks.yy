@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrAvoAttacks",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrAvoAttacks",
+  "parent":{
+    "name":"Avoidance",
+    "path":"folders/Scripts/Avoidance.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

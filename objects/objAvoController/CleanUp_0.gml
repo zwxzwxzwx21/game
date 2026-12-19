@@ -1,0 +1,3 @@
+if (audio_exists(song_inst)) {
+	audio_stop_sound(song_inst);
+}

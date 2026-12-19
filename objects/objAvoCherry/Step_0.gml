@@ -1,0 +1,76 @@
+//Doesn't inherit the event of objPlayerKiller, because that one bounces off blocks
+
+#region Visibility
+if (vanish > 0) {
+	image_alpha -= vanish;
+
+	if (image_alpha <= 0) {
+		instance_destroy();
+		exit;
+	}
+} else {
+	var alpha_max = (harmless) ? AVO_HARMLESS_ALPHA : 1;
+	image_alpha = (fade > 0) ? approach(image_alpha, alpha_max, 1 / fade) : alpha_max;
+}
+
+if (life > 0 && --life == 0) {
+	instance_destroy();
+	exit;
+}
+
+image_xscale = max(image_xscale + grow, 0);
+image_yscale = image_xscale;
+image_angle += spin;
+#endregion
+
+#region Waiting
+if (hold > 0) {
+	if (--hold > 0) {
+		exit;
+	}
+
+	speed = held_speed;
+	gravity = held_gravity;
+}
+#endregion
+
+#region Movement
+if (curve != 0) {
+	direction += curve;
+}
+
+if (accel != 0) {
+	speed = clamp(speed + accel, speed_min, speed_max);
+}
+#endregion
+
+#region Borders
+if (bounces != 0) {
+	var radius_x = sprite_width / 2;
+	var radius_y = sprite_height / 2;
+	var bounced = false;
+
+	if ((x < radius_x && hspeed < 0) || (x > room_width - radius_x && hspeed > 0)) {
+		hspeed *= -1;
+		bounced = true;
+	}
+
+	if ((y < radius_y && vspeed < 0) || (y > room_height - radius_y && vspeed > 0)) {
+		vspeed *= -1;
+		bounced = true;
+	}
+
+	if (bounced && bounces > 0) {
+		bounces--;
+	}
+} else {
+	//Only removed when it's far away and won't come back by itself
+	var margin = 300;
+	var leaving = (x < -margin && hspeed < 0) || (x > room_width + margin && hspeed > 0)
+		|| (y < -margin && vspeed < 0 && gravity == 0) || (y > room_height + margin && vspeed > 0);
+
+	if (leaving) {
+		instance_destroy();
+	}
+}
+#endregion

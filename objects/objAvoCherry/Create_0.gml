@@ -1,0 +1,17 @@
+//Use avo_cherry to create this object, every variable is explained there
+grow = 0;
+spin = 0;
+curve = 0;
+accel = 0;
+speed_min = -infinity;
+speed_max = infinity;
+bounces = 0;
+travel = 0;
+fade = 0;
+life = -1;
+harmless = false;
+vanish = 0;
+
+hold = 0;
+held_speed = 0;
+held_gravity = 0;
