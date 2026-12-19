@@ -35,12 +35,12 @@ function avo_part_intro(timeline) {
 	timeline.at(avo_bar(0), function() {
 		//Only the first 4 are used, so every try looks a bit different
 		intro_shapes = array_shuffle([
-			avo_points_circle(20),
-			avo_points_polygon(3, [7, 7, 6]),
-			avo_points_polygon(4, 5),
-			avo_points_polygon(5, 4),
-			avo_points_star(5, [3, 2]),
-			avo_points_heart(23)
+			avo_points_circle(19),
+			avo_points_polygon(3, [7, 6, 6]),
+			avo_points_polygon(4, [5, 5, 5, 4]),
+			avo_points_polygon(5, [4, 4, 4, 4, 3]),
+			avo_points_star(5, [3, 2, 2, 2, 2, 2, 2, 2, 2, 2]),
+			avo_points_heart(21)
 		]);
 
 		intro_colors = array_shuffle([c_red, c_aqua, c_yellow, c_fuchsia, c_lime, c_white]);

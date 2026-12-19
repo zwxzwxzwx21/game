@@ -92,7 +92,8 @@ function avo_shake(strength, steps) {
 	}
 }
 
-#macro AVO_DEATH_STEPS 100 //2 seconds
+#macro AVO_DEATH_STEPS 100 //How long the song fades out, 2 seconds
+#macro AVO_DEATH_PITCH_STEPS 65 //How long the pitch goes down, shorter than the fade so it's clearly heard
 #macro AVO_DEATH_PITCH 0.3 //How slow and low the song gets
 
 ///Slows the song down and fades it out, the game over music starts when it's gone

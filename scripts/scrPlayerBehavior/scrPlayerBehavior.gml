@@ -114,13 +114,17 @@ function kill_player() {
             
 			instance_create_layer(0, 0, "Instances", objGameOver);
 	        global.deaths++;
-			audio_play_sound(sndDeath, 0, false);
 			
+			//In the avoidance only the song slowing down is heard
 			if (instance_exists(objAvoController)) {
 				avo_slow_song();
-			} else if (global.death_music) {
-	            audio_pause_sound(global.current_music);
-	            audio_play_sound(bgmGameOver, 0, false, 0.5);
+			} else {
+				audio_play_sound(sndDeath, 0, false);
+				
+				if (global.death_music) {
+		            audio_pause_sound(global.current_music);
+		            audio_play_sound(bgmGameOver, 0, false, 0.5);
+				}
 	        }
 	    } else if (objPlayer.hit == 0) {
 			with (objPlayer) {
