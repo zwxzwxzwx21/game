@@ -63,6 +63,26 @@ function avo_spiral(x, y, arms, index, angle_step, spd, opts = undefined) {
 }
 #endregion
 
+#region Groups
+///Makes cherries circle around a point, "turn" is in degrees per step (below 0 is clockwise)
+//With "radius" they also get closer or further, so they are that far from the point after the given steps
+function avo_orbit(cherries, x, y, turn, radius = undefined, steps = 1) {
+	for (var i = 0; i < array_length(cherries); i++) {
+		var cherry = cherries[i];
+		cherry.orbiting = true;
+		cherry.orbit_x = x;
+		cherry.orbit_y = y;
+		cherry.orbit_turn = turn;
+		cherry.orbit_angle = point_direction(x, y, cherry.x, cherry.y);
+		cherry.orbit_radius = point_distance(x, y, cherry.x, cherry.y);
+		cherry.orbit_target = radius ?? cherry.orbit_radius;
+		cherry.orbit_steps = steps;
+		cherry.speed = 0;
+		cherry.gravity = 0;
+	}
+}
+#endregion
+
 #region Lines
 ///Line of cherries between two points, all going in the same direction
 //With "wait" above 0 each next cherry starts that many steps later, which makes a wave
@@ -99,7 +119,8 @@ function avo_shape(points, x, y, size, angle, dir, spd, opts = undefined) {
 }
 
 ///Like avo_shape, but the shape grows outwards from its middle. "spd" is the speed of its furthest points
-function avo_shape_burst(points, x, y, size, angle, spd, opts = undefined) {
+//Closer to the middle than "safe" pixels the cherries are still fading in and can't kill
+function avo_shape_burst(points, x, y, size, angle, spd, safe = 0, opts = undefined) {
 	var count = array_length(points);
 	var cherries = array_create(count);
 
@@ -107,6 +128,11 @@ function avo_shape_burst(points, x, y, size, angle, spd, opts = undefined) {
 		var len = point_distance(0, 0, points[i][0], points[i][1]);
 		var dir = point_direction(0, 0, points[i][0], points[i][1]) + angle;
 		cherries[i] = avo_cherry(x + lengthdir_x(len * size, dir), y + lengthdir_y(len * size, dir), dir, spd * len, opts);
+
+		if (safe > len * size) {
+			cherries[i].fade = ceil((safe - len * size) / (spd * len));
+			cherries[i].image_alpha = 0;
+		}
 	}
 
 	return cherries;

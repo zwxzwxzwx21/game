@@ -35,6 +35,18 @@ if (hold > 0) {
 #endregion
 
 #region Movement
+if (orbiting) {
+	if (orbit_steps > 0) {
+		orbit_radius += (orbit_target - orbit_radius) / orbit_steps;
+		orbit_steps--;
+	}
+
+	orbit_angle += orbit_turn;
+	x = orbit_x + lengthdir_x(orbit_radius, orbit_angle);
+	y = orbit_y + lengthdir_y(orbit_radius, orbit_angle);
+	exit;
+}
+
 if (curve != 0) {
 	direction += curve;
 }

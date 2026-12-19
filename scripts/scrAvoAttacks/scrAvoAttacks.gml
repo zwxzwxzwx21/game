@@ -23,39 +23,43 @@ function avo_build_timeline(timeline) {
 	avo_part_intro(timeline);
 }
 
-#region 0:00 - 0:01.9 Random shapes, then a circle closing in on the middle
+#region 0:00 - 0:01.9 Shapes growing from the middle, then a circle closing in on it
+//The middle of the map, the player has to get to the platform right below it
 #macro AVO_INTRO_X 400
-#macro AVO_INTRO_Y 352
+#macro AVO_INTRO_Y 304
+#macro AVO_INTRO_SAFE 75
 
 function avo_part_intro(timeline) {
-	//Shapes fly along the borders on every half of a beat, so the only safe place is the middle
-	timeline.beats(avo_bar(0), AVO_BEAT / 2, 6, function(i) {
-		avo_intro_shape(random_range(70, 220), -60, 270);
+	timeline.at(avo_bar(0), function() {
+		//Only the first 4 are used, so every try looks a bit different
+		intro_shapes = array_shuffle([
+			avo_points_circle(24),
+			avo_points_polygon(3, 8),
+			avo_points_polygon(4, 6),
+			avo_points_polygon(5, 5),
+			avo_points_star(5, 3),
+			avo_points_heart(28)
+		]);
 
-		if (i % 2 == 0) {
-			avo_intro_shape(random_range(600, 730), -60, 270);
-		} else {
-			var from_left = choose(true, false);
-			avo_intro_shape(from_left ? -60 : 860, random_range(70, 110), from_left ? 0 : 180);
-		}
+		intro_colors = array_shuffle([c_red, c_aqua, c_yellow, c_fuchsia, c_lime, c_white]);
+	});
 
+	//The 4 slow hits at the start, each one is a different shape. Whoever is in the middle is inside of them
+	timeline.beats(avo_bar(0), AVO_BEAT / 2, 4, function(i) {
+		avo_shape_burst(intro_shapes[i], AVO_INTRO_X, AVO_INTRO_Y, 1, random_range(-20, 20), 12, AVO_INTRO_SAFE, {color: intro_colors[i]});
 		avo_shake(4, 10);
 	});
 
-	//Closes exactly on the last beat of the bar
-	timeline.at(avo_bar(0, 3) - 0.6, function() {
-		var start_radius = 560;
-		var end_radius = 175;
-		var steps = 30;
-		var spd = (start_radius - end_radius) / steps;
-
+	//Starts when the fast hits do, closes 35 steps later and keeps spinning
+	timeline.at(avo_bar(0, 2), function() {
 		//Two rings with the second one filling the gaps of the first, so it can't be passed through
 		for (var i = 0; i < 2; i++) {
-			avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 48, start_radius, 3.75 * i, spd, 180, {color: c_orange, travel: steps});
+			var ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 48, 560, 3.75 * i, 0, 0, {color: c_orange});
+			avo_orbit(ring, AVO_INTRO_X, AVO_INTRO_Y, 3, 140, 35);
 		}
 	});
 
-	timeline.at(avo_bar(0, 3), function() {
+	timeline.at(avo_bar(0, 3.5), function() {
 		avo_shake(8, 15);
 	});
 
@@ -63,18 +67,5 @@ function avo_part_intro(timeline) {
 	timeline.at(avo_bar(1), function() {
 		avo_vanish(objAvoCherry, 15);
 	});
-}
-
-function avo_intro_shape(x, y, dir) {
-	var shapes = [
-		avo_points_circle(10),
-		avo_points_polygon(4, 3),
-		avo_points_star(5, 2),
-		avo_points_heart(14)
-	];
-
-	var colors = [c_red, c_aqua, c_yellow, c_fuchsia];
-	var kind = irandom(3);
-	avo_shape(shapes[kind], x, y, random_range(34, 46), random_range(-25, 25), dir, random_range(10, 13), {color: colors[kind]});
 }
 #endregion

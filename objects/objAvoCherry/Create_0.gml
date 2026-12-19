@@ -12,6 +12,8 @@ life = -1;
 harmless = false;
 vanish = 0;
 
+orbiting = false; //The rest of it is set by avo_orbit
+
 hold = 0;
 held_speed = 0;
 held_gravity = 0;
