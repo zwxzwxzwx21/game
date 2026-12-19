@@ -25,6 +25,7 @@ function avo_cherry(x, y, dir, spd, opts = undefined) {
 	with (cherry) {
 		direction = dir;
 		speed = spd;
+		full_speed = spd;
 		gravity_direction = 270;
 
 		if (opts != undefined) {
@@ -90,6 +91,16 @@ function avo_hold(cherry, steps) {
 		hold = steps;
 		speed = 0;
 		gravity = 0;
+	}
+}
+
+///Changes the speed of a whole group. 0 stops it, 1 is the speed it was created with, 0.5 is half of that
+function avo_set_speed(cherries, multiplier) {
+	for (var i = 0; i < array_length(cherries); i++) {
+		//Does nothing for cherries that are already gone
+		with (cherries[i]) {
+			speed = full_speed * multiplier;
+		}
 	}
 }
 

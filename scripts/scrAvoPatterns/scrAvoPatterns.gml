@@ -119,7 +119,7 @@ function avo_shape(points, x, y, size, angle, dir, spd, opts = undefined) {
 }
 
 ///Like avo_shape, but the shape grows outwards from its middle. "spd" is the speed of its furthest points
-//Closer to the middle than "safe" pixels the cherries are still fading in and can't kill
+//Closer to the middle than "safe" pixels the cherries are see-through and can't kill
 function avo_shape_burst(points, x, y, size, angle, spd, safe = 0, opts = undefined) {
 	var count = array_length(points);
 	var cherries = array_create(count);
@@ -130,7 +130,9 @@ function avo_shape_burst(points, x, y, size, angle, spd, safe = 0, opts = undefi
 		cherries[i] = avo_cherry(x + lengthdir_x(len * size, dir), y + lengthdir_y(len * size, dir), dir, spd * len, opts);
 
 		if (safe > len * size) {
-			cherries[i].fade = ceil((safe - len * size) / (spd * len));
+			cherries[i].safe_x = x;
+			cherries[i].safe_y = y;
+			cherries[i].safe_radius = safe;
 			cherries[i].image_alpha = 0;
 		}
 	}

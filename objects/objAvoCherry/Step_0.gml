@@ -11,6 +11,14 @@ if (vanish > 0) {
 } else {
 	var alpha_max = (harmless) ? AVO_HARMLESS_ALPHA : 1;
 	image_alpha = (fade > 0) ? approach(image_alpha, alpha_max, 1 / fade) : alpha_max;
+
+	if (safe_radius > 0) {
+		var dist = point_distance(x, y, safe_x, safe_y);
+
+		if (dist < safe_radius) {
+			image_alpha = min(dist / safe_radius, AVO_HARMLESS_ALPHA);
+		}
+	}
 }
 
 if (life > 0 && --life == 0) {
@@ -76,8 +84,8 @@ if (bounces != 0) {
 		bounces--;
 	}
 } else {
-	//Only removed when it's far away and won't come back by itself
-	var margin = 300;
+	//Removed right after it leaves the screen. Ones that can turn around have to be further away
+	var margin = (curve == 0 && accel == 0) ? abs(sprite_width) : 300;
 	var leaving = (x < -margin && hspeed < 0) || (x > room_width + margin && hspeed > 0)
 		|| (y < -margin && vspeed < 0 && gravity == 0) || (y > room_height + margin && vspeed > 0);
 

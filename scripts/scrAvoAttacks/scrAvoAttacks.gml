@@ -28,6 +28,8 @@ function avo_build_timeline(timeline) {
 #macro AVO_INTRO_X 400
 #macro AVO_INTRO_Y 304
 #macro AVO_INTRO_SAFE 75
+#macro AVO_INTRO_BEAT (AVO_BEAT / 2)
+#macro AVO_INTRO_SPEED 12
 
 function avo_part_intro(timeline) {
 	timeline.at(avo_bar(0), function() {
@@ -45,9 +47,21 @@ function avo_part_intro(timeline) {
 	});
 
 	//The 4 slow hits at the start, each one is a different shape. Whoever is in the middle is inside of them
-	timeline.beats(avo_bar(0), AVO_BEAT / 2, 4, function(i) {
-		avo_shape_burst(intro_shapes[i], AVO_INTRO_X, AVO_INTRO_Y, 1, random_range(-20, 20), 12, AVO_INTRO_SAFE, {color: intro_colors[i]});
-		avo_shake(4, 10);
+	timeline.beats(avo_bar(0), AVO_INTRO_BEAT, 5, function(i) {
+		//The previous shape was standing still, now it flies away at the normal speed
+		if (i > 0) {
+			avo_set_speed(intro_cherries, 0.5);
+		}
+
+		if (i < 4) {
+			intro_cherries = avo_shape_burst(intro_shapes[i], AVO_INTRO_X, AVO_INTRO_Y, 1, random_range(-20, 20), AVO_INTRO_SPEED * 2, AVO_INTRO_SAFE, {color: intro_colors[i]});
+			avo_shake(4, 10);
+		}
+	});
+
+	//Halfway to the next hit the newest shape stops
+	timeline.beats(avo_bar(0) + AVO_INTRO_BEAT / 2, AVO_INTRO_BEAT, 4, function() {
+		avo_set_speed(intro_cherries, 0);
 	});
 
 	//Starts when the fast hits do, closes 35 steps later and keeps spinning

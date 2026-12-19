@@ -11,6 +11,12 @@ fade = 0;
 life = -1;
 harmless = false;
 vanish = 0;
+full_speed = 0;
+
+//It can't kill closer to this point than the radius
+safe_x = 0;
+safe_y = 0;
+safe_radius = 0;
 
 orbiting = false; //The rest of it is set by avo_orbit
 
