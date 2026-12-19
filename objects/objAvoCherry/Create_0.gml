@@ -23,6 +23,9 @@ safe_x = 0;
 safe_y = 0;
 safe_radius = 0;
 
+//[left, top, right, bottom], it bounces off or disappears there instead of the edges of the room
+area = undefined;
+
 orbiting = false; //The rest of it is set by avo_orbit
 
 hold = 0;

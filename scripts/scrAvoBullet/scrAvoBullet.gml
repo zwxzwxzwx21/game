@@ -19,6 +19,7 @@
 //	fade		steps of fading in, it can't kill until it's fully visible
 //	life		steps until it disappears
 //	harmless	never kills (looks the same)
+//	area		[left, top, right, bottom] to bounce off or disappear at, the whole room by default
 function avo_cherry(x, y, dir, spd, opts = undefined) {
 	var cherry = instance_create_layer(x, y, AVO_LAYER, objAvoCherry);
 
@@ -61,6 +62,7 @@ function avo_cherry_options(opts) {
 			case "fade": fade = value; image_alpha = 0; break;
 			case "life": life = value; break;
 			case "harmless": harmless = value; break;
+			case "area": area = value; break;
 			default: show_error($"avo_cherry: there is no option called \"{names[i]}\"", true);
 		}
 	}

@@ -17,6 +17,8 @@ if (vanish > 0) {
 
 		if (dist < safe_radius) {
 			image_alpha = min(dist / safe_radius, AVO_HARMLESS_ALPHA);
+		} else {
+			safe_radius = 0; //It can come back after bouncing
 		}
 	}
 }
@@ -73,17 +75,22 @@ if (accel != 0) {
 #endregion
 
 #region Borders
+var left = (area != undefined) ? area[0] : 0;
+var top = (area != undefined) ? area[1] : 0;
+var right = (area != undefined) ? area[2] : room_width;
+var bottom = (area != undefined) ? area[3] : room_height;
+
 if (bounces != 0) {
 	var radius_x = sprite_width / 2;
 	var radius_y = sprite_height / 2;
 	var bounced = false;
 
-	if ((x < radius_x && hspeed < 0) || (x > room_width - radius_x && hspeed > 0)) {
+	if ((x < left + radius_x && hspeed < 0) || (x > right - radius_x && hspeed > 0)) {
 		hspeed *= -1;
 		bounced = true;
 	}
 
-	if ((y < radius_y && vspeed < 0) || (y > room_height - radius_y && vspeed > 0)) {
+	if ((y < top + radius_y && vspeed < 0) || (y > bottom - radius_y && vspeed > 0)) {
 		vspeed *= -1;
 		bounced = true;
 	}
@@ -93,9 +100,9 @@ if (bounces != 0) {
 	}
 } else {
 	//Removed right after it leaves the screen. Ones that can turn around have to be further away
-	var margin = (curve == 0 && accel == 0) ? abs(sprite_width) : 300;
-	var leaving = (x < -margin && hspeed < 0) || (x > room_width + margin && hspeed > 0)
-		|| (y < -margin && vspeed < 0 && gravity == 0) || (y > room_height + margin && vspeed > 0);
+	var margin = (area != undefined) ? 0 : ((curve == 0 && accel == 0) ? abs(sprite_width) : 300);
+	var leaving = (x < left - margin && hspeed < 0) || (x > right + margin && hspeed > 0)
+		|| (y < top - margin && vspeed < 0 && gravity == 0) || (y > bottom + margin && vspeed > 0);
 
 	if (leaving) {
 		instance_destroy();
