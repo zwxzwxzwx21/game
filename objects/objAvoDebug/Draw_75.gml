@@ -12,7 +12,7 @@ draw_set_font(fntMenu2);
 draw_text_outline(right, 4, avo_format_time(time), c_black);
 
 draw_set_font(fntMenu3);
-draw_text_outline(right, 32, $"Frame {avo_time_to_frame(time)}", c_black);
+draw_text_outline(right, 32, (global.debug_god_mode ? "GOD MODE   " : "") + $"Frame {avo_time_to_frame(time)}", c_black);
 
 if (typing) {
 	var start = avo_parse_start(keyboard_string);

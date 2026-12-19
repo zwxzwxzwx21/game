@@ -9,7 +9,7 @@ global.debug_god_mode = false; //Toggles invincibility
 global.debug_inf_jump = false; //Toggles infinite jump
 
 global.controls_debug = { //Debug controls
-	god_mode: vk_home,
+	god_mode: ord("G"),
 	inf_jump: vk_end,
 	teleport: vk_tab,
 	save: vk_insert,

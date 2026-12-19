@@ -111,7 +111,7 @@ if (is_pressed(global.controls_misc.quit)) {
 
 #region Debug Inputs
 if (global.debug_enable && global.game_started) {
-	if (keyboard_check(vk_control) && is_pressed(global.controls_debug.god_mode)) {
+	if (is_pressed(global.controls_debug.god_mode)) {
 		global.debug_god_mode ^= true;
 	}
 	
