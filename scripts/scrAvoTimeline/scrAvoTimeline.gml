@@ -9,6 +9,25 @@
 //	timeline.every(10, 16, 0.2, function(i) { ... });		every 0.2s between 10s and 16s
 //	timeline.during(1, 3, function(progress) { ... });		every step between 1s and 3s, progress = 0..1
 
+#region Rhythm of the song
+//The tempo is the same for the whole song. One bar has 4 beats and lasts 1.846s
+#macro AVO_BPM 130
+#macro AVO_FIRST_BEAT 0.051
+#macro AVO_BEAT (60 / AVO_BPM)
+
+///Second of the song when a bar starts, "beat" moves it further: avo_bar(4, 2.5) is bar 4, beat 2 and a half
+//Both are counted from 0
+function avo_bar(bar, beat = 0) {
+	return AVO_FIRST_BEAT + (bar * 4 + beat) * AVO_BEAT;
+}
+
+///Moves a second of the song to the closest quarter of a beat (0.115s), for times written down by ear
+function avo_snap(time) {
+	var quarter = AVO_BEAT / 4;
+	return AVO_FIRST_BEAT + round((time - AVO_FIRST_BEAT) / quarter) * quarter;
+}
+#endregion
+
 global.avo_start_time = 0; //Second of the song to start from, for practicing (debug only, numpad + and -)
 
 function AvoTimeline(owner) constructor {
