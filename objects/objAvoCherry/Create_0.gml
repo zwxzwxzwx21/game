@@ -32,6 +32,13 @@ tint = undefined; //Color of the glow and the trail when the sprite already has 
 
 orbiting = false; //The rest of it is set by avo_orbit
 
+move_steps = 0; //The rest of it is set by avo_fly_to
+move_x = 0;
+move_y = 0;
+move_ghost = false;
+
+side = undefined; //0 is black, 1 is white. It can't kill a player of the same color
+
 hold = 0;
 held_speed = 0;
 held_gravity = 0;

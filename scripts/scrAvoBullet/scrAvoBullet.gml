@@ -23,6 +23,7 @@
 //	wrap		true to come back on the other side of the area
 //	glow		light around it, 2 reaches twice as far as the cherry
 //	sprite		another sprite than the cherry, "frame" is the image of it
+//	side		0 = black, 1 = white, see avo_mono. It also changes the color
 //	tint		color of the glow and the trail, for sprites that already have colors
 function avo_cherry(x, y, dir, spd, opts = undefined) {
 	var cherry = instance_create_layer(x, y, AVO_LAYER, objAvoCherry);
@@ -70,6 +71,7 @@ function avo_cherry_options(opts) {
 			case "wrap": wrap = value; break;
 			case "glow": glow = value; break;
 			case "tint": tint = value; break;
+			case "side": side = value; image_blend = (value == 1) ? c_white : c_black; harmless = (value == objAvoController.mono_side); break;
 			case "sprite": sprite_index = value; break;
 			case "frame": image_index = value; break;
 			default: show_error($"avo_cherry: there is no option called \"{names[i]}\"", true);
@@ -120,6 +122,62 @@ function avo_set_color(cherries, color) {
 	for (var i = 0; i < array_length(cherries); i++) {
 		with (cherries[i]) {
 			image_blend = color;
+		}
+	}
+}
+
+///Moves a cherry to a place in the given steps and stops it there. A "ghost" can't kill on the way
+function avo_fly_to(cherry, x, y, steps, ghost = false) {
+	with (cherry) {
+		move_x = x;
+		move_y = y;
+		move_steps = max(steps, 1);
+		move_ghost = ghost;
+		orbiting = false;
+		hold = 0;
+		speed = 0;
+		gravity = 0;
+		curve = 0;
+		accel = 0;
+	}
+}
+
+///Cherries fly away from the player faster and faster. Takes an array
+function avo_fly_away(cherries, speed_limit = 14) {
+	var target = avo_target();
+
+	for (var i = 0; i < array_length(cherries); i++) {
+		with (cherries[i]) {
+			move_steps = 0;
+			orbiting = false;
+			wrap = false;
+			hold = 0;
+			bounces = 0;
+			area = undefined;
+			gravity = 0;
+			curve = 0;
+			direction = point_direction(target.x, target.y, x, y);
+			speed = 1;
+			accel = 1;
+			speed_max = speed_limit;
+		}
+	}
+}
+
+///Every cherry goes dark and breaks up into small pieces that fly up
+function avo_evaporate() {
+	with (objAvoCherry) {
+		if (vanish == 0) {
+			repeat ((instance_number(objAvoCherry) > 400) ? 1 : 2) {
+				var piece = avo_cherry(x + random_range(-6, 6), y + random_range(-6, 6), random_range(60, 120), random_range(1, 3), {scale: image_xscale * 0.4, color: merge_color(image_blend, c_black, 0.4), harmless: true});
+				piece.vanish = random_range(0.03, 0.06);
+			}
+
+			side = undefined;
+			image_blend = merge_color(image_blend, c_black, 0.7);
+			speed *= 0.2;
+			grow = 0.04;
+			avo_vanish(id, 14);
 		}
 	}
 }

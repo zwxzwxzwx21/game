@@ -9,7 +9,16 @@ if (vanish > 0) {
 		exit;
 	}
 } else {
+	if (side != undefined) {
+		harmless = (side == objAvoController.mono_side);
+	}
+
 	var alpha_max = (harmless) ? AVO_HARMLESS_ALPHA : 1;
+
+	if (move_steps > 0 && move_ghost) {
+		alpha_max = 0.5;
+	}
+
 	image_alpha = (fade > 0) ? approach(image_alpha, alpha_max, 1 / fade) : alpha_max;
 
 	if (safe_radius > 0) {
@@ -45,6 +54,13 @@ if (hold > 0) {
 #endregion
 
 #region Movement
+if (move_steps > 0) {
+	x += (move_x - x) / move_steps;
+	y += (move_y - y) / move_steps;
+	move_steps--;
+	exit;
+}
+
 if (orbiting) {
 	if (orbit_steps > 0) {
 		var growing = (orbit_target > orbit_radius);

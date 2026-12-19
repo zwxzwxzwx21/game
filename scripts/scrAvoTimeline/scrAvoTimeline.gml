@@ -92,6 +92,13 @@ function avo_shake(strength, steps) {
 	}
 }
 
+///Zooms the camera in on the player, 1 is the whole room
+function avo_zoom(zoom) {
+	with (objAvoController) {
+		cam_goal = zoom;
+	}
+}
+
 #macro AVO_DEATH_STEPS 160 //3.2 seconds
 #macro AVO_DEATH_PITCH 0.3 //How slow and low the song gets
 

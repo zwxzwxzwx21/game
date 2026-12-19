@@ -58,4 +58,9 @@ if (audio_exists(song) && time >= 0 && time < audio_sound_length(song) && !globa
 }
 #endregion
 
+if (mono_side != undefined && is_pressed(global.controls.shoot)) {
+	mono_side = 1 - mono_side;
+	audio_play_sound(sndShoot, 0, false);
+}
+
 timeline.update(time);

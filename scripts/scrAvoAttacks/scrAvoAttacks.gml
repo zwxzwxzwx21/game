@@ -22,6 +22,32 @@
 function avo_build_timeline(timeline) {
 	avo_part_intro(timeline);
 	avo_part_three(timeline);
+
+	//These are in scrAvoVerse
+	avo_part_small(timeline);
+	avo_part_verse(timeline);
+	avo_part_carousel(timeline);
+	avo_part_rect(timeline);
+	avo_part_numbers(timeline);
+	avo_part_colors(timeline);
+	avo_part_mono(timeline);
+}
+
+///Called at the beginning of every attack, true when it's the first one of its part.
+//Starting in the middle of a part (F8) works because of that, the first attack prepares everything
+function avo_new_part(part) {
+	if (part_now == part) {
+		return false;
+	}
+
+	part_now = part;
+
+	if (!room_empty) {
+		room_empty = true;
+		avo_remove_platforms();
+	}
+
+	return true;
 }
 
 #region 0:00 - 0:01.9 Shapes growing from the middle, then a circle closing in on it
@@ -199,6 +225,7 @@ function avo_part_three(timeline) {
 		three_on = true;
 		avo_screen_freeze(12);
 		avo_remove_platforms();
+		room_empty = true;
 		instance_destroy(objAvoSpike);
 		return true;
 	};
@@ -337,7 +364,7 @@ function avo_part_three(timeline) {
 		var frame = three_colors[i];
 
 		for (var j = 0; j < AVO_CHAOS_COUNT; j++) {
-			var cherry = avo_cherry(objPlayer.x, objPlayer.y, angle + 360 / AVO_CHAOS_COUNT * j, random_range(7, 12), {sprite: sprAvoBall, frame: frame, tint: AVO_BALL_COLORS[frame], glow: 2, bounces: -1, area: AVO_CHAOS_AREA});
+			var cherry = avo_cherry(objPlayer.x, objPlayer.y, angle + 360 / AVO_CHAOS_COUNT * j, random_range(7, 12), {sprite: sprAvoBall, frame: frame, tint: AVO_BALL_COLORS[frame], glow: 3.3, bounces: -1, area: AVO_CHAOS_AREA});
 
 			//It can't kill before it gets away from the player
 			cherry.safe_x = cherry.x;

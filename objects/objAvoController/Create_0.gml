@@ -14,6 +14,17 @@ shake_strength = 0;
 shake_steps = 1;
 shake_left = 0;
 
+//Zoom of the camera, it follows the player while it's above 1
+cam_zoom = 1;
+cam_goal = 1;
+cam_x = target_x;
+cam_y = target_y;
+
+part_now = 0; //Which part of the song is prepared, see avo_new_part
+room_empty = false;
+mono_side = undefined; //Color of the player while it matters, 0 is black and 1 is white
+global.controls_lock.shoot = false; //Shooting changes the color then
+
 timeline = new AvoTimeline(id);
 avo_build_timeline(timeline);
 timeline.seek(time + 0.001);

@@ -103,9 +103,7 @@ function avo_move_player(x, y) {
 		reset_jumps();
 	}
 
-	with (objAvoScreen) {
-		marker = 15;
-	}
+	avo_effects().marker = 15;
 }
 
 ///Removes every platform, only the walls around the room stay

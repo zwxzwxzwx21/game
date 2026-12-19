@@ -56,11 +56,3 @@ if (panel != undefined) {
 	draw_line_width(left, bottom, right, bottom, 3);
 }
 #endregion
-
-if (marker > 0 && instance_exists(objPlayer)) {
-	draw_set_color(c_white);
-
-	for (var i = 0; i < 3; i++) {
-		draw_circle(objPlayer.x, objPlayer.y, 14 + marker * 5 + i, true);
-	}
-}
