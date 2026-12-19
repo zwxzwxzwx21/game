@@ -116,7 +116,9 @@ function kill_player() {
 	        global.deaths++;
 			audio_play_sound(sndDeath, 0, false);
 			
-			if (global.death_music) {
+			if (instance_exists(objAvoController)) {
+				avo_slow_song();
+			} else if (global.death_music) {
 	            audio_pause_sound(global.current_music);
 	            audio_play_sound(bgmGameOver, 0, false, 0.5);
 	        }

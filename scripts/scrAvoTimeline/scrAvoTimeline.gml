@@ -92,6 +92,16 @@ function avo_shake(strength, steps) {
 	}
 }
 
+#macro AVO_DEATH_STEPS 100 //2 seconds
+#macro AVO_DEATH_PITCH 0.3 //How slow and low the song gets
+
+///Slows the song down and fades it out, the game over music starts when it's gone
+function avo_slow_song() {
+	with (objAvoController) {
+		death_steps = AVO_DEATH_STEPS;
+	}
+}
+
 ///Pausing deactivates the controller but not the sound. The controller resumes it when it's active again
 function avo_pause_song() {
 	with (objAvoController) {

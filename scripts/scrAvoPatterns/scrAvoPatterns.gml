@@ -141,6 +141,7 @@ function avo_shape_burst(points, x, y, size, angle, spd, safe = 0, opts = undefi
 }
 
 ///Points between the given corners, "per_side" cherries on each side
+//It can also be an array like [3, 2] when the sides should have different amounts
 function avo_points_path(corners, per_side) {
 	var points = [];
 	var count = array_length(corners);
@@ -148,9 +149,10 @@ function avo_points_path(corners, per_side) {
 	for (var i = 0; i < count; i++) {
 		var from = corners[i];
 		var to = corners[(i + 1) % count];
+		var amount = is_array(per_side) ? per_side[i % array_length(per_side)] : per_side;
 
-		for (var j = 0; j < per_side; j++) {
-			array_push(points, [lerp(from[0], to[0], j / per_side), lerp(from[1], to[1], j / per_side)]);
+		for (var j = 0; j < amount; j++) {
+			array_push(points, [lerp(from[0], to[0], j / amount), lerp(from[1], to[1], j / amount)]);
 		}
 	}
 

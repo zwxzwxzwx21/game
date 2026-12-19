@@ -119,3 +119,50 @@ function avo_vanish(cherries, steps) {
 		vanish = 1 / max(steps, 1);
 	}
 }
+
+#region Trail
+#macro AVO_TRAIL_STEPS 6 //How many past positions are remembered, a standing cherry loses its trail after that
+#macro AVO_TRAIL_COUNT 11 //The most cherries in one trail
+#macro AVO_TRAIL_GAP 4 //Pixels between them
+
+///Draws smaller, darker and more see-through cherries behind the one that calls it
+function avo_draw_trail() {
+	static ghost_x = array_create(AVO_TRAIL_COUNT, 0);
+	static ghost_y = array_create(AVO_TRAIL_COUNT, 0);
+
+	var count = 0;
+	var next = AVO_TRAIL_GAP;
+	var done = 0;
+	var from_x = x;
+	var from_y = y;
+
+	//Goes back along the path, so the gaps are the same at every speed
+	for (var i = 0; i < AVO_TRAIL_STEPS && count < AVO_TRAIL_COUNT; i++) {
+		var pos = (trail_pos - i + AVO_TRAIL_STEPS) % AVO_TRAIL_STEPS;
+		var to_x = trail_x[pos];
+		var to_y = trail_y[pos];
+		var dist = point_distance(from_x, from_y, to_x, to_y);
+
+		while (count < AVO_TRAIL_COUNT && next <= done + dist) {
+			var part = (next - done) / dist;
+			ghost_x[count] = lerp(from_x, to_x, part);
+			ghost_y[count] = lerp(from_y, to_y, part);
+			count++;
+			next += AVO_TRAIL_GAP;
+		}
+
+		done += dist;
+		from_x = to_x;
+		from_y = to_y;
+	}
+
+	var color = merge_color(image_blend, c_black, 0.3);
+
+	//The furthest one first, the bigger ones have to be on top
+	for (var i = count - 1; i >= 0; i--) {
+		var left = 1 - (i + 1) / (count + 1);
+		var scale = image_xscale * lerp(0.35, 1, left);
+		draw_sprite_ext(sprite_index, image_index, ghost_x[i], ghost_y[i], scale, scale, image_angle, color, image_alpha * 0.6 * left);
+	}
+}
+#endregion

@@ -35,8 +35,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"sprCherryWhite",
-    "path":"sprites/sprCherryWhite/sprCherryWhite.yy",
+    "name":"sprAvoCherry",
+    "path":"sprites/sprAvoCherry/sprAvoCherry.yy",
   },
   "spriteMaskId":null,
   "visible":true,

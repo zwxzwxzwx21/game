@@ -1,3 +1,28 @@
+#region Song slowing down after a death
+if (death_steps > 0) {
+	death_steps--;
+	var left = death_steps / AVO_DEATH_STEPS;
+
+	if (audio_exists(song_inst)) {
+		if (audio_is_paused(song_inst) && !global.avo_frozen) {
+			audio_resume_sound(song_inst);
+		}
+
+		//The pitch also changes the speed, like a record player losing power
+		audio_sound_pitch(song_inst, lerp(AVO_DEATH_PITCH, 1, left));
+		audio_sound_gain(song_inst, left, 0);
+
+		if (death_steps == 0) {
+			audio_pause_sound(song_inst);
+		}
+	}
+
+	if (death_steps == 0 && global.death_music) {
+		audio_play_sound(bgmGameOver, 0, false, 0.5);
+	}
+}
+#endregion
+
 //Nothing new happens after the player dies
 if (!instance_exists(objPlayer)) {
 	exit;
