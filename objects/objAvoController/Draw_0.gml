@@ -3,7 +3,7 @@ gpu_set_blendmode(bm_add);
 
 with (objAvoCherry) {
 	if (glow > 0 && visible) {
-		draw_circle_color(x, y, 10.5 * image_xscale * glow, merge_color(c_black, image_blend, 0.6 * image_alpha), c_black, false);
+		draw_circle_color(x, y, (bbox_right - bbox_left) / 2 * glow, merge_color(c_black, tint ?? image_blend, 0.6 * image_alpha), c_black, false);
 	}
 }
 

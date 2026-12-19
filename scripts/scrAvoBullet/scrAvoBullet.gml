@@ -22,6 +22,8 @@
 //	area		[left, top, right, bottom] to bounce off or disappear at, the whole room by default
 //	wrap		true to come back on the other side of the area
 //	glow		light around it, 2 reaches twice as far as the cherry
+//	sprite		another sprite than the cherry, "frame" is the image of it
+//	tint		color of the glow and the trail, for sprites that already have colors
 function avo_cherry(x, y, dir, spd, opts = undefined) {
 	var cherry = instance_create_layer(x, y, AVO_LAYER, objAvoCherry);
 
@@ -67,6 +69,9 @@ function avo_cherry_options(opts) {
 			case "area": area = value; break;
 			case "wrap": wrap = value; break;
 			case "glow": glow = value; break;
+			case "tint": tint = value; break;
+			case "sprite": sprite_index = value; break;
+			case "frame": image_index = value; break;
 			default: show_error($"avo_cherry: there is no option called \"{names[i]}\"", true);
 		}
 	}
@@ -183,7 +188,7 @@ function avo_draw_trail() {
 		from_y = to_y;
 	}
 
-	var color = merge_color(image_blend, c_black, 0.3);
+	var color = merge_color(tint ?? image_blend, c_black, 0.3);
 
 	//The furthest one first, the bigger ones have to be on top
 	for (var i = count - 1; i >= 0; i--) {

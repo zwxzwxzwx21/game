@@ -28,6 +28,7 @@ area = undefined;
 
 wrap = false; //Comes back on the other side of the area instead of disappearing
 glow = 0;
+tint = undefined; //Color of the glow and the trail when the sprite already has its own colors
 
 orbiting = false; //The rest of it is set by avo_orbit
 

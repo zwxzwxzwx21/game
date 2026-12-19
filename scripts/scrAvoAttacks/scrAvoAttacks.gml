@@ -164,12 +164,16 @@ function avo_part_intro(timeline) {
 
 #region 0:01.9 - 0:07.4 Three attacks, each one is a bar long: left, right and middle
 #macro AVO_BUBBLE_START 640 //Where the bubbles come from at the start and at the end
-#macro AVO_BUBBLE_END 355
+#macro AVO_BUBBLE_END 320
 #macro AVO_FALL_HEIGHT 110 //The screen follows the falling player to stay around here
 #macro AVO_FALL_RUN_SPEED 5 //Normally it's 3
 #macro AVO_GATE_GAP 48 //Half of the gap, between the middles of cherries
 #macro AVO_GATE_SPEED 1.5
-#macro AVO_CHAOS_COUNT 16
+//Colors of the images of sprAvoBall
+#macro AVO_BALL_COLORS global.avo_ball_colors
+global.avo_ball_colors = [ #FF4040, #FF50FF, #4848FF, #40F0FF, #48F048, #FFF040, c_white];
+
+#macro AVO_CHAOS_COUNT 18
 #macro AVO_CHAOS_AREA [32, 32, 768, 576] //The walls of the room, so they also fly over the grey attacks
 
 function avo_part_three(timeline) {
@@ -177,7 +181,7 @@ function avo_part_three(timeline) {
 	three_on = false;
 	three_failed = false;
 	three_area = undefined;
-	three_gap = 0;
+	three_colors = array_shuffle([0, 1, 2, 3, 4, 5, 6]); //Every circle of the last attack has a different one
 
 	//Freezes the screen before the first of these attacks, returns if they can go on
 	three_begin = function() {
@@ -216,7 +220,14 @@ function avo_part_three(timeline) {
 		}
 
 		repeat (2) {
-			avo_cherry(random_range(three_area[0] + 12, three_area[2] - 12), lerp(AVO_BUBBLE_START, AVO_BUBBLE_END, progress), 90, random_range(4.5, 6.5), {grav: 0.2, color: c_yellow, area: three_area});
+			avo_cherry(random_range(three_area[0] + 12, three_area[2] - 12), lerp(AVO_BUBBLE_START, AVO_BUBBLE_END, progress), 90, random_range(4.5, 6.5), {grav: 0.2, sprite: sprAvoBubble, area: three_area});
+		}
+
+		//Bright when they jump, then darker and darker
+		with (objAvoCherry) {
+			if (sprite_index == sprAvoBubble) {
+				image_index = clamp((vspeed + 5) * 0.7, 0, 6);
+			}
 		}
 	});
 
@@ -270,9 +281,11 @@ function avo_part_three(timeline) {
 				three_gate(gate_y, 656 + side * ((i == 0) ? random(30) : random_range(45, 70)), 28 + 22 * i);
 				side *= -1;
 
-				//Two cherries between each two gates
-				for (var j = 0; j < 2; j++) {
-					avo_cherry(random_range(three_area[0] + 15, three_area[2] - 15), gate_y + 85 + 40 * j, j * 180, random_range(3, 4.5), {color: c_lime, area: three_area, bounces: -1});
+				//Small cherries between each two gates, they fly anywhere but only bounce off the sides
+				var sides = [three_area[0], -infinity, three_area[2], infinity];
+
+				for (var j = 0; j < 4; j++) {
+					avo_cherry(random_range(three_area[0] + 15, three_area[2] - 15), gate_y + 65 + 26 * j, random(360), random_range(3, 4.5), {scale: 0.6, color: c_lime, area: sides, bounces: -1});
 				}
 			}
 		}
@@ -321,9 +334,10 @@ function avo_part_three(timeline) {
 		}
 
 		var angle = random(360);
+		var frame = three_colors[i];
 
 		for (var j = 0; j < AVO_CHAOS_COUNT; j++) {
-			var cherry = avo_cherry(objPlayer.x, objPlayer.y, angle + 360 / AVO_CHAOS_COUNT * j, random_range(8, 15), {scale: 1.5, glow: 2.2, bounces: -1, color: avo_rainbow(i * 2), area: AVO_CHAOS_AREA});
+			var cherry = avo_cherry(objPlayer.x, objPlayer.y, angle + 360 / AVO_CHAOS_COUNT * j, random_range(7, 12), {sprite: sprAvoBall, frame: frame, tint: AVO_BALL_COLORS[frame], glow: 2, bounces: -1, area: AVO_CHAOS_AREA});
 
 			//It can't kill before it gets away from the player
 			cherry.safe_x = cherry.x;
