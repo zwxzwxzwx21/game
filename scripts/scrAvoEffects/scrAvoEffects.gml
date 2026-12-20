@@ -66,11 +66,26 @@ function avo_background(style) {
 	}
 }
 
-///Both halves of the "carousel" background get a new random color, always equally bright
+//Colors of the "carousel" background: at the edge and in the middle. The middle isn't just darker,
+//it's another color, otherwise orange and yellow look muddy
+#macro AVO_HALF_COLORS global.avo_half_colors
+global.avo_half_colors = [
+	[ #FF3B4E, #7A0A4A], [ #FF7A14, #C80A40], [ #FFE21E, #FF5A00], [ #3DF27A, #006A70],
+	[ #3BE8FF, #0A46B8], [ #4C7DFF, #2A148C], [ #A65CFF, #3B0F8C], [ #FF6BD0, #8A1478]
+];
+
+///Both halves of the "carousel" background get new colors, never one of the two that were there before
 function avo_background_color() {
 	with (objAvoBackground) {
-		hues[0] = (hues[0] + random_range(50, 200)) % 256;
-		hues[1] = (hues[0] + random_range(70, 186)) % 256;
+		var count = array_length(AVO_HALF_COLORS);
+		var old = [halves[0], halves[1]];
+
+		do {
+			halves[0] = irandom(count - 1);
+			halves[1] = (halves[0] + irandom_range(2, count - 2)) % count; //Not a similar one
+		} until (!array_contains(old, halves[0]) && !array_contains(old, halves[1]));
+
+		pulse = 1;
 	}
 }
 

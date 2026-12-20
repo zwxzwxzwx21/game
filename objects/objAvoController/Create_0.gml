@@ -20,6 +20,7 @@ cam_goal = 1;
 cam_x = target_x;
 cam_y = target_y;
 
+drawn = false; //Is anything of this try already on the screen
 part_now = 0; //Which part of the song is prepared, see avo_new_part
 room_empty = false;
 mono_side = undefined; //Color of the player while it matters, 0 is black and 1 is white

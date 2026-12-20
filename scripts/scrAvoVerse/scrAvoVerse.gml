@@ -110,11 +110,9 @@ function avo_part_small(timeline) {
 }
 #endregion
 
-#region 0:09.3 - 0:16.7 Bursts from the sides and shapes that bounce around
+#region 0:09.3 - 0:16.7 Shapes that bounce around
 #macro AVO_VERSE_SPEED 4.5
 #macro AVO_VERSE_START 5 //How many times faster the shapes are when they appear
-#macro AVO_STREAM_SPEED 15
-#macro AVO_STREAM_SPREAD 150 //Degrees
 #macro AVO_VERSE_CIRCLE 8 //Cherries in each of the two small circles
 
 function avo_part_verse(timeline) {
@@ -122,24 +120,9 @@ function avo_part_verse(timeline) {
 	verse_big = [[], [], []]; //Bouncing cherries of the triangle, square and pentagon
 	verse_small = [[], [], []]; //The ones that came out of them
 	verse_hues = [0, 158, 85]; //Red, blue, green. Every cherry is a bit different
-	verse_from = [0, 0];
-	verse_dir = 0;
 
 	verse_color = function(shape) {
 		return make_color_hsv((verse_hues[shape] + random_range(-16, 16) + 256) % 256, random_range(190, 255), 255);
-	};
-
-	//Picks another corner or side for the next fast drums, not next to the player
-	verse_aim = function() {
-		var places = [[46, 46], [754, 46], [46, 562], [754, 562], [46, 304], [754, 304], [400, 46]];
-		var place;
-
-		do {
-			place = places[irandom(array_length(places) - 1)];
-		} until (point_distance(place[0], place[1], objPlayer.x, objPlayer.y) > 300 && place[0] + place[1] != verse_from[0] + verse_from[1]);
-
-		verse_from = place;
-		verse_dir = avo_aim(place[0], place[1]);
 	};
 
 	verse_begin = function() {
@@ -206,32 +189,6 @@ function avo_part_verse(timeline) {
 	}
 	#endregion
 
-	#region Fast drums: 2 cherries in every step for half a second, two times in a bar
-	for (var bar = 0; bar < 3; bar++) {
-		for (var half = 0; half < 2; half++) {
-			var start = avo_bar(5 + bar) + ((half == 0) ? ((bar == 0) ? 4 : 2) : 9) * AVO_SLOT;
-
-			timeline.at(start, function() {
-				verse_begin();
-				verse_aim();
-			});
-
-			timeline.during(start, start + ((bar == 0 && half == 0) ? 3 : 4) * AVO_SLOT, function() {
-				verse_begin();
-
-				//The song was started in the middle of it
-				if (verse_from[0] == 0) {
-					verse_aim();
-				}
-
-				repeat (2) {
-					avo_cherry(verse_from[0], verse_from[1], verse_dir + random_range(-0.5, 0.5) * AVO_STREAM_SPREAD, AVO_STREAM_SPEED, {scale: 0.7, color: make_color_hsv(random(256), 210, 255)});
-				}
-			});
-		}
-	}
-	#endregion
-
 	#region They slow down and make circles on 3 double hits
 	timeline.during(avo_bar(7, 2.5), avo_bar(8), function(progress) {
 		verse_begin();
@@ -281,7 +238,7 @@ function avo_part_verse(timeline) {
 			array_push(half, group[j]);
 		}
 
-		avo_fly_away(half);
+		avo_fly_away(half, 40);
 	});
 	#endregion
 }
@@ -291,10 +248,14 @@ function avo_part_verse(timeline) {
 #macro AVO_CAROUSEL_RADIUS 205
 #macro AVO_CAROUSEL_TURN 0.9 //Degrees per step
 #macro AVO_CAROUSEL_CURVE 1 //The same for the yellow cherries
+#macro AVO_CAROUSEL_WHITE #F0F0FF
 
 function avo_part_carousel(timeline) {
 	#region Setup
 	carousel_line = [];
+	carousel_lights = []; //Every 4th cherry of the circle
+	carousel_light = 0; //Goes up with every change of their colors
+	carousel_sweep = 0; //The black cherries on the line
 	carousel_angle = 90;
 	carousel_corner = irandom(3);
 	carousel_bombs = [];
@@ -314,13 +275,46 @@ function avo_part_carousel(timeline) {
 		avo_twin(true);
 
 		//The middle is a part of the line
-		var opts = {scale: 0.6, fade: 20, color: #F0F0FF, outline: c_black};
-		var circle = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 96, AVO_CAROUSEL_RADIUS, 0, 0, 0, opts);
+		var opts = {scale: 0.6, fade: 20, color: AVO_CAROUSEL_WHITE, outline: c_black};
+		var circle = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 100, AVO_CAROUSEL_RADIUS, 0, 0, 0, opts);
+		carousel_lights = array_filter(circle, function(cherry, index) {
+			return (index % 4 == 0);
+		});
+
 		carousel_line = avo_line(AVO_INTRO_X, AVO_INTRO_Y - AVO_CAROUSEL_RADIUS + 12, AVO_INTRO_X, AVO_INTRO_Y + AVO_CAROUSEL_RADIUS - 12, 29, 0, 0, 0, opts);
 		avo_orbit(circle, AVO_INTRO_X, AVO_INTRO_Y, 0);
 		avo_orbit(carousel_line, AVO_INTRO_X, AVO_INTRO_Y, 0);
 		avo_orbit_turn(circle, AVO_CAROUSEL_TURN);
 		avo_orbit_turn(carousel_line, AVO_CAROUSEL_TURN);
+	};
+
+	//Colors of the lights, they move by one light every time
+	carousel_blink = function() {
+		static colors = [ #30FF50, #4070FF, #FF3030, #FF60D0, #FFF030];
+		carousel_light++;
+
+		for (var i = 0; i < array_length(carousel_lights); i++) {
+			with (carousel_lights[i]) {
+				image_blend = colors[(i + other.carousel_light) % 5];
+				image_xscale = 0.8;
+				image_yscale = 0.8;
+				glow = 5;
+			}
+		}
+	};
+
+	//3 cherries next to each other are black, they go along the line and back
+	carousel_sweep_line = function() {
+		var last = array_length(carousel_line) - 3;
+		var first = last - abs(carousel_sweep++ % (last * 2) - last);
+
+		for (var i = 0; i < array_length(carousel_line); i++) {
+			with (carousel_line[i]) {
+				var black = (i >= first && i < first + 3);
+				image_blend = (black) ? c_black : AVO_CAROUSEL_WHITE;
+				outline = (black) ? c_white : c_black;
+			}
+		}
 	};
 
 	//Cherry from one of the corners to a random place in the circle
@@ -364,7 +358,30 @@ function avo_part_carousel(timeline) {
 		with (objAvoBackground) {
 			angle = other.carousel_angle;
 		}
+
+		carousel_sweep_line();
+
+		//The lights are the brightest right after they change
+		for (var i = 0; i < array_length(carousel_lights); i++) {
+			with (carousel_lights[i]) {
+				glow = max(glow - 0.15, 3);
+			}
+		}
 	});
+
+	#region Lights of the circle: two slow changes and four fast ones in every bar
+	for (var bar = 9; bar < 13; bar++) {
+		timeline.beats(avo_bar(bar), AVO_BEAT, 2, function() {
+			carousel_begin();
+			carousel_blink();
+		});
+
+		timeline.beats(avo_bar(bar, 2), AVO_BEAT / 2, 4, function() {
+			carousel_begin();
+			carousel_blink();
+		});
+	}
+	#endregion
 
 	#region Corners on every beat. The background changes its colors together with them
 	timeline.beats(avo_bar(9), AVO_BEAT, 16, function(i) {
@@ -401,7 +418,7 @@ function avo_part_carousel(timeline) {
 }
 #endregion
 
-#region 0:24.0 - 0:29.6 Rectangle that gets smaller and dark spots
+#region 0:24.0 - 0:29.6 Rectangle that gets smaller
 //Half of the width and height of every size
 #macro AVO_RECT_SIZES global.avo_rect_sizes
 global.avo_rect_sizes = [[340, 240], [230, 160], [100, 66], [0, 0]];
@@ -432,7 +449,6 @@ function avo_part_rect(timeline) {
 		avo_twin(false);
 		avo_vanish(objAvoCherry, 10);
 		avo_flash(10);
-		avo_clouds(8);
 		objPlayer.jump_total = -1;
 
 		//It's 0 unless the song was started later
@@ -475,7 +491,7 @@ function avo_part_rect(timeline) {
 		for (var i = middle - 1; i <= middle + ((side % 2 == 1) ? 2 : 1); i++) {
 			with (rect_cherries[(i + count) % count]) {
 				harmless = true;
-				image_blend = #A87800;
+				image_blend = #808080;
 			}
 		}
 
@@ -608,7 +624,6 @@ function avo_part_rect(timeline) {
 	timeline.at(avo_bar(15, 3), function() {
 		rect_begin();
 		rect_resize(3, 8);
-		avo_clouds(0);
 		avo_shake(6, 20);
 	});
 	#endregion
@@ -625,6 +640,7 @@ function avo_part_rect(timeline) {
 
 #region 0:29.6 - 0:31.4 Cherries make 1 2 3
 #macro AVO_NUMBERS_COUNT 110 //Cherries that fly out of the middle
+#macro AVO_NUMBERS_SAFE 36 //Half of the way without them, in pixels
 #macro AVO_NUMBERS_W 68 //Size of a digit
 #macro AVO_NUMBERS_H 114
 #macro AVO_NUMBERS_GAP 11 //Pixels between its cherries
@@ -632,7 +648,7 @@ function avo_part_rect(timeline) {
 function avo_part_numbers(timeline) {
 	#region Setup
 	numbers_used = [];
-	numbers_pool = []; //Brown cherries that flew out of the middle, only these make the digits
+	numbers_pool = []; //Grey cherries that flew out of the middle, only these make the digits
 
 	//Lines of every digit as [x1, y1, x2, y2] from 0 to 1
 	numbers_digits = [
@@ -648,10 +664,10 @@ function avo_part_numbers(timeline) {
 
 		avo_zoom(1);
 		avo_background("");
-		avo_clouds(0);
 		objPlayer.jump_total = -1;
 
-		//What's left of the rectangle flies apart with a lot more, quickly at first. Harmless until they are in a digit
+		//What's left of the rectangle flies apart with a lot more, quickly at first. They all kill,
+		//but there is a narrow way without them in the direction of the player
 		numbers_pool = array_filter(rect_cherries, function(cherry) {
 			return instance_exists(cherry);
 		});
@@ -660,12 +676,17 @@ function avo_part_numbers(timeline) {
 			array_push(numbers_pool, avo_cherry(AVO_INTRO_X, AVO_INTRO_Y, 0, 0));
 		}
 
+		var target = avo_target();
+		var aim = avo_aim(AVO_INTRO_X, AVO_INTRO_Y);
+		var gap = darcsin(min(AVO_NUMBERS_SAFE / max(point_distance(AVO_INTRO_X, AVO_INTRO_Y, target.x, target.y), 1), 1));
+
 		for (var i = 0; i < AVO_NUMBERS_COUNT; i++) {
 			with (numbers_pool[i]) {
-				harmless = true;
-				image_blend = merge_color(#A08028, #604818, random(1));
+				harmless = false;
+				vanish = 0;
+				image_blend = merge_color(#D8D8D8, #707070, random(1));
 				image_xscale = random_range(0.6, 0.9);
-				direction = random(360);
+				direction = aim + random_range(gap, 360 - gap);
 				speed = random_range(6, 24);
 				drag = 0.92;
 				speed_min = 0.5;
@@ -673,7 +694,7 @@ function avo_part_numbers(timeline) {
 		}
 	};
 
-	//The closest brown cherries fly to their places in the digit
+	//The closest grey cherries fly to their places in the digit
 	numbers_make = function(index) {
 		var color = [c_red, c_yellow, c_lime][index];
 		var lines = numbers_digits[index];

@@ -1,3 +1,5 @@
+drawn = true;
+
 #region Glow
 gpu_set_blendmode(bm_add);
 

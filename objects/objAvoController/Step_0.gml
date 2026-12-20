@@ -23,6 +23,12 @@ if (death_steps > 0) {
 }
 #endregion
 
+//The first frame has to be drawn before the attacks start. Otherwise the ones that take a picture of the screen
+//would still get the previous try, for example the broken glass after a death
+if (!drawn) {
+	exit;
+}
+
 //Nothing new happens after the player dies
 if (!instance_exists(objPlayer)) {
 	exit;
