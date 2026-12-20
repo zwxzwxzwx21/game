@@ -29,7 +29,7 @@ if (global.game_started) {
 		}
 	}
 
-	if (pause_delay < global.total_pause_delay) {
+	if (pause_delay < global.total_pause_delay && !global.debug_enable) {
 		pause_delay++;
 	} else if (is_pressed(global.controls.pause) && !global.controls_lock.pause) {
 		global.game_paused = !global.game_paused;

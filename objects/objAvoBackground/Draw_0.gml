@@ -1,6 +1,23 @@
 draw_set_alpha(alpha);
 
 if (style == "carousel") {
+	//Around the circle: soft light in the color of its lights and thin rings that slowly go outwards
+	draw_set_circle_precision(64);
+	draw_circle_color(AVO_INTRO_X, AVO_INTRO_Y, 520, merge_color( #10121F, light_now, 0.42), #0B0C16, false);
+
+	for (var i = 0; i < 5; i++) {
+		var part = frac(clock * 0.004 + i / 5);
+		draw_set_alpha(alpha * 0.22 * (1 - part) * min(part * 8, 1));
+		draw_set_color(merge_color(light_now, c_white, 0.3));
+
+		for (var j = 0; j < 3; j++) {
+			draw_circle(AVO_INTRO_X, AVO_INTRO_Y, AVO_CAROUSEL_RADIUS + 10 + 300 * part + j, true);
+		}
+	}
+
+	draw_set_circle_precision(24);
+	draw_set_alpha(alpha);
+
 	//Two halves that turn together with the line
 	for (var half = 0; half < 2; half++) {
 		var colors = AVO_HALF_COLORS[halves[half]];

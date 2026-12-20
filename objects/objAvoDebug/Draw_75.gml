@@ -14,17 +14,19 @@ draw_text_outline(right, 4, avo_format_time(time), c_black);
 draw_set_font(fntMenu3);
 draw_text_outline(right, 32, (global.debug_god_mode ? "GOD MODE   " : "") + $"Frame {avo_time_to_frame(time)}", c_black);
 
+draw_text_outline(right, 52, $"Attack {avo_attack_name(time)}", c_black);
+
 if (typing) {
 	var start = avo_parse_start(keyboard_string);
 	var preview = (start != undefined) ? $"= {avo_format_time(start)}, frame {avo_time_to_frame(start)}" : "740 = frame, 14.8 = time";
-	draw_text_outline(right, 52, $"Start from: {keyboard_string}_", c_black);
-	draw_text_outline(right, 72, preview, c_black);
-	draw_text_outline(right, 92, "Enter = start, F8 = cancel", c_black);
+	draw_text_outline(right, 72, $"Start from: {keyboard_string}_", c_black);
+	draw_text_outline(right, 92, preview, c_black);
+	draw_text_outline(right, 112, "Enter = start, F8 = cancel", c_black);
 } else if (global.avo_frozen) {
-	draw_text_outline(right, 52, "F7 = next frame, F6 = play", c_black);
+	draw_text_outline(right, 72, "F7 = next frame, F6 = play", c_black);
 } else if (global.overlay) {
-	draw_text_outline(right, 52, $"Starts from {avo_format_time(global.avo_start_time)}", c_black);
-	draw_text_outline(right, 72, $"Cherries: {instance_number(objAvoCherry)}", c_black);
+	draw_text_outline(right, 72, $"Starts from {avo_format_time(global.avo_start_time)}", c_black);
+	draw_text_outline(right, 92, $"Cherries: {instance_number(objAvoCherry)}", c_black);
 }
 
 draw_set_halign(fa_left);

@@ -114,15 +114,29 @@ function avo_part_small(timeline) {
 #macro AVO_VERSE_SPEED 4.5
 #macro AVO_VERSE_START 5 //How many times faster the shapes are when they appear
 #macro AVO_VERSE_CIRCLE 8 //Cherries in each of the two small circles
+#macro AVO_VERSE_KICK_SPEED 4
+#macro AVO_VERSE_BOMB_SIZE 2.4 //Size of the black cherry
+#macro AVO_VERSE_BOMB_COUNT 6 //Cherries in each circle that comes out of it
+#macro AVO_VERSE_BOMB_SPEED 8
 
 function avo_part_verse(timeline) {
 	#region Setup
 	verse_big = [[], [], []]; //Bouncing cherries of the triangle, square and pentagon
 	verse_small = [[], [], []]; //The ones that came out of them
-	verse_hues = [0, 158, 85]; //Red, blue, green. Every cherry is a bit different
+	verse_colors = array_shuffle([0, 1, 2, 3, 4, 5, 6]); //Every shape has another color of the rainbow
+	verse_bomb = noone; //The black cherry
+	verse_bomb_angle = 0;
+	verse_bomb_turn = 0;
 
-	verse_color = function(shape) {
-		return make_color_hsv((verse_hues[shape] + random_range(-16, 16) + 256) % 256, random_range(190, 255), 255);
+	//Small shapes jump out of the corners of a big one: triangles out of the triangle, squares out of the square...
+	verse_kick = function(index) {
+		for (var i = 0; i < array_length(verse_big[index]); i++) {
+			with (verse_big[index][i]) {
+				avo_shape_burst(avo_points_polygon(3 + index, 4 - index), x, y, 8, random(360), AVO_VERSE_KICK_SPEED, 30, {scale: 0.45, color: image_blend});
+			}
+		}
+
+		avo_shake(4, 7);
 	};
 
 	verse_begin = function() {
@@ -172,7 +186,7 @@ function avo_part_verse(timeline) {
 			//Only the corners stay, the rest just shows the shape
 			for (var i = 0; i < array_length(cherries); i++) {
 				var cherry = cherries[i];
-				cherry.image_blend = verse_color(index);
+				cherry.image_blend = avo_rainbow(verse_colors[index]);
 				cherry.full_speed /= AVO_VERSE_START;
 				cherry.speed_min = cherry.full_speed;
 
@@ -186,6 +200,64 @@ function avo_part_verse(timeline) {
 
 			avo_shake(6, 12);
 		}, bar);
+	}
+	#endregion
+
+	#region Kicks between the shapes: a single one, later in the bar two quick ones
+	for (var bar = 0; bar < 3; bar++) {
+		//Which shape answers to each of the 3 kicks, all of them at once would be too much
+		var order = [[0, 0, 0], [1, 0, 1], [2, 0, 1]][bar];
+		var slots = [2, 9, 11];
+
+		for (var i = 0; i < 3; i++) {
+			timeline.at(avo_bar(5 + bar) + slots[i] * AVO_SLOT, function(index) {
+				verse_begin();
+				verse_kick(index);
+			}, order[i]);
+		}
+	}
+	#endregion
+
+	#region Fast drums, two times in a bar: a black cherry grows before them, then it shrinks and shoots circles
+	for (var bar = 0; bar < 3; bar++) {
+		for (var half = 0; half < 2; half++) {
+			var start = avo_bar(5 + bar) + ((half == 0) ? 4 : 12) * AVO_SLOT;
+
+			timeline.at(start - AVO_BEAT + 0.02, function() {
+				verse_begin();
+
+				var bomb_x, bomb_y;
+
+				do {
+					bomb_x = random_range(170, 630);
+					bomb_y = random_range(150, 440);
+				} until (point_distance(bomb_x, bomb_y, objPlayer.x, objPlayer.y) > 230);
+
+				verse_bomb = avo_cherry(bomb_x, bomb_y, 0, 0, {scale: 0, grow: AVO_VERSE_BOMB_SIZE / 22, fade: 22, color: c_black, outline: c_white, glow: 2, tint: #A060FF});
+				verse_bomb_angle = random(360);
+				verse_bomb_turn = choose(-1, 1) * 360 / AVO_VERSE_BOMB_COUNT / 3;
+			});
+
+			timeline.beats(start, AVO_SLOT, 4, function(i) {
+				verse_begin();
+
+				if (!instance_exists(verse_bomb)) {
+					return;
+				}
+
+				if (i == 0) {
+					with (verse_bomb) {
+						image_xscale = AVO_VERSE_BOMB_SIZE * 1.25;
+						grow = -image_xscale / 21;
+						life = 20;
+					}
+				}
+
+				//Every circle is turned a bit more, so together they look like a spiral
+				avo_ring(verse_bomb.x, verse_bomb.y, AVO_VERSE_BOMB_COUNT, 6, verse_bomb_angle + verse_bomb_turn * i, AVO_VERSE_BOMB_SPEED, 0, {scale: 0.6, color: c_black, outline: c_white, tint: #A060FF});
+				avo_shake(5, 5);
+			});
+		}
 	}
 	#endregion
 
@@ -253,8 +325,8 @@ function avo_part_verse(timeline) {
 function avo_part_carousel(timeline) {
 	#region Setup
 	carousel_line = [];
-	carousel_lights = []; //Every 4th cherry of the circle
-	carousel_light = 0; //Goes up with every change of their colors
+	carousel_lights = []; //Every 6th cherry of the circle
+	carousel_light = 0; //Goes up with every change of their color
 	carousel_sweep = 0; //The black cherries on the line
 	carousel_angle = 90;
 	carousel_corner = irandom(3);
@@ -276,9 +348,9 @@ function avo_part_carousel(timeline) {
 
 		//The middle is a part of the line
 		var opts = {scale: 0.6, fade: 20, color: AVO_CAROUSEL_WHITE, outline: c_black};
-		var circle = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 100, AVO_CAROUSEL_RADIUS, 0, 0, 0, opts);
+		var circle = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 96, AVO_CAROUSEL_RADIUS, 0, 0, 0, opts);
 		carousel_lights = array_filter(circle, function(cherry, index) {
-			return (index % 4 == 0);
+			return (index % 6 == 0);
 		});
 
 		carousel_line = avo_line(AVO_INTRO_X, AVO_INTRO_Y - AVO_CAROUSEL_RADIUS + 12, AVO_INTRO_X, AVO_INTRO_Y + AVO_CAROUSEL_RADIUS - 12, 29, 0, 0, 0, opts);
@@ -288,18 +360,24 @@ function avo_part_carousel(timeline) {
 		avo_orbit_turn(carousel_line, AVO_CAROUSEL_TURN);
 	};
 
-	//Colors of the lights, they move by one light every time
+	//All lights get another color at once, the rest of the circle stays white
 	carousel_blink = function() {
 		static colors = [ #30FF50, #4070FF, #FF3030, #FF60D0, #FFF030];
 		carousel_light++;
 
+		var color = colors[carousel_light % 5];
+
 		for (var i = 0; i < array_length(carousel_lights); i++) {
 			with (carousel_lights[i]) {
-				image_blend = colors[(i + other.carousel_light) % 5];
-				image_xscale = 0.8;
-				image_yscale = 0.8;
+				image_blend = color;
+				image_xscale = 0.9;
+				image_yscale = 0.9;
 				glow = 5;
 			}
+		}
+
+		with (objAvoBackground) {
+			light = color;
 		}
 	};
 

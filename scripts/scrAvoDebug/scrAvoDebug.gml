@@ -9,6 +9,62 @@ global.avo_frozen = false; //The game is frozen, it still is while going through
 global.avo_stepping = false; //A single frame is running right now
 global.avo_last_held = {}; //Which controls were held in the last frame that really happened
 
+//Bar where every attack starts and its name. The number shown in the corner is the place on this list, from 1
+global.avo_attacks = [
+	[0, "shapes and circle"],
+	[1, "bubbles"],
+	[2, "gates"],
+	[3, "bouncing balls"],
+	[4, "small shapes"],
+	[5, "big shapes"],
+	[9, "two players"],
+	[13, "rectangles"],
+	[16, "1 2 3"],
+	[17, "four colors"],
+	[18, "rainbow"],
+	[19, "black and white"],
+	[20, "safe circle"],
+	[21, "moving circle"],
+	[25, "ball"],
+	[27, "cube"],
+	[29, "platform"],
+	[31, "closing circle"],
+	[33, "get into the circle"],
+	[36, "rain"],
+	[37, "flower"],
+	[39, "walls"],
+	[41, "waves"],
+	[43, "beams"],
+	[45, "four circles"],
+	[47, "huge circle"],
+	[51, "rows of big cherries"],
+	[53, "shrinking circle"],
+	[59, "white screen"],
+	[61, "platforms"],
+	[65, "arcade, beams"],
+	[67, "arcade, platforms"],
+	[69, "break"],
+	[70, "big cherries"],
+	[72, "triangle"],
+	[75, "two flowers"],
+	[77, "split screen 1"],
+	[77 + 4 / 3, "split screen 2"],
+	[77 + 8 / 3, "split screen 3"],
+	[81, "ending"]
+];
+
+///"6: big shapes"
+function avo_attack_name(time) {
+	var index = 0;
+
+	//A bit earlier, because the first frame of an attack can be a moment before the beat
+	while (index < array_length(global.avo_attacks) - 1 && time + 0.02 >= avo_bar(global.avo_attacks[index + 1][0])) {
+		index++;
+	}
+
+	return $"{index + 1}: {global.avo_attacks[index][1]}";
+}
+
 ///Number of the frame for a second of the song
 function avo_time_to_frame(time) {
 	return floor(time * game_get_speed(gamespeed_fps) + 0.001);
