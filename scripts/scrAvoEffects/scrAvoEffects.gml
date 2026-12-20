@@ -60,7 +60,7 @@ function avo_corridor_size(part) {
 
 #macro AVO_FAKE_ALPHA 0.5 //How visible the fake shapes of "shapes" are
 
-///Changes the background: "carousel", "checker", "tunnel", "stars", "night", "rays", "diamonds", "shapes", "corridor", "dusk", "sunset", "vortex", or "" for the normal one
+///Changes the background: "carousel", "checker", "tunnel", "stars", "night", "rays", "diamonds", "shapes", "corridor", "dusk", "halo", "vortex", or "" for the normal one
 function avo_background(style) {
 	with (objAvoBackground) {
 		alpha_goal = 0;
@@ -121,7 +121,7 @@ function avo_light(color, area = undefined, ghosts = []) {
 		for (var i = array_length(ghosts) - 1; i >= 0; i--) {
 			if (array_length(places) > ghosts[i]) {
 				var place = places[array_length(places) - 1 - ghosts[i]];
-				var ghost_alpha = lerp(0.85, 0.4, i / max(array_length(ghosts) - 1, 1));
+				var ghost_alpha = lerp(0.68, 0.32, i / max(array_length(ghosts) - 1, 1));
 
 				//Not where the player is now, otherwise it would look like a shadow
 				if (point_distance(place.x, place.y, AVO_PLAYER.x, AVO_PLAYER.y) > 4) {

@@ -275,91 +275,33 @@ if (style == "carousel") {
 	//Light at the end
 	draw_circle_color(end_x, end_y, 60 + 25 * (1 - beat), merge_color(c_black, light_now, 0.5 * alpha), c_black, false);
 	gpu_set_blendmode(bm_normal);
-} else if (style == "sunset") {
-	//A big sun behind mountains and a grid of light that moves to the camera. Everything is a bit dark, the cherries have to be visible
+} else if (style == "halo") {
+	//Soft light behind the platform, thin circles that slowly go out of it and small lights that rise
 	var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
-	var horizon = 392;
-	var sun_x = AVO_INTRO_X - look_x * 0.06;
-	var sun_y = 282 - look_y * 0.04;
-	var sun_size = 104 + 3 * beat;
-	draw_rectangle_color(0, 0, room_width, 150, #05051A, #05051A, #080822, #080822, false);
-	draw_rectangle_color(0, 150, room_width, horizon, #080822, #080822, #4A1450, #4A1450, false);
+	var mid_y = AVO_PRE_Y - 6;
+	draw_rectangle_color(0, 0, room_width, room_height, #0A0A20, #0A0A20, #1E1038, #1E1038, false);
 	gpu_set_blendmode(bm_add);
-
-	//Stars that blink
-	for (var i = 0; i < 70; i++) {
-		var shine = merge_color(c_black, (i % 3 == 0) ? #80D0FF : #E0C0FF, alpha * (0.3 + 0.3 * dsin(clock * (2 + i % 4) + i * 70)));
-		var star_x = spots[i][0] * room_width - look_x * 0.03;
-		var star_y = 60 + spots[i][1] * 300;
-		var star_size = 1 + spots[i][2] * 2.5;
-		draw_line_width_color(star_x - star_size, star_y, star_x + star_size, star_y, 1, shine, shine);
-		draw_line_width_color(star_x, star_y - star_size, star_x, star_y + star_size, 1, shine, shine);
-	}
-
 	draw_set_circle_precision(64);
-	draw_circle_color(sun_x, sun_y, sun_size * 2, merge_color(c_black, #A02890, (0.45 + 0.15 * beat) * alpha), c_black, false);
+	draw_circle_color(AVO_INTRO_X, mid_y, 250, merge_color(c_black, #5A3CA0, (0.5 + 0.15 * beat) * alpha), c_black, false);
+
+	for (var i = 0; i < 4; i++) {
+		var part = frac(clock * 0.003 + i / 4);
+		draw_set_color(merge_color(c_black, #8068D0, 0.28 * (1 - part) * min(part * 6, 1) * alpha));
+
+		for (var j = 0; j < 3; j++) {
+			draw_circle(AVO_INTRO_X, mid_y, 40 + 260 * part + j * 0.5, true);
+		}
+	}
+
 	draw_set_circle_precision(24);
-	gpu_set_blendmode(bm_normal);
 
-	//The sun, stripes without it move down and get thicker
-	draw_primitive_begin(pr_trianglelist);
-
-	for (var row = -sun_size; row < sun_size; row += 2) {
-		var part = (row / sun_size + 1) / 2;
-		var stripe = frac(part * 8 - clock * 0.008);
-
-		if (part > 0.35 && stripe < (part - 0.35) * 0.85) {
-			continue;
-		}
-
-		var half = sqrt(max(sqr(sun_size) - sqr(row), 0));
-		var color = merge_color( #7048C8, #B02468, part);
-		draw_vertex_color(sun_x - half, sun_y + row, color, alpha * 0.8);
-		draw_vertex_color(sun_x + half, sun_y + row, color, alpha * 0.8);
-		draw_vertex_color(sun_x - half, sun_y + row + 2, color, alpha * 0.8);
-		draw_vertex_color(sun_x + half, sun_y + row, color, alpha * 0.8);
-		draw_vertex_color(sun_x - half, sun_y + row + 2, color, alpha * 0.8);
-		draw_vertex_color(sun_x + half, sun_y + row + 2, color, alpha * 0.8);
+	for (var i = 0; i < 60; i++) {
+		var spot_x = spots[i][0] * 800 + dsin(clock + i * 50) * 12;
+		var spot_y = 608 - frac(spots[i][1] + clock * 0.001 * (1 + 3 * spots[i][2])) * 620;
+		draw_set_color(merge_color(c_black, #A0A0E0, (0.16 + 0.08 * (i % 3) + 0.1 * beat) * alpha));
+		draw_circle(spot_x, spot_y, 1 + (i % 3) * 0.8, false);
 	}
 
-	draw_primitive_end();
-
-	//Two rows of mountains, the closer ones are darker and move more
-	for (var row = 0; row < 2; row++) {
-		var width = 46 + 18 * row;
-		var move = -look_x * (0.08 + 0.05 * row) - width;
-		draw_primitive_begin(pr_trianglestrip);
-
-		for (var i = 0; i * width < room_width + width * 3; i++) {
-			var peak = (i % 2 == 0) ? 8 + 14 * spots[i + row * 25][2] : 30 + 42 * spots[i + row * 25][2] - 14 * row;
-			peak += 26 * abs(i * width + move - sun_x) / 400; //Lower in front of the sun
-			draw_vertex_color(i * width + move, horizon - peak, (row == 0) ? #3C1858 : #1C0C38, alpha);
-			draw_vertex_color(i * width + move, horizon + 2, (row == 0) ? #641C64 : #30104C, alpha);
-		}
-
-		draw_primitive_end();
-	}
-
-	//The ground
-	draw_rectangle_color(0, horizon, room_width, room_height, #240A3C, #240A3C, #08041C, #08041C, false);
-	gpu_set_blendmode(bm_add);
-
-	for (var i = -16; i <= 16; i++) {
-		var line = merge_color(c_black, #D040E0, (0.3 + 0.12 * beat) * alpha);
-		draw_line_width_color(AVO_INTRO_X + i * 26 - look_x * 0.1, horizon, AVO_INTRO_X + i * 125 - look_x * 0.35, room_height, 1.5, merge_color(c_black, line, 0.4), line);
-	}
-
-	for (var i = 0; i < 12; i++) {
-		var near = (i + frac(clock * 0.04)) / 12;
-		var line = merge_color(c_black, #D040E0, (0.12 + 0.35 * near + 0.12 * beat) * alpha);
-		var line_y = horizon + (room_height - horizon) * near * near;
-		draw_line_width_color(0, line_y, room_width, line_y, 1 + 1.5 * near, line, line);
-	}
-
-	//Light on the horizon
-	var shine = merge_color(c_black, #FF60C0, (0.35 + 0.2 * beat) * alpha);
-	draw_rectangle_color(0, horizon - 14, room_width, horizon, c_black, c_black, shine, shine, false);
-	draw_rectangle_color(0, horizon, room_width, horizon + 10, shine, shine, c_black, c_black, false);
 	gpu_set_blendmode(bm_normal);
 } else if (style == "vortex") {
 	//Everything gets pulled into a hole far behind the room, in colors that the cherries don't have
