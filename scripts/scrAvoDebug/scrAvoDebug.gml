@@ -39,7 +39,7 @@ global.avo_attacks = [
 	[18, "rainbow"],
 	[19, "black and white"],
 	[20, "player traces"],
-	[21, "gaps"],
+	[21, "moving circle"],
 	[25, "ball"],
 	[27, "cube"],
 	[28.883, "platform"],
