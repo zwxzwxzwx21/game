@@ -4,15 +4,17 @@
 #macro AVO_PRE_Y 340 //Top of the platform
 #macro AVO_PRE_HALF 144 //Half of its width
 #macro AVO_PRE_START 2669 //Frame when the platform appears, it's still behind the black squares
-//Frames of the words, see the comments at the attacks
-#macro AVO_PRE_BOOM 2691
+//Frames tapped in the rhythm of the song, see the comments at the attacks
+#macro AVO_PRE_BOOM 2691 //The half of the circle has its full size on 2703
 #macro AVO_PRE_LOWER 2720
 #macro AVO_PRE_RED 2736
 #macro AVO_PRE_BLUE 2748
 #macro AVO_PRE_GROW 2750
-#macro AVO_PRE_YELLOW [2772, 2778, 2786, 2792]
-#macro AVO_PRE_FILL [2805, 2811, 2817, 2823]
-#macro AVO_PRE_HOP 2836
+#macro AVO_PRE_PEAK 2766
+#macro AVO_PRE_YELLOW [2772, 2777, 2783, 2789, 2795] //From the edges to the middle
+#macro AVO_PRE_FILL [2800, 2806, 2812, 2818, 2824] //From the middle to the edges
+#macro AVO_PRE_HOP 2835
+#macro AVO_PRE_LAND 2853
 #macro AVO_PRE_ZOOM 1.9 //The camera stands still, who leaves its view dies
 #macro AVO_PRE_CAMERA_Y 305
 #macro AVO_PRE_RADIUS 160 //The circle is a bit bigger than the platform
@@ -143,13 +145,14 @@ function avo_part_pre(timeline) {
 		}
 
 		pre_grown = avo_ring(AVO_INTRO_X, AVO_PRE_Y - 6, 48, AVO_PRE_SMALL, 0, 0, 0, {scale: 0.8, color: #40A0FF, glow: 2.5});
-		avo_orbit(pre_grown, AVO_INTRO_X, AVO_PRE_Y - 6, 0, AVO_PRE_HALF, 8);
+		avo_orbit(pre_grown, AVO_INTRO_X, AVO_PRE_Y - 6, 0, AVO_PRE_HALF, AVO_PRE_PEAK - AVO_PRE_GROW);
 		avo_shake(8, 12);
 	});
 
-	timeline.at(avo_frame(AVO_PRE_GROW + 8), function() {
+	timeline.at(avo_frame(AVO_PRE_PEAK), function() {
 		pre_begin();
 		avo_vanish(pre_grown, 8);
+		avo_shake(6, 8);
 	});
 	#endregion
 
@@ -162,7 +165,7 @@ function avo_part_pre(timeline) {
 		}
 	});
 
-	timeline.every(avo_frame(AVO_PRE_YELLOW[0] - 4), avo_frame(AVO_PRE_HOP + 8), 0.08, function(i) {
+	timeline.every(avo_frame(AVO_PRE_YELLOW[0] - 4), avo_frame(AVO_PRE_LAND), 0.08, function(i) {
 		pre_begin();
 
 		for (var side = -1; side <= 1; side += 2) {
@@ -174,36 +177,47 @@ function avo_part_pre(timeline) {
 	#endregion
 
 	#region Yellow cherries fall on the platform from its edges to the middle, then from the middle to the edges
-	for (var i = 0; i < 4; i++) {
+	//Every 15 pixels one, the last free place is between both groups
+	for (var i = 0; i < 5; i++) {
 		timeline.at(avo_frame(AVO_PRE_YELLOW[i]), function(i) {
 			pre_begin();
-			pre_drop(AVO_INTRO_X - 144 + 20 * i);
-			pre_drop(AVO_INTRO_X + 144 - 20 * i);
+			pre_drop(AVO_INTRO_X - 144 + 15 * i);
+			pre_drop(AVO_INTRO_X + 144 - 15 * i);
 			avo_shake(2, 5);
 		}, i);
 
 		timeline.at(avo_frame(AVO_PRE_FILL[i]), function(i) {
 			pre_begin();
-			pre_drop(AVO_INTRO_X - 9 - 19 * i);
-			pre_drop(AVO_INTRO_X + 9 + 19 * i);
+			pre_drop(AVO_INTRO_X - 9 - 15 * i);
+			pre_drop(AVO_INTRO_X + 9 + 15 * i);
 			avo_shake(2, 5);
 		}, i);
 	}
 	#endregion
 
-	#region All of them jump up and fall down, the ones in the middle jump the highest
+	#region All of them jump up, the ones in the middle the highest. They land together and break up, then the platform is free
 	timeline.at(avo_frame(AVO_PRE_HOP), function() {
 		pre_begin();
 
+		var steps = AVO_PRE_LAND - AVO_PRE_HOP;
+
 		for (var i = 0; i < array_length(pre_stuck); i++) {
 			with (pre_stuck[i]) {
+				//Different heights, but the same time in the air
+				var height = lerp(64, 20, abs(x - AVO_INTRO_X) / AVO_PRE_HALF);
 				move_steps = 0;
-				vspeed = -lerp(7, 3, abs(x - AVO_INTRO_X) / AVO_PRE_HALF);
-				gravity = 0.45;
+				vspeed = -4 * height / steps;
+				gravity = 8 * height / sqr(steps);
 			}
 		}
 
 		avo_shake(6, 10);
+	});
+
+	timeline.at(avo_frame(AVO_PRE_LAND), function() {
+		pre_begin();
+		avo_evaporate();
+		avo_shake(8, 12);
 	});
 	#endregion
 }
