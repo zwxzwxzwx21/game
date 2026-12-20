@@ -1,8 +1,7 @@
-//Everything is drawn over the view, so the positions here are from 0 to 800 and 608 no matter how the camera is set
-var camera = view_camera[0];
-var view_x = camera_get_view_x(camera);
-var view_y = camera_get_view_y(camera);
-var zoom = camera_get_view_width(camera) / room_width;
+//It's drawn on the screen and not in the room, so it doesn't matter where the camera is and how much it's turned.
+//The positions here are from 0 to 800 and 608
+var scale_x = display_get_gui_width() / room_width;
+var scale_y = display_get_gui_height() / room_height;
 var broken = clock - AVO_DEATH_BREAK; //Steps since it broke
 var center_px = center_x * room_width;
 var center_py = center_y * room_height;
@@ -16,7 +15,7 @@ if (broken >= 0) {
 	surface_copy(live, 0, 0, application_surface);
 }
 
-matrix_set(matrix_world, matrix_build(view_x, view_y, 0, 0, 0, 0, zoom, zoom, 1));
+matrix_set(matrix_world, matrix_build(0, 0, 0, 0, 0, 0, scale_x, scale_y, 1));
 
 #region Behind the glass: what still happens, but dark and cold
 if (broken >= 0) {

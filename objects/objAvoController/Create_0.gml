@@ -23,6 +23,7 @@ cam_wobble = 0; //How much the camera swings to the sides, see avo_wobble
 cam_period = 1;
 cam_start = 0;
 cam_angle = 0;
+camera_set_view_angle(view_camera[0], 0); //The last try could have ended with a turned camera
 
 drawn = false; //Is anything of this try already on the screen
 part_now = 0; //Which part of the song is prepared, see avo_new_part

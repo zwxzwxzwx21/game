@@ -16,8 +16,8 @@ if (shake_left > 0 || cam_zoom != cam_goal || cam_zoom != 1 || cam_angle != 0 ||
 	cam_x = lerp(cam_x, target_x, 0.1);
 	cam_y = lerp(cam_y, target_y, 0.1);
 
-	//It swings slowly to both sides, straight again when the player dies
-	if (!instance_exists(objPlayer) || (cam_wobble == 0 && abs(cam_angle) < 0.1)) {
+	//It swings slowly to both sides. The time stands still after a death, so it stays turned then
+	if (cam_wobble == 0 && abs(cam_angle) < 0.1) {
 		cam_angle = 0;
 	} else {
 		cam_angle = lerp(cam_angle, cam_wobble * dsin((time - cam_start) / cam_period * 360), 0.3);

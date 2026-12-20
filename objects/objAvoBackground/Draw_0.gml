@@ -191,7 +191,7 @@ if (style == "carousel") {
 		var size1 = avo_corridor_size(part);
 		var size2 = avo_corridor_size(part + 1 / count);
 		var light_part = ((i - floor(travel)) % 2 == 0) ? 1 : 0.5;
-		var near_color = merge_color(c_black, merge_color(#30104A, light_now, 0.35 + 0.4 * part), (0.2 + 0.32 * part) * light_part);
+		var near_color = merge_color(c_black, merge_color(#1C0820, light_now, 0.5 + 0.4 * part), (0.2 + 0.32 * part) * light_part);
 		var far_color = merge_color(c_black, near_color, 0.55);
 
 		//All 4 walls between two edges

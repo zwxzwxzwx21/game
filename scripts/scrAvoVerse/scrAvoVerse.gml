@@ -509,10 +509,11 @@ global.avo_rect_sizes = [[340, 240], [230, 160], [100, 66], [0, 0]];
 #macro AVO_RECT_STEPS 12 //How long it takes to get smaller
 #macro AVO_RECT_LEVELS global.avo_rect_levels
 global.avo_rect_levels = [
-	{zoom: 1.2, color: #FF4040, back: #4A40FF, speed: 8, count: 4},
-	{zoom: 1.55, color: #FF9A20, back: #E020A0, speed: 6.5, count: 3},
-	{zoom: 2.2, color: #FFF040, back: #00A0C8, speed: 3.5, count: 2}
-]; //For the first 3 sizes: the camera, color of the rectangle and of the cherries, background, speed and number of the cherries
+	{zoom: 1.2, color: #FF4040, speed: 8, count: 6, near: 9},
+	{zoom: 1.55, color: #FF9A20, speed: 6.5, count: 4.5, near: 7},
+	{zoom: 2.2, color: #FFF040, speed: 5, count: 2, near: 0}
+]; //For the first 3 sizes: the camera, color of everything, speed of the cherries, how many of them
+   //appear every time and how many of them are already around the player at the start
 #macro AVO_RECT_SPREAD 35 //Degrees, they don't fly exactly at the player
 
 function avo_part_rect(timeline) {
@@ -533,7 +534,7 @@ function avo_part_rect(timeline) {
 		avo_zoom(AVO_RECT_LEVELS[size].zoom);
 
 		with (objAvoBackground) {
-			light = AVO_RECT_LEVELS[size].back;
+			light = AVO_RECT_LEVELS[size].color;
 		}
 	};
 
@@ -568,7 +569,7 @@ function avo_part_rect(timeline) {
 		var count = rect_count(size);
 
 		for (var i = 0; i < count; i++) {
-			rect_cherries[i] = avo_cherry(AVO_INTRO_X, AVO_INTRO_Y, 0, 0, {fade: 20, color: AVO_RECT_LEVELS[size].color});
+			rect_cherries[i] = avo_cherry(AVO_INTRO_X, AVO_INTRO_Y, 0, 0, {color: AVO_RECT_LEVELS[size].color});
 			rect_cherries[i].rect_pos = i / count;
 			rect_cherries[i].rect_goal = i / count;
 		}
@@ -681,7 +682,7 @@ function avo_part_rect(timeline) {
 	};
 
 	//Cherries that appear right outside of the view and fly more or less to the player
-	rect_shoot = function() {
+	rect_shoot = function(index) {
 		var level = AVO_RECT_LEVELS[rect_level];
 		var camera = view_camera[0];
 		var width = camera_get_view_width(camera) / 2;
@@ -689,12 +690,27 @@ function avo_part_rect(timeline) {
 		var view_x = camera_get_view_x(camera) + width;
 		var view_y = camera_get_view_y(camera) + height;
 
-		repeat (level.count) {
+		//With 4.5 it's 4 and 5 in turns
+		repeat (floor(level.count * (index + 1)) - floor(level.count * index)) {
 			var dir = random(360);
 			var dist = min(width / max(abs(dcos(dir)), 0.01), height / max(abs(dsin(dir)), 0.01)) + 40;
 			var start_x = view_x + lengthdir_x(dist, dir);
 			var start_y = view_y + lengthdir_y(dist, dir);
 			array_push(rect_shots, avo_cherry(start_x, start_y, avo_aim(start_x, start_y) + random_range(-1, 1) * AVO_RECT_SPREAD, level.speed, {scale: 0.7, color: level.color, glow: 2, area: [-300, -300, 1100, 908]}));
+		}
+	};
+
+	//Cherries that appear around the player, so there is something to avoid right away
+	rect_surround = function() {
+		var level = AVO_RECT_LEVELS[rect_level];
+		var dir = random(360);
+
+		for (var i = 0; i < level.near; i++) {
+			var spot_dir = dir + 360 / level.near * (i + random_range(-0.3, 0.3));
+			var dist = random_range(25, 33) * level.speed; //They get to the player after about half a second
+			var start_x = objPlayer.x + lengthdir_x(dist, spot_dir);
+			var start_y = objPlayer.y + lengthdir_y(dist, spot_dir);
+			array_push(rect_shots, avo_cherry(start_x, start_y, spot_dir + 180 + random_range(-1, 1) * AVO_RECT_SPREAD, level.speed, {scale: 0.7, color: level.color, glow: 2, fade: 8, area: [-300, -300, 1100, 908]}));
 		}
 	};
 	#endregion
@@ -749,11 +765,20 @@ function avo_part_rect(timeline) {
 	});
 	#endregion
 
+	#region The first ones are already around the player. In the first size a moment later because of the flash
+	for (var size = 0; size < 2; size++) {
+		timeline.at(avo_bar(13 + size, (size == 0) ? 0.4 : 0.15), function() {
+			rect_begin();
+			rect_surround();
+		});
+	}
+	#endregion
+
 	#region Attacks from behind the camera, the yellow ones start together with the last size
 	for (var size = 0; size < 3; size++) {
-		timeline.beats(avo_bar(13 + size, (size == 2) ? 0.1 : 0.5), AVO_BEAT / 2, (size == 2) ? 5 : 7, function() {
+		timeline.beats(avo_bar(13 + size, (size == 2) ? 0.1 : 0.5), AVO_BEAT / 2, (size == 2) ? 5 : 7, function(i) {
 			rect_begin();
-			rect_shoot();
+			rect_shoot(i);
 			avo_shake(2, 5);
 		});
 	}
@@ -864,7 +889,7 @@ function avo_part_colors(timeline) {
 	#region Setup
 	//12 parts with 8 cherries each, every color has 3 of them. The outer circle flies through the middle,
 	//so the inner one still has no holes
-	colors_list = array_shuffle([c_red, c_orange, c_yellow, c_lime]);
+	colors_list = array_shuffle([c_red, c_aqua, c_yellow, c_lime]);
 	colors_inner = [[], [], [], []];
 	colors_outer = [[], [], [], []];
 	colors_angle = random(360);
