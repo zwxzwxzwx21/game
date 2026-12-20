@@ -58,8 +58,8 @@ if (style == "carousel") {
 			var dark = ((i + j) % 2 == 0);
 			var color = (dark) ? #2B2B2B : #5A5A5A;
 
-			if (rainbow) {
-				color = make_color_hsv((clock * 2 + i * 12 + j * 20) % 256, 170, (dark) ? 45 : 80);
+			if (rainbow > 0) {
+				color = merge_color(color, make_color_hsv((clock * 2 + i * 12 + j * 20) % 256, 170, (dark) ? 45 : 80), rainbow);
 			}
 
 			draw_set_color(color);

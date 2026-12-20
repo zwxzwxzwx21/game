@@ -141,7 +141,7 @@ function avo_part_intro(timeline) {
 	#region Trap
 	//Going through the lowest middle platform is punished, the way leads over the left one
 	timeline.during(avo_bar(-1), avo_bar(0, 3.5), function() {
-		if (!intro_trap && collision_rectangle(320, 456, 479, 479, objPlayer, false, true)) {
+		if (!intro_trap && collision_rectangle(320, 456, 479, 479, AVO_PLAYER, false, true)) {
 			intro_trap = true;
 			avo_spikes(320, 352, 5, 10);
 		}
@@ -257,8 +257,8 @@ function avo_part_three(timeline) {
 		}
 
 		//Whoever is outside of the circle stays there and gets hit by it
-		if (array_length(intro_ring) > 0 && !global.debug_god_mode
-		&& point_distance(objPlayer.x, objPlayer.y, AVO_INTRO_X, AVO_INTRO_Y) > intro_ring[0].orbit_radius) {
+		if (array_length(intro_ring) > 0 && !global.debug_god_mode && !dead
+		&& point_distance(AVO_PLAYER.x, AVO_PLAYER.y, AVO_INTRO_X, AVO_INTRO_Y) > intro_ring[0].orbit_radius) {
 			three_failed = true;
 			return false;
 		}
@@ -308,7 +308,7 @@ function avo_part_three(timeline) {
 			do {
 				ring_x = random_range(three_area[0] + 20, three_area[2] - 20);
 				ring_y = random_range(50, 330);
-			} until (point_distance(ring_x, ring_y, objPlayer.x, objPlayer.y) > 120);
+			} until (point_distance(ring_x, ring_y, AVO_PLAYER.x, AVO_PLAYER.y) > 120);
 
 			avo_ring(ring_x, ring_y, 12, 6, random(30), 2.5, 0, {scale: 0.5, fade: 12, color: c_lime, area: three_area});
 			avo_shake(3, 6);
@@ -340,7 +340,7 @@ function avo_part_three(timeline) {
 			instance_destroy(objAvoCherry);
 			three_area = avo_screen_panel(544, 768, "fall");
 			avo_move_player(656, AVO_FALL_HEIGHT);
-			objPlayer.run_speed = AVO_FALL_RUN_SPEED;
+			AVO_PLAYER.run_speed = AVO_FALL_RUN_SPEED;
 
 			//Nothing here falls, only the player does. 207 pixels are 22 steps of falling
 			var side = choose(-1, 1);
@@ -366,9 +366,9 @@ function avo_part_three(timeline) {
 			return;
 		}
 
-		var move = max(objPlayer.y - AVO_FALL_HEIGHT, 0) * 0.2;
+		var move = (dead) ? 7 : max(AVO_PLAYER.y - AVO_FALL_HEIGHT, 0) * 0.2;
 
-		with (objPlayer) {
+		with (AVO_PLAYER) {
 			y -= move;
 			yprevious -= move;
 			ysafe -= move;
@@ -392,8 +392,8 @@ function avo_part_three(timeline) {
 			instance_destroy(objAvoCherry);
 			avo_screen_panel(256, 544, "bars");
 			avo_move_player(400, 304);
-			objPlayer.run_speed = 3;
-			objPlayer.jump_total = -1; //Infinite jump
+			AVO_PLAYER.run_speed = 3;
+			AVO_PLAYER.jump_total = -1; //Infinite jump
 		}
 	});
 
@@ -406,7 +406,7 @@ function avo_part_three(timeline) {
 		var frame = three_colors[i];
 
 		for (var j = 0; j < AVO_CHAOS_COUNT; j++) {
-			var cherry = avo_cherry(objPlayer.x, objPlayer.y, angle + 360 / AVO_CHAOS_COUNT * j, random_range(7, 12), {sprite: sprAvoBall, frame: frame, tint: AVO_BALL_COLORS[frame], glow: 3.3, bounces: -1, area: AVO_CHAOS_AREA});
+			var cherry = avo_cherry(AVO_PLAYER.x, AVO_PLAYER.y, angle + 360 / AVO_CHAOS_COUNT * j, random_range(7, 12), {sprite: sprAvoBall, frame: frame, tint: AVO_BALL_COLORS[frame], glow: 3.3, bounces: -1, area: AVO_CHAOS_AREA});
 
 			//It can't kill before it gets away from the player
 			cherry.safe_x = cherry.x;
@@ -429,7 +429,7 @@ function avo_part_three(timeline) {
 			}
 
 			avo_screen_unfreeze(12);
-			objPlayer.jump_total = 2;
+			AVO_PLAYER.jump_total = 2;
 			reset_jumps();
 			avo_shake(6, 15);
 		}

@@ -1,12 +1,6 @@
-if (!instance_exists(objPlayer)) {
-	instance_create_layer(x, y, "Player", objBloodEmitter);
-	instance_destroy();
-	exit;
-}
-
-x = room_width - objPlayer.x;
-y = room_height - objPlayer.y;
-mask_index = objPlayer.mask_index;
+x = room_width - AVO_PLAYER.x;
+y = room_height - AVO_PLAYER.y;
+mask_index = AVO_PLAYER.mask_index;
 
 //The same rules as for the player, see the end of its End Step
 var list = ds_list_create();

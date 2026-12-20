@@ -4,13 +4,9 @@
 //"opts" is the same as in avo_cherry.
 
 #region Target
-///Position of the player, or the last known one if the player is dead
+///Position of the player
 function avo_target() {
-	if (instance_exists(objPlayer)) {
-		return {x: objPlayer.x, y: objPlayer.y};
-	}
-
-	return {x: objAvoController.target_x, y: objAvoController.target_y};
+	return {x: AVO_PLAYER.x, y: AVO_PLAYER.y};
 }
 
 ///Direction from a point to the player

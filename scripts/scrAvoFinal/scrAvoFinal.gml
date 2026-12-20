@@ -55,7 +55,7 @@ function avo_part_chase(timeline) {
 
 			//The player leaves a trail of fire
 			if (clock % 2 == 0) {
-				avo_cherry(objPlayer.x, objPlayer.y, random_range(60, 120), random_range(0.5, 2), {scale: 0.4, grow: -0.015, color: choose( #FF5020, #FFA020, #FFE040), harmless: true, dim: 0.5, life: 12});
+				avo_cherry(AVO_PLAYER.x, AVO_PLAYER.y, random_range(60, 120), random_range(0.5, 2), {scale: 0.4, grow: -0.015, color: choose( #FF5020, #FFA020, #FFE040), harmless: true, dim: 0.5, life: 12});
 			}
 		});
 	};
@@ -71,8 +71,12 @@ function avo_part_chase(timeline) {
 	chase_check = function(left, top, right, bottom) {
 		avo_shake(6, 10);
 
-		if (objPlayer.x < left || objPlayer.x > right || objPlayer.y < top || objPlayer.y > bottom) {
-			avo_beam(objPlayer.x, 0, 270, objPlayer.y, 1, 14, #A0E0FF, 16);
+		if (dead) {
+			return;
+		}
+
+		if (AVO_PLAYER.x < left || AVO_PLAYER.x > right || AVO_PLAYER.y < top || AVO_PLAYER.y > bottom) {
+			avo_beam(AVO_PLAYER.x, 0, 270, AVO_PLAYER.y, 1, 14, #A0E0FF, 16);
 			avo_flash(8, #A0E0FF);
 			kill_player();
 		}
@@ -133,7 +137,7 @@ function avo_part_chase(timeline) {
 
 		var spot = random_range(104, 248);
 
-		if (abs(spot - objPlayer.x) > 28) {
+		if (abs(spot - AVO_PLAYER.x) > 28) {
 			var up = (i % 2 == 0);
 			avo_cherry(spot, (up) ? 284 : 228, (up) ? 90 : 270, 1.5, {scale: 0.35, color: (up) ? #FFA040 : #FF5050, glow: 2, fade: 8, area: [96, 224, 256, 288]});
 		}
@@ -330,9 +334,9 @@ function avo_part_arcade(timeline) {
 			}
 		}, {item_x: 130, item_y: area[3] - 14}, function() {
 			if (objAvoController.arcade_bomb) {
-				item_x = lerp(item_x, objPlayer.x - 12 * objPlayer.xscale, 0.3);
-				item_y = lerp(item_y, objPlayer.y - 18, 0.3);
-			} else if (point_distance(objPlayer.x, objPlayer.y, item_x, item_y) < 26) {
+				item_x = lerp(item_x, AVO_PLAYER.x - 12 * AVO_PLAYER.xscale, 0.3);
+				item_y = lerp(item_y, AVO_PLAYER.y - 18, 0.3);
+			} else if (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, item_x, item_y) < 26) {
 				objAvoController.arcade_bomb = true;
 				avo_flash(5, c_yellow);
 				audio_play_sound(sndItem, 0, false);
@@ -356,7 +360,7 @@ function avo_part_arcade(timeline) {
 		do {
 			flake_x = random_range(AVO_ARCADE[0] + 40, 570);
 			flake_y = random_range(AVO_ARCADE[1] + 50, AVO_ARCADE[3] - 60);
-		} until (point_distance(flake_x, flake_y, objPlayer.x, objPlayer.y) > 80);
+		} until (point_distance(flake_x, flake_y, AVO_PLAYER.x, AVO_PLAYER.y) > 80);
 
 		var angle = random(90);
 		var color = choose( #60E0FF, #FF70E0, #FFE050);
@@ -451,7 +455,7 @@ function avo_part_arcade(timeline) {
 		arcade_begin();
 
 		if (!arcade_bomb) {
-			avo_beam(645, 205, point_direction(645, 205, objPlayer.x, objPlayer.y), 700, 1, 20, #FF3030, 60);
+			avo_beam(645, 205, point_direction(645, 205, AVO_PLAYER.x, AVO_PLAYER.y), 700, 1, 20, #FF3030, 60);
 			kill_player();
 			return;
 		}
@@ -656,7 +660,7 @@ function avo_part_big(timeline) {
 		big_begin();
 
 		with (big[i % 2]) {
-			if (point_distance(x, y, objPlayer.x, objPlayer.y) > 90) {
+			if (point_distance(x, y, AVO_PLAYER.x, AVO_PLAYER.y) > 90) {
 				avo_cherry(x, y, random(360), random_range(2, 4), {scale: 0.65, color: image_blend, grav: 0.04, fade: 5});
 			}
 		}
@@ -705,7 +709,7 @@ function avo_part_big(timeline) {
 		}
 
 		//Turns to the player, but slowly
-		big_angle += clamp(angle_difference(point_direction(AVO_INTRO_X, AVO_INTRO_Y, objPlayer.x, objPlayer.y), big_angle), -1.1, 1.1);
+		big_angle += clamp(angle_difference(point_direction(AVO_INTRO_X, AVO_INTRO_Y, AVO_PLAYER.x, AVO_PLAYER.y), big_angle), -1.1, 1.1);
 
 		for (var i = 0; i < 3; i++) {
 			var place = big_place(i);
@@ -771,7 +775,7 @@ function avo_part_big(timeline) {
 	timeline.every(avo_bar(75), avo_bar(76, 3), 0.11, function(i) {
 		big_begin();
 
-		if (point_distance(objPlayer.x, objPlayer.y, AVO_INTRO_X, AVO_INTRO_Y) > 70) {
+		if (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, AVO_INTRO_X, AVO_INTRO_Y) > 70) {
 			avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 3, 8, i * 9, 3.4, 0, {scale: 0.75, color: #40E0FF, glow: 2});
 			avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 3, 8, 60 - i * 9, 3.4, 0, {scale: 0.75, color: #FF50C0, glow: 2});
 		}
@@ -853,7 +857,7 @@ function avo_part_split(timeline) {
 			avo_move_player(middle, 321);
 		} else {
 			avo_move_player(middle, (index == 1) ? 460 : 480);
-			objPlayer.jump_total = -1;
+			AVO_PLAYER.jump_total = -1;
 		}
 
 		if (index == 1) {
@@ -940,7 +944,7 @@ function avo_part_ending(timeline) {
 		do {
 			shape_x = random_range(120, 680);
 			shape_y = random_range(100, 460);
-		} until (point_distance(shape_x, shape_y, objPlayer.x, objPlayer.y) > 140);
+		} until (point_distance(shape_x, shape_y, AVO_PLAYER.x, AVO_PLAYER.y) > 140);
 
 		avo_shape_burst(ending_shapes[i], shape_x, shape_y, 8, random(360), 7, 24, {color: avo_rainbow(i), glow: 2});
 		avo_shake(6, 10);

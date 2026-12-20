@@ -20,7 +20,7 @@ matrix_set(matrix_world, matrix_build(0, 0, 0, 0, 0, 0, scale_x, scale_y, 1));
 #region Behind the glass: what still happens, but dark and cold
 if (broken >= 0) {
 	//The second, slower wave
-	avo_death_shader(broken * 0.045, max(0.05 - broken * 0.0012, 0), max(0.02 - broken * 0.0005, 0.0015), 0, 1);
+	avo_death_shader(wave * 0.045, max(0.05 - wave * 0.0012, 0), max(0.02 - wave * 0.0005, 0.0015), 0, 1);
 	draw_surface_stretched(live, 0, 0, room_width, room_height);
 	shader_reset();
 }

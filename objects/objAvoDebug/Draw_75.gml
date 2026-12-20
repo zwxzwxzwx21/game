@@ -12,7 +12,7 @@ draw_set_font(fntMenu2);
 draw_text_outline(right, 4, avo_format_time(time), c_black);
 
 draw_set_font(fntMenu3);
-draw_text_outline(right, 32, (global.debug_god_mode ? "GOD MODE   " : "") + $"Frame {avo_time_to_frame(time)}", c_black);
+draw_text_outline(right, 32, (global.debug_god_mode ? "GOD MODE   " : "") + ((global.avo_speed != 1) ? $"SPEED {round(global.avo_speed * 100)}%   " : "") + $"Frame {avo_time_to_frame(time)}", c_black);
 
 draw_text_outline(right, 52, $"Attack {avo_attack_name(time)}", c_black);
 

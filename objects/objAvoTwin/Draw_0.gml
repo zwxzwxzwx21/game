@@ -1,3 +1,1 @@
-if (instance_exists(objPlayer)) {
-	draw_sprite_ext(objPlayer.sprite_index, objPlayer.image_index, x, y, -objPlayer.xscale, -1, 0, #FFB0FF, objPlayer.image_alpha);
-}
+draw_sprite_ext(AVO_PLAYER.sprite_index, AVO_PLAYER.image_index, x, y, -AVO_PLAYER.xscale, -1, 0, #FFB0FF, AVO_PLAYER.image_alpha);

@@ -68,8 +68,7 @@ function AvoTimeline(owner) constructor {
 	}
 
 	static update = function(time) {
-		//Any of them can kill the player, then the rest doesn't run anymore
-		while (next_cue < array_length(cues) && cues[next_cue].time <= time && instance_exists(objPlayer)) {
+		while (next_cue < array_length(cues) && cues[next_cue].time <= time) {
 			var cue = cues[next_cue++];
 			cue.func(cue.arg);
 		}
@@ -77,7 +76,7 @@ function AvoTimeline(owner) constructor {
 		for (var i = 0; i < array_length(spans); i++) {
 			var span = spans[i];
 
-			if (time >= span.from && time <= span.to && instance_exists(objPlayer)) {
+			if (time >= span.from && time <= span.to) {
 				span.func((time - span.from) / (span.to - span.from));
 			}
 		}
@@ -111,6 +110,7 @@ function avo_wobble(angle, period = 1) {
 }
 
 #macro AVO_DEATH_STEPS 160 //3.2 seconds
+#macro AVO_DEATH_SLOW 0.6 //How slow the attack gets behind the broken glass
 #macro AVO_DEATH_PITCH 0.3 //How slow and low the song gets
 
 ///Slows the song down and fades it out, the game over music starts when it's gone

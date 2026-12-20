@@ -174,8 +174,8 @@ function avo_part_shell(timeline) {
 			shell_begin();
 			shell_turn *= -1;
 			shell_first = irandom(AVO_SHELL_COUNT - 1);
-			shell_ring = avo_ring(objPlayer.x, objPlayer.y, AVO_SHELL_COUNT, AVO_SHELL_RADIUS * 2.5, random(360), 0, 0, {scale: 0.9, color: #B050FF, harmless: true, dim: 0.55, glow: 1.5});
-			avo_orbit(shell_ring, objPlayer.x, objPlayer.y, 3, AVO_SHELL_RADIUS, 14);
+			shell_ring = avo_ring(AVO_PLAYER.x, AVO_PLAYER.y, AVO_SHELL_COUNT, AVO_SHELL_RADIUS * 2.5, random(360), 0, 0, {scale: 0.9, color: #B050FF, harmless: true, dim: 0.55, glow: 1.5});
+			avo_orbit(shell_ring, AVO_PLAYER.x, AVO_PLAYER.y, 3, AVO_SHELL_RADIUS, 14);
 
 			//The way out has another color from the start
 			for (var i = 0; i < AVO_SHELL_WAY; i++) {
@@ -185,7 +185,7 @@ function avo_part_shell(timeline) {
 
 		timeline.during(avo_bar(bar), avo_bar(bar, 2), function() {
 			shell_begin();
-			avo_orbit_move(shell_ring, objPlayer.x, objPlayer.y);
+			avo_orbit_move(shell_ring, AVO_PLAYER.x, AVO_PLAYER.y);
 		});
 
 		timeline.beats(avo_bar(bar, 0.5), AVO_BEAT / 2, 4, function() {
@@ -272,8 +272,8 @@ function avo_part_zones(timeline) {
 			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
 		}
 
-		zone_x = objPlayer.x;
-		zone_y = objPlayer.y;
+		zone_x = AVO_PLAYER.x;
+		zone_y = AVO_PLAYER.y;
 	};
 	#endregion
 
@@ -310,7 +310,7 @@ function avo_part_zones(timeline) {
 				avo_flash(9, #FF3040);
 				avo_shake(7, 10);
 
-				if (point_distance(objPlayer.x, objPlayer.y, zone_x, zone_y) > AVO_ZONE_RADIUS + 4) {
+				if (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, zone_x, zone_y) > AVO_ZONE_RADIUS + 4) {
 					kill_player();
 				}
 			}
@@ -420,7 +420,7 @@ function avo_part_chorus(timeline) {
 		flower_index++;
 
 		//Not right on the player
-		if (point_distance(objPlayer.x, objPlayer.y, AVO_INTRO_X, AVO_INTRO_Y) > 60) {
+		if (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, AVO_INTRO_X, AVO_INTRO_Y) > 60) {
 			avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 4, 6, flower_angle, 3.6, 0, {scale: 0.7, curve: 0.35 * turn, life: 130, color: avo_rainbow(flower_index / 6)});
 		}
 	});
@@ -471,9 +471,9 @@ function avo_part_chorus(timeline) {
 			//Columns and rows in turns
 			for (var j = 0; j < 4; j++) {
 				if (i % 2 == 0) {
-					avo_beam((j == 0) ? objPlayer.x : random_range(50, 750), 32, 270, 544, 22, 10, color, 14);
+					avo_beam((j == 0) ? AVO_PLAYER.x : random_range(50, 750), 32, 270, 544, 22, 10, color, 14);
 				} else {
-					avo_beam(32, (j == 0) ? objPlayer.y : random_range(50, 560), 0, 736, 22, 10, color, 14);
+					avo_beam(32, (j == 0) ? AVO_PLAYER.y : random_range(50, 560), 0, 736, 22, 10, color, 14);
 				}
 			}
 		} else {
@@ -481,7 +481,7 @@ function avo_part_chorus(timeline) {
 			var angle = random(90);
 
 			for (var j = 0; j < 2; j++) {
-				avo_beam(objPlayer.x - lengthdir_x(900, angle + 90 * j), objPlayer.y - lengthdir_y(900, angle + 90 * j), angle + 90 * j, 1800, 45, 10, color, 14);
+				avo_beam(AVO_PLAYER.x - lengthdir_x(900, angle + 90 * j), AVO_PLAYER.y - lengthdir_y(900, angle + 90 * j), angle + 90 * j, 1800, 45, 10, color, 14);
 			}
 		}
 	});

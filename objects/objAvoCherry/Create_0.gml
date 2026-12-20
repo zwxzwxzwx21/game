@@ -29,6 +29,7 @@ area = undefined;
 
 wrap = false; //Comes back on the other side of the area instead of disappearing
 glow = 0;
+pastel = undefined; //Its color in attack 11, where the cherries get lighter close to the middle
 outline = undefined;
 tint = undefined; //Color of the glow and the trail when the sprite already has its own colors
 

@@ -1,16 +1,17 @@
 #region Black or white player
-if (instance_exists(objPlayer) && objAvoController.mono_side != undefined) {
+if (!objAvoController.dead && objAvoController.mono_side != undefined && objAvoController.mono_alpha > 0) {
+	var alpha = objAvoController.mono_alpha;
 	var white = (objAvoController.mono_side == 1);
 
-	with (objPlayer) {
+	with (AVO_PLAYER) {
 		gpu_set_fog(true, (white) ? c_black : c_white, 0, 0);
 
 		for (var i = 0; i < 360; i += 45) {
-			draw_sprite_ext(sprite_index, image_index, x + lengthdir_x(2, i), y + lengthdir_y(2, i), xscale, image_yscale, image_angle, c_white, 1);
+			draw_sprite_ext(sprite_index, image_index, x + lengthdir_x(2, i), y + lengthdir_y(2, i), xscale, image_yscale, image_angle, c_white, alpha);
 		}
 
 		gpu_set_fog(true, (white) ? c_white : c_black, 0, 0);
-		draw_sprite_ext(sprite_index, image_index, x, y, xscale, image_yscale, image_angle, c_white, 1);
+		draw_sprite_ext(sprite_index, image_index, x, y, xscale, image_yscale, image_angle, c_white, alpha);
 		gpu_set_fog(false, c_white, 0, 0);
 	}
 }
@@ -30,11 +31,11 @@ if (clouds_alpha > 0) {
 }
 #endregion
 
-if (marker > 0 && instance_exists(objPlayer)) {
+if (marker > 0) {
 	draw_set_color(c_white);
 
 	for (var i = 0; i < 3; i++) {
-		draw_circle(objPlayer.x, objPlayer.y, 14 + marker * 5 + i, true);
+		draw_circle(AVO_PLAYER.x, AVO_PLAYER.y, 14 + marker * 5 + i, true);
 	}
 }
 

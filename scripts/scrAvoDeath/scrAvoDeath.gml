@@ -2,10 +2,87 @@
 
 #macro AVO_DEATH_BREAK 15 //Steps until the screen breaks
 
-///Starts the effect, called when the player dies
+///Starts the effect, called when the player dies. Behind the broken glass the same attack goes on until a restart
 function avo_death() {
-	if (instance_exists(objAvoController) && !instance_exists(objAvoDeath)) {
-		instance_create_depth(0, 0, -10000, objAvoDeath);
+	if (!instance_exists(objAvoController) || instance_exists(objAvoDeath)) {
+		return;
+	}
+
+	instance_create_depth(0, 0, -10000, objAvoDeath);
+
+	with (objAvoTwin) {
+		instance_create_layer(x, y, "Player", objBloodEmitter);
+		instance_destroy();
+	}
+
+	with (objAvoController) {
+		dead = true;
+
+		var index = avo_attack_index(time);
+		loop_from = max(avo_bar(global.avo_attacks[index][0]), 0);
+		loop_to = (index + 1 < array_length(global.avo_attacks)) ? avo_bar(global.avo_attacks[index + 1][0]) : avo_bar(82.9);
+
+		//The attacks need somebody to aim at. The ghost flies around the place where the player died,
+		//or where the attack moved it to
+		global.avo_player = avo_draw(0, -1, function() {}, {
+			x: target_x, y: target_y, home_x: target_x, home_y: target_y, xprevious: target_x, yprevious: target_y, xsafe: target_x, ysafe: target_y,
+			hspd: 0, vspd: 0, xscale: 1, run_speed: 3, jump_total: -1, jump_left: 0, keep: true
+		}, function() {
+			xprevious = x;
+			yprevious = y;
+			x = lerp(x, home_x + 45 * dsin(clock * 1.7), 0.1);
+			y = lerp(y, home_y + 35 * dsin(clock * 2.3), 0.1);
+			hspd = x - xprevious;
+			vspd = y - yprevious;
+			xscale = (hspd < 0) ? -1 : 1;
+		});
+	}
+}
+
+///Starts the attack from the beginning like in a new try, only for after a death. Runs as objAvoController
+function avo_loop_attack() {
+	for (var i = 0; i < array_length(arcade_walls); i++) {
+		instance_destroy(arcade_walls[i]);
+	}
+
+	with (objAvoScreen) {
+		avo_screen_clear_panel();
+		instance_destroy();
+	}
+
+	with (objAvoDrawing) {
+		if (!keep) {
+			instance_destroy();
+		}
+	}
+
+	instance_destroy(objAvoCherry);
+	instance_destroy(objAvoBox);
+	instance_destroy(objAvoSpike);
+	instance_destroy(objAvoBackground);
+	instance_destroy(objMovingPlatform);
+	layer_set_visible(AVO_BLOCK_LAYER, true);
+
+	if (room_empty) {
+		avo_restore_platforms();
+	}
+
+	mono_side = undefined;
+	part_now = 0;
+	avo_zoom(1);
+	avo_wobble(0);
+
+	//Building it again also prepares everything that the attacks remember
+	time = loop_from - 1 / AVO_FPS;
+	timeline = new AvoTimeline(id);
+	avo_build_timeline(timeline);
+	timeline.seek(time + 0.001);
+	drawn = false;
+
+	//Another wave with another color
+	with (objAvoDeath) {
+		wave = 0;
+		tint++;
 	}
 }
 
@@ -155,4 +232,11 @@ function avo_death_shader(radius, push, split, invert, grey) {
 	shader_set_uniform_f(uniforms.u_split, split);
 	shader_set_uniform_f(uniforms.u_invert, invert);
 	shader_set_uniform_f(uniforms.u_grey, grey);
+
+	//The new color is inside of the wave and the last one outside
+	static tints = [[0.75, 0.66, 0.95], [0.5, 0.92, 0.95], [1, 0.58, 0.78], [0.62, 0.95, 0.62], [1, 0.8, 0.5]];
+	var new_tint = tints[tint % 5];
+	var old_tint = tints[max(tint - 1, 0) % 5];
+	shader_set_uniform_f(uniforms.u_tint, new_tint[0], new_tint[1], new_tint[2]);
+	shader_set_uniform_f(uniforms.u_tint_old, old_tint[0], old_tint[1], old_tint[2]);
 }

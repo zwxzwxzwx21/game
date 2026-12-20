@@ -91,7 +91,7 @@ function avo_screen_unfreeze(steps) {
 
 ///Moves the player and shows the new place with a closing circle
 function avo_move_player(x, y) {
-	with (objPlayer) {
+	with (AVO_PLAYER) {
 		self.x = x;
 		self.y = y;
 		xprevious = x;
@@ -100,10 +100,14 @@ function avo_move_player(x, y) {
 		ysafe = y;
 		hspd = 0;
 		vspd = 0;
+		home_x = x; //Only the ghost needs it
+		home_y = y;
 		reset_jumps();
 	}
 
-	avo_effects().marker = 15;
+	if (!objAvoController.dead) {
+		avo_effects().marker = 15;
+	}
 }
 
 ///Removes every platform, only the walls around the room stay. avo_restore_platforms can bring them back

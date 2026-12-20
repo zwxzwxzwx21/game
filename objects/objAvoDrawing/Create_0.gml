@@ -3,3 +3,4 @@ clock = 0;
 life = -1; //Steps until it disappears, -1 is forever
 draw = undefined;
 step = undefined;
+keep = false; //Stays when the next attack removes all drawings

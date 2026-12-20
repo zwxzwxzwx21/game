@@ -98,10 +98,10 @@ function avo_background_color() {
 
 ///Adds the second player on the other side of the room, or removes it
 function avo_twin(on) {
-	if (!on) {
+	if (!on || objAvoController.dead) {
 		instance_destroy(objAvoTwin);
 	} else if (!instance_exists(objAvoTwin)) {
-		instance_create_layer(room_width - objPlayer.x, room_height - objPlayer.y, "Player", objAvoTwin);
+		instance_create_layer(room_width - AVO_PLAYER.x, room_height - AVO_PLAYER.y, "Player", objAvoTwin);
 	}
 }
 

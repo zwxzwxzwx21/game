@@ -1,7 +1,6 @@
 clock++;
 
-//Nothing new happens after the player dies
-if (step != undefined && instance_exists(objPlayer)) {
+if (step != undefined) {
 	step();
 }
 

@@ -1,8 +1,16 @@
 ///Debug tools of the avoidance, they only exist when global.debug_enable is true
 //
+//	F5		slows the game down: 50%, 25%, 10% and back to the normal speed
 //	F6		freezes and unfreezes the game
 //	F7		goes one frame forward, hold it to keep going
 //	F8		type where to start: 740 is a frame, 14.8 or 1:23.1 is a time. Enter confirms, F8 cancels
+
+//Every attack uses this instead of objPlayer. After a death it's an invisible ghost, so the attacks can go on
+#macro AVO_PLAYER global.avo_player
+global.avo_player = objPlayer;
+
+#macro AVO_FPS 50 //The speed that everything is made for, also when the game is slowed down
+global.avo_speed = 1; //Speed of the game chosen with F5
 
 global.avo_start_time = 0; //Second of the song to start from
 global.avo_frozen = false; //The game is frozen, it still is while going through a single frame
@@ -53,8 +61,8 @@ global.avo_attacks = [
 	[81, "ending"]
 ];
 
-///"6: big shapes"
-function avo_attack_name(time) {
+///Which attack from the list happens at a second of the song, from 0
+function avo_attack_index(time) {
 	var index = 0;
 
 	//A bit earlier, because the first frame of an attack can be a moment before the beat
@@ -62,12 +70,30 @@ function avo_attack_name(time) {
 		index++;
 	}
 
+	return index;
+}
+
+///"6: big shapes"
+function avo_attack_name(time) {
+	var index = avo_attack_index(time);
 	return $"{index + 1}: {global.avo_attacks[index][1]}";
+}
+
+///The next speed: 100%, 50%, 25%, 10%
+function avo_next_speed() {
+	var speeds = [1, 0.5, 0.25, 0.1];
+	var index = 0;
+
+	while (speeds[index] != global.avo_speed) {
+		index++;
+	}
+
+	global.avo_speed = speeds[(index + 1) % 4];
 }
 
 ///Number of the frame for a second of the song
 function avo_time_to_frame(time) {
-	return floor(time * game_get_speed(gamespeed_fps) + 0.001);
+	return floor(time * AVO_FPS + 0.001);
 }
 
 ///0:14.80
@@ -90,7 +116,7 @@ function avo_parse_start(text) {
 			return real(text);
 		}
 
-		return real(text) / game_get_speed(gamespeed_fps);
+		return real(text) / AVO_FPS;
 	} catch (_) {
 		return undefined;
 	}

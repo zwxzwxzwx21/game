@@ -51,4 +51,4 @@ for (var i = 0; i < 38; i++) {
 }
 
 offset = 0; //For "checker"
-rainbow = false;
+rainbow = 0; //1 is full of colors, 0 is grey

@@ -33,13 +33,19 @@ function avo_scene(part, jumps, style = "") {
 
 	layer_set_visible(AVO_BLOCK_LAYER, true);
 	instance_destroy(objAvoBox);
-	instance_destroy(objAvoDrawing);
+
+	with (objAvoDrawing) {
+		if (!keep) {
+			instance_destroy();
+		}
+	}
+
 	instance_destroy(objMovingPlatform);
 
-	objPlayer.run_speed = 3;
-	objPlayer.jump_total = jumps;
+	AVO_PLAYER.run_speed = 3;
+	AVO_PLAYER.jump_total = jumps;
 
-	with (objPlayer) {
+	with (AVO_PLAYER) {
 		reset_jumps();
 	}
 
@@ -49,7 +55,7 @@ function avo_scene(part, jumps, style = "") {
 ///Turns the player into a small dot or back
 function avo_small_player(on) {
 	with (objAvoController) {
-		if (small_player == on) {
+		if (small_player == on || dead) {
 			return;
 		}
 
@@ -58,7 +64,7 @@ function avo_small_player(on) {
 
 	global.forms.dotkid = on;
 
-	with (objPlayer) {
+	with (AVO_PLAYER) {
 		player_sprite("Fall");
 		set_mask();
 	}
@@ -163,7 +169,7 @@ function avo_beam(x, y, dir, length, wait, steps, color = c_red, width = 8) {
 			var off_x = lengthdir_x(width * 0.4 * i, side);
 			var off_y = lengthdir_y(width * 0.4 * i, side);
 
-			if (collision_line(x1 + off_x, y1 + off_y, x2 + off_x, y2 + off_y, objPlayer, false, false)) {
+			if (collision_line(x1 + off_x, y1 + off_y, x2 + off_x, y2 + off_y, AVO_PLAYER, false, false)) {
 				kill_player();
 				return;
 			}

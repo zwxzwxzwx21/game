@@ -60,7 +60,7 @@ function avo_part_hollow(timeline) {
 	//Every circle shoots, not from a place next to the player
 	hollow_shoot = function(count, speed_min, speed_max, opts) {
 		for (var i = 0; i < array_length(hollow); i++) {
-			if (point_distance(hollow[i].x, hollow[i].y, objPlayer.x, objPlayer.y) < 100) {
+			if (point_distance(hollow[i].x, hollow[i].y, AVO_PLAYER.x, AVO_PLAYER.y) < 100) {
 				continue;
 			}
 
@@ -89,7 +89,7 @@ function avo_part_hollow(timeline) {
 		}
 
 		//The circle around the player follows until it's shot
-		avo_orbit_move(guard, objPlayer.x, objPlayer.y);
+		avo_orbit_move(guard, AVO_PLAYER.x, AVO_PLAYER.y);
 	});
 
 	#region Bar 45: circles in the corners, their cherries make a circle around the player that explodes in quarters
@@ -111,7 +111,7 @@ function avo_part_hollow(timeline) {
 			var from = hollow[j % 4];
 			var angle = 360 / AVO_GUARD_COUNT * j;
 			var cherry = avo_cherry(from.x, from.y, 0, 0, {scale: 0.75, color: c_yellow, glow: 2, harmless: true, dim: 0.6});
-			avo_orbit([cherry], objPlayer.x, objPlayer.y, 0, AVO_GUARD_RADIUS, 12);
+			avo_orbit([cherry], AVO_PLAYER.x, AVO_PLAYER.y, 0, AVO_GUARD_RADIUS, 12);
 			cherry.orbit_goal_angle = angle;
 			array_push(guard, cherry);
 		}
@@ -441,7 +441,7 @@ function avo_part_giants(timeline) {
 		avo_orbit(giants_ring, AVO_INTRO_X, AVO_INTRO_Y, 1.5, 170, 24);
 
 		//Whoever is too far away would be outside of it
-		if (point_distance(objPlayer.x, objPlayer.y, AVO_INTRO_X, AVO_INTRO_Y) > 130) {
+		if (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, AVO_INTRO_X, AVO_INTRO_Y) > 130) {
 			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
 		}
 	});
@@ -525,11 +525,11 @@ function avo_part_lock(timeline) {
 		//It goes where the player goes but further: to the sides with the arrows, up with every jump, down when falling
 		var side = (is_held(global.controls.right) ? 1 : 0) - (is_held(global.controls.left) ? 1 : 0);
 		lock_dx = clamp(lock_dx + side * 0.9 - lock_dx * 0.012, -45, 45);
-		lock_dy = clamp(lock_dy + sign(objPlayer.vspd) * 0.9 - lock_dy * 0.012, -45, 45);
+		lock_dy = clamp(lock_dy + sign(AVO_PLAYER.vspd) * 0.9 - lock_dy * 0.012, -45, 45);
 
 		//The middle of the room pulls it back, otherwise it would end up in a corner
-		lock_x = clamp(lerp(lock_x, objPlayer.x + lock_dx, 0.07), 32 + lock_radius * 0.85, 768 - lock_radius * 0.85);
-		lock_y = clamp(lerp(lock_y, objPlayer.y + lock_dy, 0.07), 32 + lock_radius * 0.85, 576 - lock_radius * 0.85);
+		lock_x = clamp(lerp(lock_x, AVO_PLAYER.x + lock_dx, 0.07), 32 + lock_radius * 0.85, 768 - lock_radius * 0.85);
+		lock_y = clamp(lerp(lock_y, AVO_PLAYER.y + lock_dy, 0.07), 32 + lock_radius * 0.85, 576 - lock_radius * 0.85);
 
 		if (time < avo_bar(58)) {
 			lock_goal -= 70 / (AVO_BEAT * 20 * 50);
@@ -642,7 +642,7 @@ function avo_part_whiten(timeline) {
 		avo_shake(5, 10);
 
 		//Harmless light around the player
-		avo_ring(objPlayer.x, objPlayer.y, 20, 10, random(18), 5, 0, {scale: 0.5, color: c_white, harmless: true, dim: 0.8, life: 25, glow: 3});
+		avo_ring(AVO_PLAYER.x, AVO_PLAYER.y, 20, 10, random(18), 5, 0, {scale: 0.5, color: c_white, harmless: true, dim: 0.8, life: 25, glow: 3});
 	});
 }
 #endregion

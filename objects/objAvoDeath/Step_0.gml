@@ -1,6 +1,8 @@
 clock++;
 
 if (clock >= AVO_DEATH_BREAK) {
+	wave++;
+
 	for (var i = 0; i < array_length(shards); i++) {
 		var shard = shards[i];
 

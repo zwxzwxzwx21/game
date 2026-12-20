@@ -64,7 +64,7 @@ function avo_part_small(timeline) {
 
 		small_lift.y = lerp(room_height, AVO_LIFT_TOP, progress);
 
-		with (objPlayer) {
+		with (AVO_PLAYER) {
 			var bottom = other.small_lift.y - 9;
 
 			if (y > bottom) {
@@ -100,7 +100,7 @@ function avo_part_small(timeline) {
 
 			spot_x += AVO_INTRO_X;
 			spot_y += AVO_SMALL_Y;
-		} until (point_distance(spot_x, spot_y, objPlayer.x, objPlayer.y) > 60 && point_distance(spot_x, spot_y, small_x, small_y) > 70);
+		} until (point_distance(spot_x, spot_y, AVO_PLAYER.x, AVO_PLAYER.y) > 60 && point_distance(spot_x, spot_y, small_x, small_y) > 70);
 
 		small_x = spot_x;
 		small_y = spot_y;
@@ -136,7 +136,7 @@ function avo_part_verse(timeline) {
 		do {
 			verse_x = random_range(150, 650);
 			verse_y = random_range(130, 478);
-		} until (point_distance(verse_x, verse_y, objPlayer.x, objPlayer.y) > 190);
+		} until (point_distance(verse_x, verse_y, AVO_PLAYER.x, AVO_PLAYER.y) > 190);
 	};
 
 	verse_begin = function() {
@@ -147,7 +147,7 @@ function avo_part_verse(timeline) {
 		avo_zoom(1);
 		avo_background("shapes");
 		avo_vanish(objAvoCherry, 8);
-		objPlayer.jump_total = -1; //Infinite jump
+		AVO_PLAYER.jump_total = -1; //Infinite jump
 
 		with (objMovingPlatform) {
 			image_alpha = 0.9; //It can't be stood on anymore
@@ -178,8 +178,8 @@ function avo_part_verse(timeline) {
 			verse_x = AVO_INTRO_X;
 			verse_y = 220;
 
-			if (point_distance(verse_x, verse_y, objPlayer.x, objPlayer.y) < 190) {
-				verse_x = (objPlayer.x < AVO_INTRO_X) ? 600 : 200;
+			if (point_distance(verse_x, verse_y, AVO_PLAYER.x, AVO_PLAYER.y) < 190) {
+				verse_x = (AVO_PLAYER.x < AVO_INTRO_X) ? 600 : 200;
 			}
 
 			var cherries = avo_shape_burst(avo_points_polygon(3 + index, 3), verse_x, verse_y, 45, random(360), AVO_VERSE_SPEED * AVO_VERSE_START, 0, {fade: 14, drag: 15, trail: 0});
@@ -214,7 +214,7 @@ function avo_part_verse(timeline) {
 				verse_begin();
 
 				//In the same place as the last one when the player isn't there now
-				if (point_distance(verse_x, verse_y, objPlayer.x, objPlayer.y) < 190) {
+				if (point_distance(verse_x, verse_y, AVO_PLAYER.x, AVO_PLAYER.y) < 190) {
 					verse_place();
 				}
 
@@ -239,7 +239,7 @@ function avo_part_verse(timeline) {
 					var bomb_x = random_range(120, 680);
 					var bomb_y = random_range(110, 498);
 
-					if (point_distance(bomb_x, bomb_y, objPlayer.x, objPlayer.y) > 230 && (array_length(places) == 0 || point_distance(bomb_x, bomb_y, places[0][0], places[0][1]) > 200)) {
+					if (point_distance(bomb_x, bomb_y, AVO_PLAYER.x, AVO_PLAYER.y) > 230 && (array_length(places) == 0 || point_distance(bomb_x, bomb_y, places[0][0], places[0][1]) > 200)) {
 						array_push(places, [bomb_x, bomb_y]);
 					}
 				}
@@ -345,7 +345,7 @@ function avo_part_carousel(timeline) {
 		instance_destroy(objMovingPlatform);
 		avo_background("carousel");
 		avo_move_player(AVO_INTRO_X - 100, AVO_INTRO_Y);
-		objPlayer.jump_total = -1;
+		AVO_PLAYER.jump_total = -1;
 		avo_twin(true);
 
 		//The middle is a part of the line
@@ -550,7 +550,7 @@ function avo_part_rect(timeline) {
 		avo_flash(20);
 		avo_background("corridor");
 		avo_wobble(5, 4); //2 seconds from one side to the other
-		objPlayer.jump_total = -1;
+		AVO_PLAYER.jump_total = -1;
 
 		//It's 0 unless the song was started later
 		var size = clamp(floor((time - avo_bar(13)) / (AVO_BEAT * 4) + 0.001), 0, 2);
@@ -562,7 +562,7 @@ function avo_part_rect(timeline) {
 		rect_w_goal = rect_w;
 		rect_h_goal = rect_h;
 
-		if (abs(objPlayer.x - AVO_INTRO_X) > rect_w - 30 || abs(objPlayer.y - AVO_INTRO_Y) > rect_h - 30) {
+		if (abs(AVO_PLAYER.x - AVO_INTRO_X) > rect_w - 30 || abs(AVO_PLAYER.y - AVO_INTRO_Y) > rect_h - 30) {
 			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
 		}
 
@@ -708,8 +708,8 @@ function avo_part_rect(timeline) {
 		for (var i = 0; i < level.near; i++) {
 			var spot_dir = dir + 360 / level.near * (i + random_range(-0.3, 0.3));
 			var dist = random_range(25, 33) * level.speed; //They get to the player after about half a second
-			var start_x = objPlayer.x + lengthdir_x(dist, spot_dir);
-			var start_y = objPlayer.y + lengthdir_y(dist, spot_dir);
+			var start_x = AVO_PLAYER.x + lengthdir_x(dist, spot_dir);
+			var start_y = AVO_PLAYER.y + lengthdir_y(dist, spot_dir);
 			array_push(rect_shots, avo_cherry(start_x, start_y, spot_dir + 180 + random_range(-1, 1) * AVO_RECT_SPREAD, level.speed, {scale: 0.7, color: level.color, glow: 2, fade: 8, area: [-300, -300, 1100, 908]}));
 		}
 	};
@@ -815,7 +815,7 @@ function avo_part_numbers(timeline) {
 		avo_zoom(1);
 		avo_wobble(0);
 		avo_background("dusk"); //Brighter than the others, otherwise the black outlines couldn't be seen
-		objPlayer.jump_total = -1;
+		AVO_PLAYER.jump_total = -1;
 
 		//What's left of the rectangle flies apart with a lot more, quickly at first. They all kill,
 		//but there is a narrow way without them in the direction of the player
@@ -877,7 +877,7 @@ function avo_part_numbers(timeline) {
 		var start_x = random_range(140, 660);
 		var start_y = random_range(50, 250);
 
-		if (point_distance(start_x, start_y, objPlayer.x, objPlayer.y) > 110) {
+		if (point_distance(start_x, start_y, AVO_PLAYER.x, AVO_PLAYER.y) > 110) {
 			avo_cherry(start_x, start_y, random(360), random_range(1, 2.5), {scale: 0.7, fade: 12, color: avo_rainbow(irandom(6))});
 		}
 	});
@@ -933,7 +933,7 @@ function avo_part_colors(timeline) {
 	colors_begin = function() {
 		if (avo_new_part(17)) {
 			avo_zoom(1);
-			objPlayer.jump_total = -1;
+			AVO_PLAYER.jump_total = -1;
 
 			if (!colors_ready) {
 				avo_move_player(AVO_INTRO_X, AVO_INTRO_Y + 100);
@@ -997,7 +997,11 @@ function avo_part_colors(timeline) {
 		}
 	});
 
-	//Each one is shown one hit earlier
+	//Each one is shown one hit earlier, the first one much earlier
+	timeline.at(avo_bar(16, 3.5) - 0.6, function() {
+		colors_warn(colors_outer[0]);
+	});
+
 	timeline.beats(avo_bar(16, 3.5), AVO_BEAT / 2, 6, function(i) {
 		if (i < 4) {
 			colors_warn(colors_outer[i]);
@@ -1062,21 +1066,33 @@ function avo_part_colors(timeline) {
 }
 #endregion
 
-#region 0:33.3 - 0:35.1 Colored circle, the player starts in the corner without infinite jump
+#region 0:33.3 - 0:35.1 Two colored circles, the player has to get from the side into the black and white circle in the middle
 #macro AVO_MONO_RADIUS 90
+#macro AVO_MONO_RUN_SPEED 4 //The player is faster, with the normal 3 there isn't enough time
+#macro AVO_RAINBOW_FASTER 1.3 //The same as before this attack had two circles, but faster
 
 function avo_part_rainbow(timeline) {
 	#region Setup
 	mono_ring = []; //The circle in the middle, the black and white part uses the same one
 	mono_drift = 0; //Speed of the background, it goes the other way than the player looks
+	rainbow_sources = []; //The two circles, only the half that is inside of the room
 
-	//Things that are the same in this part and in the next one
-	mono_prepare = function() {
+	//Things that are the same in this part and in the next one. One half of the circle is white and the other one black
+	mono_prepare = function(x, y) {
 		avo_zoom(1);
 		instance_destroy(objAvoCherry);
 		avo_background("checker");
-		avo_move_player(60, 567);
-		mono_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 30, AVO_MONO_RADIUS, 0, 0, 0, {scale: 0.8});
+		avo_move_player(x, y);
+		avo_mono(1);
+		AVO_PLAYER.jump_total = -1;
+		AVO_PLAYER.run_speed = AVO_MONO_RUN_SPEED;
+		mono_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 30, AVO_MONO_RADIUS, random(360), 0, 0, {scale: 0.8});
+
+		for (var i = 0; i < 30; i++) {
+			avo_cherry_set(mono_ring[i], {side: (i < 15) ? 1 : 0});
+		}
+
+		avo_orbit(mono_ring, AVO_INTRO_X, AVO_INTRO_Y, choose(-0.7, 0.7));
 	};
 
 	rainbow_begin = function() {
@@ -1085,25 +1101,44 @@ function avo_part_rainbow(timeline) {
 		}
 
 		avo_flash(16);
-		mono_prepare();
-		objPlayer.jump_total = 2;
-		reset_jumps();
+		mono_prepare(choose(90, 710), AVO_INTRO_Y);
 
-		with (objAvoBackground) {
-			rainbow = true;
+		for (var i = 0; i < 2; i++) {
+			for (var j = 0; j <= 15; j++) {
+				var dir = 12 * j + ((i == 0) ? 180 : 0);
+				array_push(rainbow_sources, avo_cherry(AVO_INTRO_X + lengthdir_x(AVO_MONO_RADIUS, dir), rainbow_y(i) + lengthdir_y(AVO_MONO_RADIUS, dir), 0, 0, {scale: 0.8, glow: 2}));
+			}
 		}
+	};
+
+	rainbow_y = function(index) {
+		return (index == 0) ? 32 : 576;
 	};
 	#endregion
 
-	#region The background follows where the player looks
+	#region Colors get lighter close to the middle, also of the player and of the background
 	timeline.during(avo_bar(18), avo_bar(20) - 0.03, function() {
 		if (time < avo_bar(19)) {
 			rainbow_begin();
+
+			var far = point_distance(AVO_PLAYER.x, AVO_PLAYER.y, AVO_INTRO_X, AVO_INTRO_Y);
+			mono_alpha = clamp((320 - far) / 190, 0, 1);
+
+			with (objAvoCherry) {
+				if (pastel != undefined) {
+					image_blend = merge_color(pastel, c_white, 0.8 * clamp(1 - point_distance(x, y, AVO_INTRO_X, AVO_INTRO_Y) / 280, 0, 1));
+				}
+			}
+
+			with (objAvoBackground) {
+				rainbow = 1 - (other.time - avo_bar(18)) / (AVO_BEAT * 4);
+			}
 		} else {
 			mono_begin();
 		}
 
-		mono_drift = approach(mono_drift, -1.4 * objPlayer.xscale, 0.04);
+		//The background follows where the player looks
+		mono_drift = approach(mono_drift, -1.4 * AVO_PLAYER.xscale, 0.04);
 
 		with (objAvoBackground) {
 			offset += other.mono_drift;
@@ -1114,16 +1149,27 @@ function avo_part_rainbow(timeline) {
 	#region 8 hits, the last two are shapes
 	timeline.beats(avo_bar(18), AVO_BEAT / 2, 8, function(i) {
 		rainbow_begin();
-		avo_set_color(mono_ring, avo_rainbow(i));
 
-		if (i < 6) {
-			for (var j = 0; j < 24; j++) {
-				var dir = 15 * j + random(15);
-				avo_cherry(AVO_INTRO_X + lengthdir_x(AVO_MONO_RADIUS, dir), AVO_INTRO_Y + lengthdir_y(AVO_MONO_RADIUS, dir), dir, random_range(3, 8), {scale: 0.7, color: avo_rainbow(i)});
+		for (var j = 0; j < array_length(rainbow_sources); j++) {
+			rainbow_sources[j].pastel = avo_rainbow(i + ((j < 16) ? 0 : 3));
+		}
+
+		for (var source = 0; source < 2; source++) {
+			var color = avo_rainbow(i + 3 * source);
+			var cherries = [];
+
+			if (i < 6) {
+				for (var j = 0; j < 12; j++) {
+					var dir = 15 * j + random(15) + ((source == 0) ? 180 : 0);
+					array_push(cherries, avo_cherry(AVO_INTRO_X + lengthdir_x(AVO_MONO_RADIUS, dir), rainbow_y(source) + lengthdir_y(AVO_MONO_RADIUS, dir), dir, random_range(3, 8) * AVO_RAINBOW_FASTER, {scale: 0.7}));
+				}
+			} else {
+				cherries = avo_shape_burst((i == 6) ? avo_points_star(5, 4) : avo_points_heart(40), AVO_INTRO_X, rainbow_y(source), AVO_MONO_RADIUS * 1.6, (source == 0) ? 180 : 0, 6 * AVO_RAINBOW_FASTER, 0, {scale: 0.7});
 			}
-		} else {
-			var points = (i == 6) ? avo_points_star(5, 4) : avo_points_heart(40);
-			avo_shape_burst(points, AVO_INTRO_X, AVO_INTRO_Y, AVO_MONO_RADIUS * 1.6, 0, 6, 0, {scale: 0.7, color: (i == 6) ? c_yellow : #FF60A0});
+
+			for (var j = 0; j < array_length(cherries); j++) {
+				cherries[j].pastel = color;
+			}
 		}
 
 		avo_shake(4, 7);
@@ -1132,8 +1178,7 @@ function avo_part_rainbow(timeline) {
 }
 #endregion
 
-#region 0:35.1 - 0:37.0 Black and white: get through the squares into the circle
-#macro AVO_MONO_RUN_SPEED 4 //The player is faster, with the normal 3 there isn't enough time
+#region 0:35.1 - 0:37.0 Black and white squares around the circle
 #macro AVO_MONO_HINT 9 //Steps when the squares only show their new colors
 #macro AVO_MONO_SHOTS 14
 
@@ -1148,16 +1193,14 @@ function avo_part_mono(timeline) {
 
 		//Started right here, without the part before
 		if (array_length(mono_ring) == 0) {
-			mono_prepare();
+			mono_prepare(AVO_INTRO_X, AVO_INTRO_Y);
 		}
 
 		avo_flash(10);
-		avo_mono(1);
-		objPlayer.jump_total = -1;
-		objPlayer.run_speed = AVO_MONO_RUN_SPEED;
+		mono_alpha = 1;
 
 		with (objAvoBackground) {
-			rainbow = false;
+			rainbow = 0;
 		}
 
 		with (objAvoCherry) {

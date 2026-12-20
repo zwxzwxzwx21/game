@@ -165,7 +165,7 @@ function avo_part_solids(timeline) {
 		for (var tries = 0; tries < 200 && count > 0; tries++) {
 			var spot = shape_3d.cherries[irandom(array_length(shape_3d.cherries) - 1)];
 
-			if (spot.deep > 0.2 && point_distance(spot.x, spot.y, objPlayer.x, objPlayer.y) > 75) {
+			if (spot.deep > 0.2 && point_distance(spot.x, spot.y, AVO_PLAYER.x, AVO_PLAYER.y) > 75) {
 				avo_cherry(spot.x, spot.y, random(360), random_range(2, 3.5), {scale: 0.6, fade: 10, color: c_white, glow: 2});
 				count--;
 			}
@@ -195,7 +195,7 @@ function avo_part_solids(timeline) {
 		for (var i = 0; i < 8; i++) {
 			var corner = shape_3d.cherries[i];
 
-			if (point_distance(corner.x, corner.y, objPlayer.x, objPlayer.y) > 75) {
+			if (point_distance(corner.x, corner.y, AVO_PLAYER.x, AVO_PLAYER.y) > 75) {
 				avo_fan(corner.x, corner.y, 2, random(360), 90, 2.8, {scale: 0.6, fade: 8, color: #FFF0A0});
 			}
 		}

@@ -19,6 +19,12 @@ if (typing) {
 }
 #endregion
 
+#region Speed
+if (!typing && is_pressed(global.controls_debug.speed)) {
+	avo_next_speed();
+}
+#endregion
+
 #region Freezing
 if (!typing && !restart) {
 	if (is_pressed(global.controls_debug.freeze)) {

@@ -8,6 +8,8 @@ uniform float u_push; //How much the wave bends the picture
 uniform float u_split; //Distance between the red and the blue picture
 uniform float u_invert; //Inside of the wave, 1 is fully inverted
 uniform float u_grey; //1 is dark and almost without colors
+uniform vec3 u_tint; //Color of that inside of the wave and outside of it
+uniform vec3 u_tint_old;
 
 void main() {
 	vec2 to = v_vTexcoord - u_center;
@@ -32,7 +34,7 @@ void main() {
 
 	//Cold and dark, only the brightest places are left
 	float light = dot(color, vec3(0.299, 0.587, 0.114));
-	vec3 dead = mix(vec3(light), color, 0.15) * vec3(0.75, 0.66, 0.95) * (1.15 - dist * 0.55);
+	vec3 dead = mix(vec3(light), color, 0.2) * mix(u_tint_old, u_tint, inside) * (1.3 - dist * 0.55);
 	color = mix(color, dead, u_grey);
 
 	gl_FragColor = vec4(color * v_vColour.rgb, v_vColour.a);
