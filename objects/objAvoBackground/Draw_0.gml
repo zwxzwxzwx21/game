@@ -80,18 +80,18 @@ if (style == "carousel") {
 		}
 	}
 } else if (style == "tunnel") {
-	//Squares that come closer and turn, the color changes slowly
+	//Squares (or other shapes) that come closer and turn, the color changes slowly
 	var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
 
 	for (var i = 11; i >= 0; i--) {
 		var near = (i + frac(clock * 0.03)) / 12;
 		var size = 720 * near * near;
 		var turn = 45 + near * 60 + clock * 0.4;
-		draw_set_color(make_color_hsv(185 + 50 * dsin(hue + clock * 0.5 + near * 100), 190, (22 + 34 * near + 14 * beat) * (((i - floor(clock * 0.03)) % 2 == 0) ? 1 : 0.55)));
+		draw_set_color(make_color_hsv(hue_middle + ((corners == 4) ? 50 : 22) * dsin(hue + clock * 0.5 + near * 100), 190, (22 + 34 * near + 14 * beat) * (((i - floor(clock * 0.03)) % 2 == 0) ? 1 : 0.55)));
 		draw_primitive_begin(pr_trianglefan);
 
-		for (var j = 0; j < 4; j++) {
-			draw_vertex(AVO_INTRO_X + lengthdir_x(size, turn + 90 * j), AVO_INTRO_Y + lengthdir_y(size, turn + 90 * j));
+		for (var j = 0; j < corners; j++) {
+			draw_vertex(AVO_INTRO_X + lengthdir_x(size, turn + 360 / corners * j), AVO_INTRO_Y + lengthdir_y(size, turn + 360 / corners * j));
 		}
 
 		draw_primitive_end();

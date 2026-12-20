@@ -201,20 +201,21 @@ function avo_squares(cover, stay, leave) {
 #endregion
 
 #region Cherries in 3D
-#macro AVO_SOLID_DEPTH 13 //A cherry can only kill when it's this close to the player's depth, in pixels
-
-///Cherries on a shape in 3D, "points" are [x, y, z] from -1 to 1.
-//Only the ones that are exactly as deep as the player can kill, the rest is see-through.
-//Call "turn" of it in every step
-function AvoSolid(points, x, y, size, opts) constructor {
+///Cherries on a shape in 3D, "points" are [x, y, z] from -1 to 1. Call "turn" or "set" of it in every step.
+//Only the cherries in front can kill, the ones behind are dark and see-through. With "walls" (for a cube)
+//these are all edges of the walls that can be seen from the front
+function AvoSolid(points, x, y, size, opts, front, back, walls = false) constructor {
 	self.points = points;
 	self.x = x;
 	self.y = y;
 	self.size = size;
+	self.front = front; //Colors
+	self.back = back;
+	self.walls = walls;
 	self.yaw = random(360);
 	self.pitch = 25;
 	self.roll = 0;
-	self.safe = false; //Doesn't kill at all
+	self.safe = true; //Nothing can kill until it's turned off
 	cherries = [];
 
 	for (var i = 0; i < array_length(points); i++) {
@@ -223,36 +224,91 @@ function AvoSolid(points, x, y, size, opts) constructor {
 		cherries[i].deep = 0;
 	}
 
-	static turn = function(yaw_speed, pitch_speed, roll_speed) {
-		yaw += yaw_speed;
-		pitch += pitch_speed;
-		roll += roll_speed;
+	///Place of a point on the screen and how close it is: [x, y, z]
+	static project = function(point) {
+		var x1 = point[0] * dcos(yaw) + point[2] * dsin(yaw);
+		var z1 = point[2] * dcos(yaw) - point[0] * dsin(yaw);
+		var y2 = point[1] * dcos(pitch) - z1 * dsin(pitch);
+		var z2 = z1 * dcos(pitch) + point[1] * dsin(pitch);
+		var view = size * (1 + z2 * 0.18); //Closer ones are bigger
+		return [x + (x1 * dcos(roll) - y2 * dsin(roll)) * view, y + (y2 * dcos(roll) + x1 * dsin(roll)) * view, z2];
+	}
 
-		var sin_yaw = dsin(yaw);
-		var cos_yaw = dcos(yaw);
-		var sin_pitch = dsin(pitch);
-		var cos_pitch = dcos(pitch);
-		var sin_roll = dsin(roll);
-		var cos_roll = dcos(roll);
+	///Can the wall on this side of a cube be seen, for example (0, 1) is the right one
+	static sees_wall = function(axis, side) {
+		var point = [0, 0, 0];
+		point[axis] = side;
+		return (project(point)[2] > 0.03);
+	}
+
+	///Is a place on the screen inside of a cube
+	static contains = function(place_x, place_y) {
+		for (var axis = 0; axis < 3; axis++) {
+			for (var side = -1; side <= 1; side += 2) {
+				if (!sees_wall(axis, side)) {
+					continue;
+				}
+
+				var corners = [];
+
+				for (var i = 0; i < 4; i++) {
+					var point = [0, 0, 0];
+					point[axis] = side;
+					point[(axis + 1) % 3] = (i == 0 || i == 3) ? -1 : 1;
+					point[(axis + 2) % 3] = (i < 2) ? -1 : 1;
+					corners[i] = project(point);
+				}
+
+				for (var i = 1; i < 3; i++) {
+					if (point_in_triangle(place_x, place_y, corners[0][0], corners[0][1], corners[i][0], corners[i][1], corners[i + 1][0], corners[i + 1][1])) {
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	static turn = function(yaw_speed, pitch_speed, roll_speed) {
+		set(yaw + yaw_speed, pitch + pitch_speed, roll + roll_speed);
+	}
+
+	static set = function(new_yaw, new_pitch, new_roll) {
+		yaw = new_yaw;
+		pitch = new_pitch;
+		roll = new_roll;
+
+		var seen = [];
+
+		if (walls) {
+			for (var axis = 0; axis < 3; axis++) {
+				seen[axis] = [sees_wall(axis, -1), sees_wall(axis, 1)];
+			}
+		}
 
 		for (var i = 0; i < array_length(points); i++) {
 			var point = points[i];
-			var x1 = point[0] * cos_yaw + point[2] * sin_yaw;
-			var z1 = point[2] * cos_yaw - point[0] * sin_yaw;
-			var y2 = point[1] * cos_pitch - z1 * sin_pitch;
-			var z2 = z1 * cos_pitch + point[1] * sin_pitch;
-			var x3 = x1 * cos_roll - y2 * sin_roll;
-			var y3 = y2 * cos_roll + x1 * sin_roll;
+			var place = project(point);
+			var kills = (place[2] > 0);
+
+			if (walls) {
+				kills = false;
+
+				for (var axis = 0; axis < 3 && !kills; axis++) {
+					kills = (abs(point[axis]) > 0.999 && seen[axis][(point[axis] > 0) ? 1 : 0]);
+				}
+			}
 
 			with (cherries[i]) {
-				var view = 1 + z2 * 0.18; //Closer ones are bigger
-				x = other.x + x3 * other.size * view;
-				y = other.y + y3 * other.size * view;
-				deep = z2;
-				image_xscale = base_scale * (1 + z2 * 0.45);
-				harmless = (other.safe || abs(z2 * other.size) > AVO_SOLID_DEPTH);
-				dim = 0.28 + 0.2 * (z2 + 1);
-				depth = layer_get_depth(AVO_LAYER) - z2;
+				x = place[0];
+				y = place[1];
+				deep = place[2];
+				image_xscale = base_scale * (1 + deep * 0.45);
+				image_blend = (kills) ? other.front : other.back;
+				harmless = (other.safe || !kills);
+				dim = (kills) ? 0.5 : 0.25;
+				depth = layer_get_depth(AVO_LAYER) - deep;
 			}
 		}
 	}

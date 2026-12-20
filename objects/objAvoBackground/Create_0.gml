@@ -9,6 +9,8 @@ light = #4070FF; //Color of the lights on the circle, the rest of the room gets 
 light_now = light;
 pulse = 0; //It's brighter right after they change
 hue = random(256); //For the rest of them
+corners = 4; //Of the shapes in "tunnel"
+hue_middle = 185; //Colors of "tunnel" are around this one
 spots = []; //Random places of the lights in the back, every value is from 0 to 1
 
 for (var i = 0; i < 70; i++) {
