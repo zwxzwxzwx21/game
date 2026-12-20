@@ -273,48 +273,93 @@ function avo_points_heart(count) {
 #endregion
 
 #region Writing
-///The closest cherries from "pool" fly to lines that make a letter or a digit, they leave the pool and are returned.
-//"lines" are [x1, y1, x2, y2] from 0 to 1, "x" and "y" are the middle of the letter, "gap" is the space between cherries
-function avo_write(pool, lines, x, y, width, height, gap, color, steps) {
+///The closest cherries from "pool" fly to the given places ([x, y]), they leave the pool and are returned
+function avo_gather(pool, places, color, steps) {
 	var used = [];
+
+	for (var i = 0; i < array_length(places); i++) {
+		var goal_x = places[i][0];
+		var goal_y = places[i][1];
+		var best = -1;
+		var best_dist = infinity;
+
+		for (var j = 0; j < array_length(pool); j++) {
+			var dist = instance_exists(pool[j]) ? point_distance(pool[j].x, pool[j].y, goal_x, goal_y) : infinity;
+
+			if (dist < best_dist) {
+				best = j;
+				best_dist = dist;
+			}
+		}
+
+		if (best == -1) {
+			break;
+		}
+
+		var cherry = pool[best];
+		array_delete(pool, best, 1);
+		array_push(used, cherry);
+		avo_fly_to(cherry, goal_x, goal_y, steps, true);
+
+		with (cherry) {
+			harmless = false;
+			image_blend = color;
+			image_xscale = 0.75;
+			image_yscale = 0.75;
+		}
+	}
+
+	return used;
+}
+
+///Places for avo_gather on the lines of a letter or a digit. "lines" are [x1, y1, x2, y2] from 0 to 1,
+//"x" and "y" are the middle of the letter, "gap" is the space between cherries
+function avo_places_lines(lines, x, y, width, height, gap) {
+	var places = [];
 
 	for (var i = 0; i < array_length(lines); i++) {
 		var line = lines[i];
 		var count = max(round(point_distance(line[0] * width, line[1] * height, line[2] * width, line[3] * height) / gap), 1);
 
 		for (var j = 0; j <= count; j++) {
-			var goal_x = x + (lerp(line[0], line[2], j / count) - 0.5) * width;
-			var goal_y = y + (lerp(line[1], line[3], j / count) - 0.5) * height;
-			var best = -1;
-			var best_dist = infinity;
+			array_push(places, [x + (lerp(line[0], line[2], j / count) - 0.5) * width, y + (lerp(line[1], line[3], j / count) - 0.5) * height]);
+		}
+	}
 
-			for (var k = 0; k < array_length(pool); k++) {
-				var dist = instance_exists(pool[k]) ? point_distance(pool[k].x, pool[k].y, goal_x, goal_y) : infinity;
+	return places;
+}
 
-				if (dist < best_dist) {
-					best = k;
-					best_dist = dist;
-				}
+///The same for the outline of these lines, it goes around all of them "space" pixels away
+function avo_places_outline(lines, x, y, width, height, gap, space) {
+	var path = avo_places_lines(lines, x, y, width, height, 4);
+	var places = [];
+
+	//Goes around every point of the lines and leaves only what isn't too close to the other ones
+	for (var i = 0; i < array_length(path); i++) {
+		for (var dir = 0; dir < 360; dir += 30) {
+			var spot_x = path[i][0] + lengthdir_x(space, dir);
+			var spot_y = path[i][1] + lengthdir_y(space, dir);
+			var free = true;
+
+			for (var j = 0; j < array_length(places) && free; j++) {
+				free = (point_distance(spot_x, spot_y, places[j][0], places[j][1]) >= gap);
 			}
 
-			if (best == -1) {
-				return used;
+			for (var j = 0; j < array_length(path) && free; j++) {
+				free = (point_distance(spot_x, spot_y, path[j][0], path[j][1]) >= space - 0.6);
 			}
 
-			var cherry = pool[best];
-			array_delete(pool, best, 1);
-			array_push(used, cherry);
-			avo_fly_to(cherry, goal_x, goal_y, steps, true);
-
-			with (cherry) {
-				harmless = false;
-				image_blend = color;
-				image_xscale = 0.75;
-				image_yscale = 0.75;
+			if (free) {
+				array_push(places, [spot_x, spot_y]);
 			}
 		}
 	}
 
-	return used;
+	return places;
+}
+
+///The closest cherries from "pool" make a letter or a digit, see avo_places_lines
+function avo_write(pool, lines, x, y, width, height, gap, color, steps) {
+	return avo_gather(pool, avo_places_lines(lines, x, y, width, height, gap), color, steps);
 }
 #endregion

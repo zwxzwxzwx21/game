@@ -10,7 +10,7 @@
 //	bar 9	0:16.67		carousel			bar 39	1:12.05		walls
 //	bar 13	0:24.05		rectangles			bar 41	1:15.74		waves
 //	bar 16	0:29.59		1 2 3				bar 43	1:19.44		beams
-//	bar 17	0:31.44		colored circle		scrAvoFinal
+//	bar 17	0:31.44		rainbow circle		scrAvoFinal
 //	bar 18	0:33.28		rainbow				bar 61	1:52.67		chasing a crystal
 //	bar 19	0:35.13		black and white		bar 65	2:00.05		arcade machine
 //	scrAvoDrop								bar 69	2:07.44		break

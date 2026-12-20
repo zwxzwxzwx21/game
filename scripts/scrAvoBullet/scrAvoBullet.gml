@@ -208,6 +208,11 @@ function avo_rainbow(index) {
 	return colors[floor(index) % array_length(colors)];
 }
 
+///The same colors, but with smooth ways between them
+function avo_rainbow_smooth(index) {
+	return merge_color(avo_rainbow(index), avo_rainbow(index + 1), frac(index));
+}
+
 ///Makes cherries harmless and fades them out. Takes one cherry, an array, or objAvoCherry for all of them
 function avo_vanish(cherries, steps) {
 	if (is_array(cherries)) {

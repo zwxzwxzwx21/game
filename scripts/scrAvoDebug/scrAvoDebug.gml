@@ -20,7 +20,7 @@ global.avo_attacks = [
 	[9, "two players"],
 	[13, "rectangles"],
 	[16, "1 2 3"],
-	[17, "four colors"],
+	[17, "rainbow circle"],
 	[18, "rainbow"],
 	[19, "black and white"],
 	[20, "safe circle"],

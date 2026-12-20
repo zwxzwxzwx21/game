@@ -787,11 +787,13 @@ function avo_part_rect(timeline) {
 #endregion
 
 #region 0:29.6 - 0:31.4 Cherries make 1 2 3
-#macro AVO_NUMBERS_COUNT 110 //Cherries that fly out of the middle
+#macro AVO_NUMBERS_COUNT 230 //Cherries that fly out of the middle
 #macro AVO_NUMBERS_SAFE 36 //Half of the way without them, in pixels
 #macro AVO_NUMBERS_W 68 //Size of a digit
 #macro AVO_NUMBERS_H 114
 #macro AVO_NUMBERS_GAP 11 //Pixels between its cherries
+#macro AVO_NUMBERS_OUTLINE 14 //Pixels between the white middle and the black outline
+#macro AVO_NUMBERS_SPACE 150 //Between the middles of digits
 
 function avo_part_numbers(timeline) {
 	#region Setup
@@ -812,7 +814,7 @@ function avo_part_numbers(timeline) {
 
 		avo_zoom(1);
 		avo_wobble(0);
-		avo_background("");
+		avo_background("dusk"); //Brighter than the others, otherwise the black outlines couldn't be seen
 		objPlayer.jump_total = -1;
 
 		//What's left of the rectangle flies apart with a lot more, quickly at first. They all kill,
@@ -843,10 +845,23 @@ function avo_part_numbers(timeline) {
 		}
 	};
 
-	//The closest grey cherries fly to their places in the digit
+	//The outlines are ready from the start because finding their places takes a moment
+	numbers_outlines = [];
+
+	for (var i = 0; i < 3; i++) {
+		numbers_outlines[i] = avo_places_outline(numbers_digits[i], AVO_INTRO_X + (i - 1) * AVO_NUMBERS_SPACE, 90 + AVO_NUMBERS_H / 2, AVO_NUMBERS_W, AVO_NUMBERS_H, AVO_NUMBERS_GAP, AVO_NUMBERS_OUTLINE);
+	}
+
+	//The closest grey cherries fly to their places in the digit: a white middle with a black outline
 	numbers_make = function(index) {
-		var color = [c_red, c_yellow, c_lime][index];
-		numbers_used = array_concat(numbers_used, avo_write(numbers_pool, numbers_digits[index], AVO_INTRO_X + (index - 1) * 120, 82 + AVO_NUMBERS_H / 2, AVO_NUMBERS_W, AVO_NUMBERS_H, AVO_NUMBERS_GAP, color, 5));
+		var outline = avo_gather(numbers_pool, numbers_outlines[index], c_black, 5);
+		var middle = avo_write(numbers_pool, numbers_digits[index], AVO_INTRO_X + (index - 1) * AVO_NUMBERS_SPACE, 90 + AVO_NUMBERS_H / 2, AVO_NUMBERS_W, AVO_NUMBERS_H, AVO_NUMBERS_GAP, c_white, 5);
+
+		for (var i = 0; i < array_length(middle); i++) {
+			middle[i].depth -= 1;
+		}
+
+		numbers_used = array_concat(numbers_used, outline, middle);
 	};
 	#endregion
 
@@ -882,14 +897,15 @@ function avo_part_numbers(timeline) {
 }
 #endregion
 
-#region 0:31.4 - 0:33.3 Circle of 4 colors
+#region 0:31.4 - 0:33.3 Rainbow circle, its parts attack one after another
 #macro AVO_COLORS_RADIUS 235
+#macro AVO_COLORS_REPEAT 3 //How many times the whole rainbow fits in the circle
+#macro AVO_COLORS_FLOW 4 //How many colors every place goes through in a second
 
 function avo_part_colors(timeline) {
 	#region Setup
-	//12 parts with 8 cherries each, every color has 3 of them. The outer circle flies through the middle,
-	//so the inner one still has no holes
-	colors_list = array_shuffle([c_red, c_aqua, c_yellow, c_lime]);
+	//12 parts with 8 cherries each, they are in 4 groups that attack one after another. The outer circle flies
+	//through the middle, so the inner one still has no holes. What they look like has nothing to do with the groups
 	colors_inner = [[], [], [], []];
 	colors_outer = [[], [], [], []];
 	colors_angle = random(360);
@@ -907,9 +923,9 @@ function avo_part_colors(timeline) {
 			avo_orbit(ring, AVO_INTRO_X, AVO_INTRO_Y, 0, AVO_COLORS_RADIUS + 24 * i, steps);
 
 			for (var j = 0; j < 96; j++) {
-				var color = (j div 8) % 4;
-				ring[j].image_blend = colors_list[color];
-				array_push((i == 0) ? colors_inner[color] : colors_outer[color], ring[j]);
+				var group = (j div 8) % 4;
+				ring[j].colors_place = j / 96 * 7 * AVO_COLORS_REPEAT;
+				array_push((i == 0) ? colors_inner[group] : colors_outer[group], ring[j]);
 			}
 		}
 	};
@@ -927,22 +943,22 @@ function avo_part_colors(timeline) {
 		}
 	};
 
-	//Two neighboring colors of the inner circle stop in the middle. The edges of the pair disappear,
+	//Two neighboring groups of the inner circle stop in the middle. The edges of the pair disappear,
 	//so there is a narrow safe place between both pairs
-	colors_gather = function(color) {
-		for (var i = 0; i < array_length(colors_inner[color]); i++) {
-			var place = (i % 8) + 8 * (color % 2); //From 0 to 15 in its pair
+	colors_gather = function(group) {
+		for (var i = 0; i < array_length(colors_inner[group]); i++) {
+			var place = (i % 8) + 8 * (group % 2); //From 0 to 15 in its pair
 
 			if (place < 3 || place > 12) {
-				avo_vanish(colors_inner[color][i], 6);
+				avo_vanish(colors_inner[group][i], 6);
 				continue;
 			}
 
 			var dir = random(360);
 			var len = random(22);
-			colors_inner[color][i].image_xscale = 0.9;
-			colors_inner[color][i].image_yscale = 0.9;
-			avo_fly_to(colors_inner[color][i], AVO_INTRO_X + lengthdir_x(len, dir), AVO_INTRO_Y + lengthdir_y(len, dir), 17);
+			colors_inner[group][i].image_xscale = 0.9;
+			colors_inner[group][i].image_yscale = 0.9;
+			avo_fly_to(colors_inner[group][i], AVO_INTRO_X + lengthdir_x(len, dir), AVO_INTRO_Y + lengthdir_y(len, dir), 17);
 		}
 	};
 
@@ -950,7 +966,7 @@ function avo_part_colors(timeline) {
 	colors_warn = function(cherries) {
 		for (var i = 0; i < array_length(cherries); i++) {
 			with (cherries[i]) {
-				glow = 2.5;
+				glow = 2.4;
 				image_xscale = 1.2;
 				image_yscale = 1.2;
 			}
@@ -962,6 +978,23 @@ function avo_part_colors(timeline) {
 	timeline.at(avo_bar(16, 0.75), function() {
 		numbers_begin();
 		colors_make(465, 72);
+	});
+
+	//The rainbow flows around the circle all the time, also when its parts are already flying
+	timeline.during(avo_bar(16, 0.75), avo_bar(17) + AVO_SLOT * 13 - 0.02, function() {
+		for (var i = 0; i < 4; i++) {
+			for (var j = 0; j < 24; j++) {
+				if (j < array_length(colors_inner[i])) {
+					with (colors_inner[i][j]) {
+						image_blend = avo_rainbow_smooth(colors_place + other.time * AVO_COLORS_FLOW);
+					}
+
+					with (colors_outer[i][j]) {
+						image_blend = avo_rainbow_smooth(colors_place + other.time * AVO_COLORS_FLOW);
+					}
+				}
+			}
+		}
 	});
 
 	//Each one is shown one hit earlier
@@ -978,7 +1011,7 @@ function avo_part_colors(timeline) {
 		colors_begin();
 
 		for (var j = 0; j < array_length(colors_outer[i]); j++) {
-			//Without the edges it's possible to squeeze in between two colors
+			//Without the edges it's possible to squeeze in between two groups
 			if (j % 8 == 0 || j % 8 == 7) {
 				avo_vanish(colors_outer[i][j], 6);
 				continue;
@@ -996,7 +1029,7 @@ function avo_part_colors(timeline) {
 		avo_shake(4, 8);
 	});
 
-	//2 colors at once
+	//2 groups at once
 	timeline.beats(avo_bar(17, 2), AVO_BEAT / 2, 2, function(i) {
 		colors_begin();
 		colors_gather(i * 2);

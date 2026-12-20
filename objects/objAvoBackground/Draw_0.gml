@@ -156,6 +156,18 @@ if (style == "carousel") {
 
 		draw_primitive_end();
 	}
+} else if (style == "dusk") {
+	//Brighter than the rest, with big soft lights that move slowly
+	draw_rectangle_color(0, 0, room_width, room_height, #34406E, #34406E, #5E4478, #5E4478, false);
+	gpu_set_blendmode(bm_add);
+
+	for (var i = 0; i < 16; i++) {
+		var spot_x = spots[i][0] * 800 + 60 * dsin(clock * 0.5 + i * 47);
+		var spot_y = spots[i][1] * 608 + 40 * dcos(clock * 0.4 + i * 71);
+		draw_circle_color(spot_x, spot_y, 60 + 110 * spots[i][2], merge_color(c_black, (i % 2 == 0) ? #4060A0 : #8050A0, 0.28 * alpha), c_black, false);
+	}
+
+	gpu_set_blendmode(bm_normal);
 } else if (style == "shapes") {
 	//Fake shapes made of cherries, dark and see-through so they don't look like the real ones
 	var top = make_color_hsv(165 + 38 * dsin(clock * 0.7), 150, 42);
