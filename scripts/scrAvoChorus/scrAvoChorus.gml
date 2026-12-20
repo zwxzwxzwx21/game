@@ -177,7 +177,6 @@ function avo_part_pre(timeline) {
 	#endregion
 
 	#region Yellow cherries fall on the platform from its edges to the middle, then from the middle to the edges
-	//Every 15 pixels one, the last free place is between both groups
 	for (var i = 0; i < 5; i++) {
 		timeline.at(avo_frame(AVO_PRE_YELLOW[i]), function(i) {
 			pre_begin();
@@ -188,9 +187,29 @@ function avo_part_pre(timeline) {
 
 		timeline.at(avo_frame(AVO_PRE_FILL[i]), function(i) {
 			pre_begin();
-			pre_drop(AVO_INTRO_X - 9 - 15 * i);
-			pre_drop(AVO_INTRO_X + 9 + 15 * i);
-			avo_shake(2, 5);
+
+			//3 next to each other on both sides. The player waits between the second and the third ones and can't
+			//jump out of the platform until they are all gone
+			var middle = [20, 46, 86, 118, 148][i];
+
+			for (var j = -1; j <= 1; j++) {
+				for (var side = -1; side <= 1; side += 2) {
+					var dist = middle + 11 * j;
+
+					if (dist < 70) {
+						pre_drop(AVO_INTRO_X + side * dist);
+					} else {
+						//There are already cherries below these, or nothing at all
+						var cherry = avo_cherry(AVO_INTRO_X + side * dist, AVO_PRE_Y - 138, 270, 12, {scale: 0.65, color: c_yellow, glow: 2});
+
+						if (dist < 150) {
+							cherry.life = 11;
+						}
+					}
+				}
+			}
+
+			avo_shake(3, 5);
 		}, i);
 	}
 	#endregion
@@ -223,10 +242,22 @@ function avo_part_pre(timeline) {
 }
 #endregion
 
-#region 0:57.3 - 1:01.0 A circle follows the player, then its cherries fly to the middle one by one
-#macro AVO_SHELL_RADIUS 95
+#region 0:57.3 - 1:01.0 A circle follows the player, then its cherries fly through the middle one by one
+#macro AVO_SHELL_RADIUS 90
+#macro AVO_SHELL_TURN 3 //Degrees per step
+#macro AVO_SHELL_ZOOM 2 //The camera follows the player
+#macro AVO_SHELL_WAVE 60 //Waves of cherries move on all 4 walls, that's the highest they can get, in pixels
+#macro AVO_SHELL_WAVE_GAP 18 //Pixels between their cherries
+#macro AVO_SHELL_WAVE_ROWS 3
 #macro AVO_SHELL_COUNT 20
 #macro AVO_SHELL_WAY 4 //This many cherries make the way out
+//Frames tapped in the rhythm of the song for both circles: "start" it appears, "shots" it shoots, "solid" it can kill and opens,
+//"after" what's left of it shoots, "burst" the middle explodes
+#macro AVO_SHELL_RHYTHM global.avo_shell_rhythm
+global.avo_shell_rhythm = [
+	{start: 2864, shots: [2880, 2892], solid: 2904, after: [2921, 2932], burst: 2943},
+	{start: 2956, shots: [2962, 2973, 2979, 2991, 2997], solid: 3008, after: [3014, 3025], burst: 3036}
+];
 
 function avo_part_shell(timeline) {
 	#region Setup
@@ -244,9 +275,76 @@ function avo_part_shell(timeline) {
 		return shell_ring[(shell_first + shell_turn * index + AVO_SHELL_COUNT) % AVO_SHELL_COUNT];
 	};
 
+	//This many random cherries of the circle shoot, but not the ones next to the player
+	shell_shoot = function(count) {
+		for (var tries = 0; tries < 100 && count > 0 && array_length(shell_ring) > 0; tries++) {
+			var spot = shell_ring[irandom(array_length(shell_ring) - 1)];
+
+			if (instance_exists(spot) && point_distance(spot.x, spot.y, AVO_PLAYER.x, AVO_PLAYER.y) > 70) {
+				avo_cherry(spot.x, spot.y, random(360), random_range(2, 3.5), {scale: 0.6, color: #F0A0FF, fade: 8});
+				count--;
+			}
+		}
+
+		avo_shake(3, 6);
+	};
+
+	//Watery cherries on the walls of the room. Every column is [x, y, direction to the middle, its place on the wave]
+	shell_waves = [];
+	shell_wave_clock = 0;
+
+	//Only one of the walls, all of them at once would take too long
+	shell_waves_make = function(side) {
+		var half_w = room_width / 2 - 32;
+		var half_h = room_height / 2 - 32;
+		var flat = (side % 2 == 1); //1 is the top, 3 is the bottom, 0 and 2 are the right and the left one
+		var length = (flat) ? half_w : half_h;
+
+		for (var pos = -length + 6; pos < length; pos += AVO_SHELL_WAVE_GAP) {
+			var column_x = AVO_INTRO_X + ((flat) ? pos : half_w * (1 - side));
+			var column_y = AVO_INTRO_Y + ((flat) ? half_h * (side - 2) : pos);
+			var cherries = [];
+
+			for (var i = 0; i < AVO_SHELL_WAVE_ROWS; i++) {
+				cherries[i] = avo_cherry(column_x, column_y, 0, 0, {scale: random_range(0.9, 1.1), fade: 25, trail: 0, sprite: sprAvoBubbleBlue});
+			}
+
+			array_push(shell_waves, {cherries: cherries, x: column_x, y: column_y, dir: side * 90 + 180, place: pos + side * 130, shift: random_range(-4, 4)});
+		}
+	};
+
+	shell_waves_move = function() {
+		if (shell_wave_clock < 4) {
+			shell_waves_make(shell_wave_clock);
+		}
+
+		shell_wave_clock++;
+		var rise = min(shell_wave_clock / 30, 1);
+
+		for (var i = 0; i < array_length(shell_waves); i++) {
+			var column = shell_waves[i];
+
+			//Two waves that go in other directions, the height is always between a quarter and all of it
+			var wave = 0.625 + 0.22 * dsin(column.place * 2.6 + shell_wave_clock * 5) + 0.155 * dsin(column.place * 4.3 - shell_wave_clock * 7);
+			var height = AVO_SHELL_WAVE * wave * rise + column.shift;
+
+			for (var j = 0; j < AVO_SHELL_WAVE_ROWS; j++) {
+				with (column.cherries[j]) {
+					var dist = height * (j + 1) / AVO_SHELL_WAVE_ROWS;
+					x = column.x + lengthdir_x(dist, column.dir);
+					y = column.y + lengthdir_y(dist, column.dir);
+					image_index = clamp(6.5 - j * 2 - wave * 2.5, 0, 6); //The higher, the brighter
+				}
+			}
+		}
+	};
+
 	shell_begin = function() {
 		if (avo_scene(31, -1, "stars")) {
 			avo_vanish(objAvoCherry, 15);
+			avo_zoom(AVO_SHELL_ZOOM);
+			shell_waves = [];
+			shell_wave_clock = 0;
 
 			if (started_here) {
 				avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
@@ -255,43 +353,47 @@ function avo_part_shell(timeline) {
 	};
 	#endregion
 
-	for (var bar = 31; bar < 33; bar++) {
+	timeline.during(avo_bar(31), avo_bar(33) - 0.03, function() {
+		shell_begin();
+		shell_waves_move();
+	});
+
+	for (var round_index = 0; round_index < 2; round_index++) {
+		var rhythm = AVO_SHELL_RHYTHM[round_index];
+
 		#region It follows the player and can't kill yet
-		timeline.at(avo_bar(bar), function() {
+		timeline.at((round_index == 0) ? avo_bar(31) : avo_frame(rhythm.start), function(steps) {
 			shell_begin();
 			shell_turn *= -1;
 			shell_first = irandom(AVO_SHELL_COUNT - 1);
-			shell_ring = avo_ring(AVO_PLAYER.x, AVO_PLAYER.y, AVO_SHELL_COUNT, AVO_SHELL_RADIUS * 2.5, random(360), 0, 0, {scale: 0.9, color: #B050FF, harmless: true, dim: 0.55, glow: 1.5});
-			avo_orbit(shell_ring, AVO_PLAYER.x, AVO_PLAYER.y, 3, AVO_SHELL_RADIUS, 14);
+
+			//The way out is on the left or on the right when it stops
+			var gap = 360 / AVO_SHELL_COUNT;
+			var angle = choose(0, 180) + random_range(-40, 40) - gap * (shell_first + shell_turn * (AVO_SHELL_WAY - 1) / 2) - AVO_SHELL_TURN * steps;
+			shell_ring = avo_ring(AVO_PLAYER.x, AVO_PLAYER.y, AVO_SHELL_COUNT, AVO_SHELL_RADIUS * 2.5, angle, 0, 0, {scale: 0.9, color: #B050FF, harmless: true, dim: 0.55, glow: 1.5});
+			avo_orbit(shell_ring, AVO_PLAYER.x, AVO_PLAYER.y, AVO_SHELL_TURN, AVO_SHELL_RADIUS, 14);
 
 			//The way out has another color from the start
 			for (var i = 0; i < AVO_SHELL_WAY; i++) {
 				shell_get(i).image_blend = c_white;
 			}
-		});
+		}, rhythm.solid - rhythm.start);
 
-		timeline.during(avo_bar(bar), avo_bar(bar, 2), function() {
+		timeline.during((round_index == 0) ? avo_bar(31) : avo_frame(rhythm.start), avo_frame(rhythm.solid), function() {
 			shell_begin();
 			avo_orbit_move(shell_ring, AVO_PLAYER.x, AVO_PLAYER.y);
 		});
 
-		timeline.beats(avo_bar(bar, 0.5), AVO_BEAT / 2, 4, function() {
-			shell_begin();
-
-			for (var i = 0; i < array_length(shell_ring); i += 5) {
-				var spot = shell_ring[(i + irandom(4)) % array_length(shell_ring)];
-
-				if (instance_exists(spot)) {
-					avo_cherry(spot.x, spot.y, random(360), random_range(2, 3.5), {scale: 0.6, color: #F0A0FF, fade: 8});
-				}
-			}
-
-			avo_shake(3, 6);
-		});
+		for (var i = 0; i < array_length(rhythm.shots); i++) {
+			timeline.at(avo_frame(rhythm.shots[i]), function(count) {
+				shell_begin();
+				shell_shoot(count);
+			}, (round_index == 0) ? 5 : 3);
+		}
 		#endregion
 
 		#region It gets solid, the way out opens and the rest flies to the middle
-		timeline.at(avo_bar(bar, 2), function() {
+		timeline.at(avo_frame(rhythm.solid), function() {
 			shell_begin();
 
 			for (var i = 0; i < array_length(shell_ring); i++) {
@@ -313,26 +415,35 @@ function avo_part_shell(timeline) {
 		});
 
 		for (var i = AVO_SHELL_WAY; i < AVO_SHELL_COUNT; i++) {
-			timeline.at(avo_bar(bar, 2.3) + (i - AVO_SHELL_WAY) * 0.044, function(i) {
+			timeline.at(avo_frame(rhythm.solid + 10) + (i - AVO_SHELL_WAY) * 0.044, function(i) {
 				shell_begin();
 
 				with (shell_get(i)) {
 					if (orbiting) {
 						orbiting = false;
 						direction = orbit_angle + 180;
-						speed = 6;
-						life = 16;
+						speed = 5; //Through the middle and out on the other side, faster and faster
+						avo_cherry_options({accel: 0.22, speed_max: 12});
+						image_xscale = 0.7;
+						image_yscale = 0.7;
 					}
 				}
 			}, i);
 		}
 
+		for (var i = 0; i < 2; i++) {
+			timeline.at(avo_frame(rhythm.after[i]), function() {
+				shell_begin();
+				shell_shoot(3);
+			});
+		}
+
 		//Staying inside isn't an option
-		timeline.at(avo_bar(bar, 3.75), function() {
+		timeline.at(avo_frame(rhythm.burst), function() {
 			shell_begin();
 
 			if (array_length(shell_ring) > 0 && instance_exists(shell_ring[0])) {
-				avo_ring(shell_ring[0].orbit_x, shell_ring[0].orbit_y, 16, 4, random(360), 6, 0, {scale: 0.7, color: #F0A0FF});
+				avo_ring(shell_ring[0].orbit_x, shell_ring[0].orbit_y, 10, 4, random(360), 6, 0, {scale: 0.7, color: #F0A0FF});
 			}
 		});
 		#endregion
