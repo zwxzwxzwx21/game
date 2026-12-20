@@ -225,17 +225,6 @@ function avo_points_polygon(sides, per_side) {
 	return avo_points_path(corners, per_side);
 }
 
-///The same, but with exactly "count" cherries spread over all sides
-function avo_points_outline(sides, count) {
-	var per_side = [];
-
-	for (var i = 0; i < sides; i++) {
-		per_side[i] = floor(count * (i + 1) / sides) - floor(count * i / sides);
-	}
-
-	return avo_points_polygon(sides, per_side);
-}
-
 ///"ratio" is the height compared to the width, 608 / 800 has the shape of the screen
 function avo_points_rect(ratio, per_side) {
 	return avo_points_path([[-1, -ratio], [1, -ratio], [1, ratio], [-1, ratio]], per_side);
