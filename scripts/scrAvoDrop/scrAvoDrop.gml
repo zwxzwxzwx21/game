@@ -78,29 +78,34 @@ function avo_part_check(timeline) {
 		});
 	};
 
-	//3 traces blow up together, each group has its own color
-	timeline.beats(avo_bar(20), AVO_SLOT, 9, function(i) {
-		trace_begin();
-		var group = min(i div 3, 2);
-		var color = [ #40E0FF, #FF50E0, #FFA030][group];
-		var place = avo_target();
-		var cherry = avo_cherry(place.x, place.y, 0, 0, {color: color, scale: 0.8, harmless: true, dim: 0.6, glow: 1.5, trail: 0});
-		array_push(trace_marks, {x: place.x, y: place.y, made: time, blow: avo_bar(20, 2.5 + 0.5 * group), group: group, color: color, cherry: cherry, done: false});
-	});
+	//The other versions to try out are in scrAvoLab
+	if (AVO_V13 != 0) {
+		avo_part_lab(timeline);
+	} else {
+		//3 traces blow up together, each group has its own color
+		timeline.beats(avo_bar(20), AVO_SLOT, 9, function(i) {
+			trace_begin();
+			var group = min(i div 3, 2);
+			var color = [ #40E0FF, #FF50E0, #FFA030][group];
+			var place = avo_target();
+			var cherry = avo_cherry(place.x, place.y, 0, 0, {color: color, scale: 0.8, harmless: true, dim: 0.6, glow: 1.5, trail: 0});
+			array_push(trace_marks, {x: place.x, y: place.y, made: time, blow: avo_bar(20, 2.5 + 0.5 * group), group: group, color: color, cherry: cherry, done: false});
+		});
 
-	timeline.beats(avo_bar(20, 2.5), AVO_BEAT / 2, 3, function(i) {
-		trace_begin();
+		timeline.beats(avo_bar(20, 2.5), AVO_BEAT / 2, 3, function(i) {
+			trace_begin();
 
-		for (var j = 0; j < array_length(trace_marks); j++) {
-			var mark = trace_marks[j];
+			for (var j = 0; j < array_length(trace_marks); j++) {
+				var mark = trace_marks[j];
 
-			if (mark.group == i && !mark.done) {
-				mark.done = true;
-				instance_destroy(mark.cherry);
-				avo_ring(mark.x, mark.y, AVO_TRACE_COUNT, 4, random(360), AVO_TRACE_SPEED, 0, {color: mark.color, scale: 0.8, glow: 2});
+				if (mark.group == i && !mark.done) {
+					mark.done = true;
+					instance_destroy(mark.cherry);
+					avo_ring(mark.x, mark.y, AVO_TRACE_COUNT, 4, random(360), AVO_TRACE_SPEED, 0, {color: mark.color, scale: 0.8, glow: 2});
+				}
 			}
-		}
-	});
+		});
+	}
 	#endregion
 
 	#region The circle goes to another place every 2 beats, back to the middle at the end

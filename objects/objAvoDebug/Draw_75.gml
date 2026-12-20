@@ -30,6 +30,11 @@ if (typing) {
 	draw_text_outline(right, 92, $"Cherries: {instance_number(objAvoCherry)}", c_black);
 }
 
+if (global.avo_lab) {
+	draw_text_outline(right, 140, $"Attack 13, version {global.avo_v13}/{AVO_V13_COUNT - 1}: {global.avo_v13_names[global.avo_v13]}", c_black);
+	draw_text_outline(right, 160, "N = next, B = back, F11 = whole song", c_black);
+}
+
 draw_set_halign(fa_left);
 #endregion
 

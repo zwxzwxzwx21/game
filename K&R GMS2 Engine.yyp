@@ -549,6 +549,7 @@
     {"id":{"name":"scrAvoDrop","path":"scripts/scrAvoDrop/scrAvoDrop.yy",},},
     {"id":{"name":"scrAvoEffects","path":"scripts/scrAvoEffects/scrAvoEffects.yy",},},
     {"id":{"name":"scrAvoFinal","path":"scripts/scrAvoFinal/scrAvoFinal.yy",},},
+    {"id":{"name":"scrAvoLab","path":"scripts/scrAvoLab/scrAvoLab.yy",},},
     {"id":{"name":"scrAvoPatterns","path":"scripts/scrAvoPatterns/scrAvoPatterns.yy",},},
     {"id":{"name":"scrAvoScreen","path":"scripts/scrAvoScreen/scrAvoScreen.yy",},},
     {"id":{"name":"scrAvoStage","path":"scripts/scrAvoStage/scrAvoStage.yy",},},

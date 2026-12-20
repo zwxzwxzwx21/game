@@ -25,6 +25,26 @@ if (!typing && !global.avo_frozen && is_pressed(global.controls_debug.tap) && in
 }
 #endregion
 
+#region Versions of attack 13, see scrAvoLab
+steps++;
+
+//Not right after a restart, the key could still count as pressed and it would restart again and again
+if (!typing && steps > 5) {
+	var change = is_pressed(global.controls_debug.lab_next) - is_pressed(global.controls_debug.lab_back);
+
+	if (change != 0) {
+		global.avo_v13 = (global.avo_v13 + change + AVO_V13_COUNT) % AVO_V13_COUNT;
+		global.avo_lab = true;
+		global.avo_start_time = AVO_LAB_FROM;
+		restart = true;
+	} else if (is_pressed(global.controls_debug.lab_end)) {
+		global.avo_lab = false;
+	} else if (!global.avo_frozen && avo_lab_step()) {
+		restart = true;
+	}
+}
+#endregion
+
 #region Speed
 if (!typing && is_pressed(global.controls_debug.speed)) {
 	avo_next_speed();

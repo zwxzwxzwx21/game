@@ -10,6 +10,7 @@ toggle_freeze = false;
 next_frame = false;
 restart = false;
 held_frames = 0;
+steps = 0; //Since this try started
 typing = false;
 
 freeze = function() {
