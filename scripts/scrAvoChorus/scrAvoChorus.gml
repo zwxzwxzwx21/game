@@ -188,25 +188,11 @@ function avo_part_pre(timeline) {
 		timeline.at(avo_frame(AVO_PRE_FILL[i]), function(i) {
 			pre_begin();
 
-			//3 next to each other on both sides. The player waits between the second and the third ones and can't
-			//jump out of the platform until they are all gone
-			var middle = [20, 46, 86, 118, 148][i];
-
-			for (var j = -1; j <= 1; j++) {
-				for (var side = -1; side <= 1; side += 2) {
-					var dist = middle + 11 * j;
-
-					if (dist < 70) {
-						pre_drop(AVO_INTRO_X + side * dist);
-					} else {
-						//There are already cherries below these, or nothing at all
-						var cherry = avo_cherry(AVO_INTRO_X + side * dist, AVO_PRE_Y - 138, 270, 12, {scale: 0.65, color: c_yellow, glow: 2});
-
-						if (dist < 150) {
-							cherry.life = 11;
-						}
-					}
-				}
+			//2 next to each other on both sides. They push the player to the outside, the place in the air between
+			//the edge of the platform and the orange cherries stays free
+			for (var side = -1; side <= 1; side += 2) {
+				pre_drop(AVO_INTRO_X + side * (8.5 + 24.5 * i));
+				pre_drop(AVO_INTRO_X + side * (19.5 + 24.5 * i));
 			}
 
 			avo_shake(3, 5);
@@ -246,9 +232,10 @@ function avo_part_pre(timeline) {
 #macro AVO_SHELL_RADIUS 90
 #macro AVO_SHELL_TURN 3 //Degrees per step
 #macro AVO_SHELL_ZOOM 2 //The camera follows the player
-#macro AVO_SHELL_WAVE 60 //Waves of cherries move on all 4 walls, that's the highest they can get, in pixels
-#macro AVO_SHELL_WAVE_GAP 18 //Pixels between their cherries
-#macro AVO_SHELL_WAVE_ROWS 3
+#macro AVO_SHELL_WAVE 54 //Cherries jump out of all 4 walls, that's the furthest they can get, in pixels
+#macro AVO_SHELL_WAVE_COUNT 0.011 //How many of them appear in every step for a pixel of a wall
+#macro AVO_SHELL_WAVE_GRAV 0.3
+#macro AVO_SHELL_WAVE_MARGIN 130 //They are also made this far outside of the view, so there are always some when it gets there
 #macro AVO_SHELL_COUNT 20
 #macro AVO_SHELL_WAY 4 //This many cherries make the way out
 //Frames tapped in the rhythm of the song for both circles: "start" it appears, "shots" it shoots, "solid" it can kill and opens,
@@ -289,53 +276,46 @@ function avo_part_shell(timeline) {
 		avo_shake(3, 6);
 	};
 
-	//Watery cherries on the walls of the room. Every column is [x, y, direction to the middle, its place on the wave]
-	shell_waves = [];
+	//Watery cherries jump out from behind the walls of the room and fall back, like the bubbles of the first attacks
 	shell_wave_clock = 0;
 
-	//Only one of the walls, all of them at once would take too long
-	shell_waves_make = function(side) {
-		var half_w = room_width / 2 - 32;
-		var half_h = room_height / 2 - 32;
-		var flat = (side % 2 == 1); //1 is the top, 3 is the bottom, 0 and 2 are the right and the left one
-		var length = (flat) ? half_w : half_h;
+	shell_waves_step = function() {
+		shell_wave_clock++;
 
-		for (var pos = -length + 6; pos < length; pos += AVO_SHELL_WAVE_GAP) {
-			var column_x = AVO_INTRO_X + ((flat) ? pos : half_w * (1 - side));
-			var column_y = AVO_INTRO_Y + ((flat) ? half_h * (side - 2) : pos);
-			var cherries = [];
+		//Only around the view, for all walls there would be too many of them
+		var view = view_camera[0];
+		var left = max(camera_get_view_x(view) - AVO_SHELL_WAVE_MARGIN, 0);
+		var top = max(camera_get_view_y(view) - AVO_SHELL_WAVE_MARGIN, 0);
+		var right = min(camera_get_view_x(view) + camera_get_view_width(view) + AVO_SHELL_WAVE_MARGIN, room_width);
+		var bottom = min(camera_get_view_y(view) + camera_get_view_height(view) + AVO_SHELL_WAVE_MARGIN, room_height);
 
-			for (var i = 0; i < AVO_SHELL_WAVE_ROWS; i++) {
-				cherries[i] = avo_cherry(column_x, column_y, 0, 0, {scale: random_range(0.9, 1.1), fade: 25, trail: 0, sprite: sprAvoBubbleBlue});
+		if (right >= room_width) { shell_waves_jump(room_width + 14, undefined, top, bottom, 180); }
+		if (top <= 0) { shell_waves_jump(undefined, -14, left, right, 270); }
+		if (left <= 0) { shell_waves_jump(-14, undefined, top, bottom, 0); }
+		if (bottom >= room_height) { shell_waves_jump(undefined, room_height + 14, left, right, 90); }
+
+		//Bright when they jump, then darker and darker
+		with (objAvoCherry) {
+			if (sprite_index == sprAvoBubbleViolet) {
+				var rising = speed * dcos(angle_difference(direction, gravity_direction + 180));
+				image_index = clamp((5 - rising) * 0.7, 0, 6);
 			}
-
-			array_push(shell_waves, {cherries: cherries, x: column_x, y: column_y, dir: side * 90 + 180, place: pos + side * 130, shift: random_range(-4, 4)});
 		}
 	};
 
-	shell_waves_move = function() {
-		if (shell_wave_clock < 4) {
-			shell_waves_make(shell_wave_clock);
-		}
+	//One of the walls between the two places, "dir" is the way to the middle of the room. The missing position is random
+	shell_waves_jump = function(wall_x, wall_y, from, to, dir) {
+		var count = (to - from) * AVO_SHELL_WAVE_COUNT;
 
-		shell_wave_clock++;
-		var rise = min(shell_wave_clock / 30, 1);
+		repeat (floor(count) + (random(1) < frac(count))) {
+			var pos = random_range(from, to);
 
-		for (var i = 0; i < array_length(shell_waves); i++) {
-			var column = shell_waves[i];
+			//The highest ones make a wave that goes along the wall. They also have to get through the wall
+			var height = AVO_SHELL_WAVE * random_range(0.4, 1) * (0.78 + 0.22 * dsin(pos * 2.6 + shell_wave_clock * 5));
+			var jump = sqrt(2 * AVO_SHELL_WAVE_GRAV * (height + 46));
 
-			//Two waves that go in other directions, the height is always between a quarter and all of it
-			var wave = 0.625 + 0.22 * dsin(column.place * 2.6 + shell_wave_clock * 5) + 0.155 * dsin(column.place * 4.3 - shell_wave_clock * 7);
-			var height = AVO_SHELL_WAVE * wave * rise + column.shift;
-
-			for (var j = 0; j < AVO_SHELL_WAVE_ROWS; j++) {
-				with (column.cherries[j]) {
-					var dist = height * (j + 1) / AVO_SHELL_WAVE_ROWS;
-					x = column.x + lengthdir_x(dist, column.dir);
-					y = column.y + lengthdir_y(dist, column.dir);
-					image_index = clamp(6.5 - j * 2 - wave * 2.5, 0, 6); //The higher, the brighter
-				}
-			}
+			var cherry = avo_cherry(wall_x ?? pos, wall_y ?? pos, dir, jump, {grav: AVO_SHELL_WAVE_GRAV, grav_dir: dir + 180, trail: 0, sprite: sprAvoBubbleViolet, life: ceil(2 * jump / AVO_SHELL_WAVE_GRAV)});
+			cherry.depth += 1; //Behind the circle
 		}
 	};
 
@@ -343,7 +323,6 @@ function avo_part_shell(timeline) {
 		if (avo_scene(31, -1, "stars")) {
 			avo_vanish(objAvoCherry, 15);
 			avo_zoom(AVO_SHELL_ZOOM);
-			shell_waves = [];
 			shell_wave_clock = 0;
 
 			if (started_here) {
@@ -355,7 +334,7 @@ function avo_part_shell(timeline) {
 
 	timeline.during(avo_bar(31), avo_bar(33) - 0.03, function() {
 		shell_begin();
-		shell_waves_move();
+		shell_waves_step();
 	});
 
 	for (var round_index = 0; round_index < 2; round_index++) {

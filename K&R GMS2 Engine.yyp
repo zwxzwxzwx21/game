@@ -657,7 +657,7 @@
     {"id":{"name":"sprBlockMask","path":"sprites/sprBlockMask/sprBlockMask.yy",},},
     {"id":{"name":"sprAvoBall","path":"sprites/sprAvoBall/sprAvoBall.yy",},},
     {"id":{"name":"sprAvoBubble","path":"sprites/sprAvoBubble/sprAvoBubble.yy",},},
-    {"id":{"name":"sprAvoBubbleBlue","path":"sprites/sprAvoBubbleBlue/sprAvoBubbleBlue.yy",},},
+    {"id":{"name":"sprAvoBubbleViolet","path":"sprites/sprAvoBubbleViolet/sprAvoBubbleViolet.yy",},},
     {"id":{"name":"sprAvoCherry","path":"sprites/sprAvoCherry/sprAvoCherry.yy",},},
     {"id":{"name":"sprAvoStar","path":"sprites/sprAvoStar/sprAvoStar.yy",},},
     {"id":{"name":"sprAvoWall","path":"sprites/sprAvoWall/sprAvoWall.yy",},},
