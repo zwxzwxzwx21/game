@@ -1,45 +1,19 @@
 ///Attacks from 0:37 to 0:53, the list of them is at the top of scrAvoAttacks
 
-#region 0:37.0 - 0:46.2 Traces of the player blow up, then only the moving circle is safe
-#macro AVO_SAFE_RADIUS 105 //Of the moving circle
+#region 0:37.0 - 0:46.2 Traces of the player blow up, then a circle closes on a platform and rings with a gap come out of the middle
+#macro AVO_PINCH_Y 340 //Top of the platform
+#macro AVO_PINCH_HALF 110 //Half of the platform
+#macro AVO_PINCH_FROM 330 //The circle starts this big and gets smaller on every beat
+#macro AVO_PINCH_STEP 22
+#macro AVO_PINCH_SHOT 4.5 //Speed of the cherries that it shoots at the player
+#macro AVO_GAP_Y 230 //Middle of the rings with a gap, above the platform
+#macro AVO_GAP_SPEED 3.2
+#macro AVO_GAP_SIZE 32 //Half of the gap in degrees
 #macro AVO_TRACE_COUNT 10 //Cherries in every blown up trace of the player
 #macro AVO_TRACE_SPEED 3.4
 #macro AVO_TRACE_WARN 34 //The circle around a trace starts this much bigger
 
 function avo_part_check(timeline) {
-	#region Setup
-	check_ring = [];
-	check_x = AVO_INTRO_X;
-	check_y = AVO_INTRO_Y;
-	check_from = [AVO_INTRO_X, AVO_INTRO_Y]; //It moves between these two places
-	check_to = [AVO_INTRO_X, AVO_INTRO_Y];
-
-	check_begin = function() {
-		if (!avo_scene(21, -1, "stars")) {
-			return;
-		}
-
-		avo_flash(14);
-		avo_shake(8, 15);
-
-		if (started_here) {
-			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
-		}
-
-		check_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 30, AVO_MONO_RADIUS, 0, 0, 0, {scale: 0.8, glow: 2.5, fade: 23});
-		avo_orbit(check_ring, AVO_INTRO_X, AVO_INTRO_Y, 0);
-		avo_orbit_turn(check_ring, 1.5);
-
-		//The circle is filled with light, so it's clear that it's the place to be
-		avo_draw(AVO_DEPTH_BACK, -1, function() {
-			var size = (array_length(objAvoController.check_ring) > 0 && instance_exists(objAvoController.check_ring[0])) ? objAvoController.check_ring[0].orbit_radius : 0;
-			gpu_set_blendmode(bm_add);
-			draw_circle_color(objAvoController.check_x, objAvoController.check_y, size, #101828, #4070B0, false);
-			gpu_set_blendmode(bm_normal);
-		});
-	};
-	#endregion
-
 	#region 4 beats: on every fast beat a cherry stays where the player is, on the slow beats they blow up
 	trace_marks = [];
 
@@ -103,62 +77,66 @@ function avo_part_check(timeline) {
 	});
 	#endregion
 
-	#region The circle goes to another place every 2 beats, back to the middle at the end
-	timeline.beats(avo_bar(21), AVO_BEAT * 2, 8, function(i) {
-		check_begin();
+	#region 8 beats: the player is on a platform, a circle around it gets smaller and shoots at it
+	pinch_ring = [];
+	pinch_goal = AVO_INTRO_X; //Where the next gap is, for the tests
 
-		if (i == 0) {
-			avo_orbit_radius(check_ring, AVO_SAFE_RADIUS, 20);
+	pinch_begin = function() {
+		if (!avo_scene(21, 2, "stars")) {
+			return;
 		}
 
-		check_from = check_to;
+		avo_flash(14);
+		avo_evaporate();
+		avo_platform(AVO_INTRO_X - AVO_PINCH_HALF, AVO_INTRO_X + AVO_PINCH_HALF, AVO_PINCH_Y, #C0A0FF, true);
+		avo_move_player(AVO_INTRO_X, AVO_PINCH_Y - 9);
+		avo_light( #C0A0FF, [AVO_INTRO_X - AVO_PINCH_HALF, AVO_PINCH_Y, AVO_INTRO_X + AVO_PINCH_HALF, AVO_PINCH_Y + 12], [], 0.5);
+		pinch_goal = AVO_INTRO_X;
+		pinch_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 40, AVO_PINCH_FROM, 0, 0, 0, {scale: 0.8, color: #E8D8FF, glow: 2, fade: 12});
+		avo_orbit(pinch_ring, AVO_INTRO_X, AVO_INTRO_Y, 0.6);
+	};
 
-		if (i == 7) {
-			check_to = [AVO_INTRO_X, AVO_INTRO_Y];
-		} else {
-			var goal_x, goal_y, dist;
-
-			//Not too far, the player has to keep up. The last one can't be far from the middle
-			do {
-				goal_x = random_range(150, 650);
-				goal_y = random_range(150, 458);
-				dist = point_distance(goal_x, goal_y, check_from[0], check_from[1]);
-			} until (dist > 55 && dist < 90 && (i < 3 || point_distance(goal_x, goal_y, AVO_INTRO_X, AVO_INTRO_Y) < 90 * (7 - i)));
-
-			check_to = [goal_x, goal_y];
-		}
-
-		avo_shake(3, 8);
+	timeline.beats(avo_bar(21), AVO_BEAT, 8, function(i) {
+		pinch_begin();
+		avo_orbit_radius(pinch_ring, AVO_PINCH_FROM - AVO_PINCH_STEP * (i + 1), 10);
 	});
 
-	timeline.during(avo_bar(21), avo_bar(25) - 0.03, function() {
-		check_begin();
-
-		var part = frac((time - avo_bar(21)) / (AVO_BEAT * 2));
-		part = part * part * (3 - 2 * part);
-		check_x = lerp(check_from[0], check_to[0], part);
-		check_y = lerp(check_from[1], check_to[1], part);
-		avo_orbit_move(check_ring, check_x, check_y);
-
-		for (var i = 0; i < array_length(check_ring); i++) {
-			with (check_ring[i]) {
-				image_blend = make_color_hsv((other.time * 130 + i * 8.5) % 256, 190, 255);
-			}
-		}
+	//From a place on the circle that goes around, at the player
+	timeline.beats(avo_bar(21, 1), AVO_BEAT / 2, 14, function(i) {
+		pinch_begin();
+		var dir = 90 + i * 140;
+		var radius = AVO_PINCH_FROM - AVO_PINCH_STEP * (i div 2 + 1.5);
+		var shot_x = AVO_INTRO_X + lengthdir_x(radius, dir);
+		var shot_y = AVO_INTRO_Y + lengthdir_y(radius, dir);
+		avo_cherry(shot_x, shot_y, avo_aim(shot_x, shot_y), AVO_PINCH_SHOT, {color: avo_rainbow(i), scale: 0.8, glow: 2});
 	});
 	#endregion
 
-	#region Cherries that fly through the circle
-	timeline.beats(avo_bar(21, 1), AVO_BEAT, 14, function(i) {
-		check_begin();
+	#region Then it blows up and rings with a gap come out of the middle, the gap is where to stand
+	//[bar, beat, which side: -1 left, 0 middle, 1 right]
+	var gaps = [[23, 0, 0], [23, 2, -1], [23, 3, 0], [24, 0, 1], [24, 1, 0], [24, 2, -1]];
 
-		//From a random edge of the room. Later there are more of them
-		var dir = random(360);
-		var start_x = clamp(check_x + lengthdir_x(700, dir), 44, 756);
-		var start_y = clamp(check_y + lengthdir_y(700, dir), 44, 564);
-		avo_fan(start_x, start_y, (i < 7) ? 3 : 4, point_direction(start_x, start_y, check_x, check_y), (i < 7) ? 22 : 34, 4.5, {scale: 0.75, color: c_white, glow: 2});
-		avo_shake(3, 6);
+	timeline.at(avo_bar(23), function() {
+		pinch_begin();
+		avo_orbit_release(pinch_ring, 3, 5);
+		avo_flash(8);
 	});
+
+	for (var i = 0; i < array_length(gaps); i++) {
+		timeline.at(avo_bar(gaps[i][0], gaps[i][1]), function(side) {
+			pinch_begin();
+			var gap = 270 + 38 * side;
+			pinch_goal = AVO_INTRO_X + (AVO_PINCH_Y - 9 - AVO_GAP_Y) * dcos(gap) / -dsin(gap);
+
+			for (var j = 0; j < 30; j++) {
+				var dir = 12 * j;
+
+				if (abs(angle_difference(dir, gap)) > AVO_GAP_SIZE) {
+					avo_cherry(AVO_INTRO_X + lengthdir_x(8, dir), AVO_GAP_Y + lengthdir_y(8, dir), dir, AVO_GAP_SPEED, {color: #FF70C0, scale: 0.8, glow: 2});
+				}
+			}
+		}, gaps[i][2]);
+	}
 	#endregion
 }
 #endregion
