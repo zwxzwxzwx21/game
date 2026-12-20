@@ -1,28 +1,45 @@
 ///Attacks from 0:53 to 1:23, the list of them is at the top of scrAvoAttacks
 
-#region 0:53.6 - 0:57.3 Platform in the middle with a big cherry above it
+#region 0:53.4 - 0:57.3 Platform in the middle with a big cherry above it, everything happens on the words of the song
 #macro AVO_PRE_Y 340 //Top of the platform
 #macro AVO_PRE_HALF 144 //Half of its width
+#macro AVO_PRE_START 2672 //Frame when the platform appears, it's still behind the black squares
+//Frames of the words, see the comments at the attacks
+#macro AVO_PRE_BOOM 2695
+#macro AVO_PRE_LOWER 2720
+#macro AVO_PRE_RED 2743
+#macro AVO_PRE_BLUE 2754
+#macro AVO_PRE_GROW 2773
+#macro AVO_PRE_YELLOW [2805, 2817, 2836]
+#macro AVO_PRE_HOP 2850
+#macro AVO_PRE_RADIUS 160 //The circle is a bit bigger than the platform
+#macro AVO_PRE_SMALL 34 //The small circle, there is no place for the player inside
 
 function avo_part_pre(timeline) {
 	#region Setup
 	pre_ball = noone;
-	pre_cherries = [];
-	pre_circle = [];
+	pre_circle = array_create(48, noone); //The first one is on the right, then they go around through the top
+	pre_grown = [];
 	pre_stuck = [];
-	pre_side = choose(0, 1);
 
 	pre_begin = function() {
 		if (!avo_scene(29, 2, "night")) {
 			return;
 		}
 
-		avo_squares(1, 1, 12);
+		avo_squares(1, 1, 9);
 		instance_destroy(objAvoCherry);
 		avo_platform(AVO_INTRO_X - AVO_PRE_HALF, AVO_INTRO_X + AVO_PRE_HALF, AVO_PRE_Y);
 		avo_floor(42, 758, 562);
-		avo_move_player(AVO_INTRO_X + choose(-50, 50), AVO_PRE_Y - 9); //Not right below the big cherry
+
+		//Close to one of the edges, there is only a moment to get off the platform
+		avo_move_player(AVO_INTRO_X + choose(-1, 1) * (AVO_PRE_HALF - 30), AVO_PRE_Y - 9);
 		pre_ball = avo_cherry(AVO_INTRO_X, 130, 0, 0, {scale: 2.4, color: #FF6060, glow: 2, fade: 8});
+	};
+
+	//3 red ones and 3 blue ones in turns, in the middle of the left and the right side they are red
+	pre_is_red = function(index) {
+		return ((index + 1) % 6 < 3);
 	};
 
 	//Falls from the top and lands on the platform
@@ -33,81 +50,121 @@ function avo_part_pre(timeline) {
 	};
 	#endregion
 
-	#region The big cherry falls, a circle jumps out of it and comes back
-	timeline.at(avo_bar(29), function() {
-		pre_begin();
-	});
-
-	timeline.at(avo_bar(29, 0.3), function() {
+	#region The big cherry falls on the platform and explodes into a half of a circle, the player has to jump off
+	timeline.during(avo_frame(AVO_PRE_START), avo_frame(AVO_PRE_BOOM) - 0.01, function() {
 		pre_begin();
 
 		with (pre_ball) {
-			gravity = 1.5; //Hits the platform exactly on the next beat
+			y = 130 + 0.52 * sqr(max(other.time * AVO_FPS - AVO_PRE_START - 5, 0));
 		}
 	});
 
-	timeline.at(avo_bar(29, 1), function() {
+	timeline.at(avo_frame(AVO_PRE_BOOM), function() {
 		pre_begin();
 		instance_destroy(pre_ball);
 
-		for (var i = 0; i < 13; i++) {
-			array_push(pre_cherries, avo_cherry(AVO_INTRO_X, AVO_PRE_Y - 14, 8 + 164 / 12 * i, 6, {travel: 14, scale: 0.85, color: #FF6060, glow: 2}));
+		for (var i = 0; i <= 24; i++) {
+			pre_circle[i] = avo_cherry(AVO_INTRO_X + lengthdir_x(4, 7.5 * i), AVO_PRE_Y - 6 + lengthdir_y(4, 7.5 * i), 0, 0, {scale: 0.8, color: #FF6060, glow: 2});
+			avo_orbit([pre_circle[i]], AVO_INTRO_X, AVO_PRE_Y - 6, 0, AVO_PRE_RADIUS, 12);
 		}
 
-		avo_shake(9, 12);
-	});
-
-	timeline.at(avo_bar(29, 2), function() {
-		pre_begin();
-
-		for (var i = 0; i < array_length(pre_cherries); i++) {
-			avo_fly_to(pre_cherries[i], AVO_INTRO_X, AVO_PRE_Y - 10, 9);
-		}
+		avo_shake(10, 14);
 	});
 	#endregion
 
-	#region Circle of two colors, the red one always flies away first
-	timeline.at(avo_bar(29, 2.5), function() {
+	#region Every cherry sends another one to the other side, so it's a whole circle
+	timeline.at(avo_frame(AVO_PRE_LOWER), function() {
 		pre_begin();
-		avo_vanish(pre_cherries, 4);
-		pre_circle = avo_ring(AVO_INTRO_X, AVO_PRE_Y - 6, 28, 8, 360 / 56, 0, 0, {scale: 0.7});
-		avo_orbit(pre_circle, AVO_INTRO_X, AVO_PRE_Y - 6, 0, 84, 11);
 
-		//In pairs of the same color. On the left and right, where the platform is, it's one whole pair
-		for (var i = 0; i < 28; i++) {
-			var first = (((i + 1) div 2 + pre_side) % 2 == 0);
-			pre_circle[i].image_blend = (first) ? #FF4040 : #40A0FF;
-			pre_circle[i].glow = (first) ? 2.5 : 0;
+		for (var i = 1; i < 24; i++) {
+			var dir = 7.5 * i;
+			pre_circle[i + 24] = avo_cherry(AVO_INTRO_X + lengthdir_x(AVO_PRE_RADIUS, dir), AVO_PRE_Y - 6 + lengthdir_y(AVO_PRE_RADIUS, dir), 0, 0, {scale: 0.8, color: #FF6060, glow: 2});
+			avo_fly_to(pre_circle[i + 24], AVO_INTRO_X - lengthdir_x(AVO_PRE_RADIUS, dir), AVO_PRE_Y - 6 - lengthdir_y(AVO_PRE_RADIUS, dir), 10);
 		}
 
 		avo_shake(6, 10);
 	});
 
-	timeline.beats(avo_bar(29, 3), AVO_BEAT / 2, 2, function(color) {
+	//Half a second before they move it's clear which ones stay
+	timeline.at(avo_frame((AVO_PRE_LOWER + AVO_PRE_RED) / 2), function() {
 		pre_begin();
 
-		for (var i = 0; i < array_length(pre_circle); i++) {
-			if (((i + 1) div 2 + pre_side) % 2 == color) {
-				avo_orbit_release([pre_circle[i]], 1, 1, {accel: 0.5, speed_max: 10});
+		for (var i = 0; i < 48; i++) {
+			avo_cherry_set(pre_circle[i], {color: pre_is_red(i) ? #FF3030 : #40A0FF, glow: pre_is_red(i) ? 3 : 1.6});
+		}
+	});
+	#endregion
+
+	#region The red ones fly away, that's the way back to the platform. The blue ones make a small circle in its middle
+	timeline.at(avo_frame(AVO_PRE_RED), function() {
+		pre_begin();
+
+		for (var i = 0; i < 48; i++) {
+			if (pre_is_red(i)) {
+				with (pre_circle[i]) {
+					orbiting = false;
+					direction = 7.5 * i;
+					speed = 2;
+					avo_cherry_options({accel: 0.8, speed_max: 12});
+				}
 			}
 		}
 
 		avo_shake(6, 10);
 	});
-	#endregion
 
-	#region Cherries fall on the platform from its edges to the middle, jump off, and then fall from the middle to the edges
-	timeline.beats(avo_bar(30), AVO_BEAT / 2, 4, function(i) {
+	timeline.at(avo_frame(AVO_PRE_BLUE), function() {
 		pre_begin();
 
-		for (var side = -1; side <= 1; side += 2) {
-			array_push(pre_stuck, pre_drop(AVO_INTRO_X + side * (134 - 30 * i), c_yellow));
+		for (var i = 0; i < 48; i++) {
+			if (!pre_is_red(i)) {
+				avo_fly_to(pre_circle[i], AVO_INTRO_X + lengthdir_x(AVO_PRE_SMALL, 7.5 * i), AVO_PRE_Y - 6 + lengthdir_y(AVO_PRE_SMALL, 7.5 * i), 9);
+			}
 		}
 
-		avo_shake(3, 6);
+		avo_shake(6, 10);
 	});
 
-	timeline.at(avo_bar(30, 2), function() {
+	//The small circle grows over the whole platform
+	timeline.at(avo_frame(AVO_PRE_GROW), function() {
+		pre_begin();
+
+		for (var i = 0; i < 48; i++) {
+			if (!pre_is_red(i)) {
+				instance_destroy(pre_circle[i]);
+			}
+		}
+
+		pre_grown = avo_ring(AVO_INTRO_X, AVO_PRE_Y - 6, 48, AVO_PRE_SMALL, 0, 0, 0, {scale: 0.8, color: #40A0FF, glow: 2.5});
+		avo_orbit(pre_grown, AVO_INTRO_X, AVO_PRE_Y - 6, 0, AVO_PRE_RADIUS + 5, 12);
+		avo_shake(8, 12);
+	});
+
+	timeline.at(avo_frame(AVO_PRE_GROW + 13), function() {
+		pre_begin();
+		avo_vanish(pre_grown, 8);
+	});
+	#endregion
+
+	#region Yellow cherries fall on the platform from its edges to the middle, then they jump off
+	for (var i = 0; i < 3; i++) {
+		timeline.at(avo_frame(AVO_PRE_YELLOW[i]), function(i) {
+			pre_begin();
+
+			//On both sides this far from the middle. The first ones leave time to get back after the blue circle
+			var places = [[134], [110, 90], [62]][i];
+
+			for (var side = -1; side <= 1; side += 2) {
+				for (var j = 0; j < array_length(places); j++) {
+					array_push(pre_stuck, pre_drop(AVO_INTRO_X + side * places[j], c_yellow));
+				}
+			}
+
+			avo_shake(3, 6);
+		}, i);
+	}
+
+	timeline.at(avo_frame(AVO_PRE_HOP), function() {
 		pre_begin();
 
 		for (var i = 0; i < array_length(pre_stuck); i++) {
@@ -122,14 +179,10 @@ function avo_part_pre(timeline) {
 		avo_shake(6, 10);
 	});
 
-	timeline.beats(avo_bar(30, 2.5), AVO_BEAT / 2, 3, function(i) {
+	//The last one falls right in the middle
+	timeline.at(avo_frame(AVO_PRE_HOP + 2), function() {
 		pre_begin();
-
-		for (var side = -1; side <= 1; side += 2) {
-			var cherry = pre_drop(AVO_INTRO_X + side * 55 * i, #FF60A0);
-			cherry.life = 14;
-		}
-
+		pre_drop(AVO_INTRO_X, #FF60A0).life = 14;
 		avo_shake(3, 6);
 	});
 	#endregion

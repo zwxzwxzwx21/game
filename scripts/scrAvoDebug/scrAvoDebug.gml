@@ -12,6 +12,8 @@ global.avo_player = objPlayer;
 #macro AVO_FPS 50 //The speed that everything is made for, also when the game is slowed down
 global.avo_speed = 1; //Speed of the game chosen with F5
 
+global.avo_debug_text = ["", ""]; //Frame and attack, also needed by the pause screen
+
 global.avo_start_time = 0; //Second of the song to start from
 global.avo_frozen = false; //The game is frozen, it still is while going through a single frame
 global.avo_stepping = false; //A single frame is running right now
@@ -35,7 +37,7 @@ global.avo_attacks = [
 	[21, "moving circle"],
 	[25, "ball"],
 	[27, "cube"],
-	[29, "platform"],
+	[28.915, "platform"],
 	[31, "closing circle"],
 	[33, "get into the circle"],
 	[36, "rain"],
@@ -77,6 +79,20 @@ function avo_attack_index(time) {
 function avo_attack_name(time) {
 	var index = avo_attack_index(time);
 	return $"{index + 1}: {global.avo_attacks[index][1]}";
+}
+
+///Frame and attack on the pause screen, the normal debug text isn't drawn then
+function avo_draw_pause() {
+	if (global.debug_enable) {
+		var right = display_get_gui_width() - 12;
+		draw_set_font(fntMenu2);
+		draw_set_color(c_white);
+		draw_set_halign(fa_right);
+		draw_text_outline(right, 4, global.avo_debug_text[0], c_black);
+		draw_set_font(fntMenu3);
+		draw_text_outline(right, 32, global.avo_debug_text[1], c_black);
+		draw_set_halign(fa_left);
+	}
 }
 
 ///The next speed: 100%, 50%, 25%, 10%

@@ -21,6 +21,11 @@ function avo_bar(bar, beat = 0) {
 	return AVO_FIRST_BEAT + (bar * 4 + beat) * AVO_BEAT;
 }
 
+///Second of the song for a number of a frame, like the one that the debug shows
+function avo_frame(frame) {
+	return frame / AVO_FPS;
+}
+
 ///Moves a second of the song to the closest quarter of a beat (0.115s), for times written down by ear
 function avo_snap(time) {
 	var quarter = AVO_BEAT / 4;
