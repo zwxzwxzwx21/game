@@ -40,7 +40,7 @@ function avo_part_pre(timeline) {
 		//Close to one of the edges, there is only a moment to get off the platform
 		avo_move_player(AVO_INTRO_X + choose(-1, 1) * (AVO_PRE_HALF - 30), AVO_PRE_Y - 9);
 		pre_ball = avo_cherry(AVO_INTRO_X, 130, 0, 0, {scale: 2.4, color: #FF6060, glow: 2, fade: 8});
-		avo_light( #90C8FF, [AVO_INTRO_X - AVO_PRE_HALF, AVO_PRE_Y, AVO_INTRO_X + AVO_PRE_HALF, AVO_PRE_Y + 12], [5, 9, 14, 18]);
+		avo_light( #90C8FF, [AVO_INTRO_X - AVO_PRE_HALF, AVO_PRE_Y, AVO_INTRO_X + AVO_PRE_HALF, AVO_PRE_Y + 12], [5, 9, 14, 18], 0.5);
 	};
 
 	//3 red ones and 3 blue ones in turns, in the middle of the left and the right side they are red

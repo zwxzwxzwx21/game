@@ -98,13 +98,13 @@ function avo_background_color() {
 
 ///Soft light around the player and around "area" ([left, top, right, bottom]) until the next attack.
 //"ghosts" is a list of steps: the player is also drawn where it was that many steps ago, so a few of them run after it
-function avo_light(color, area = undefined, ghosts = []) {
+function avo_light(color, area = undefined, ghosts = [], strength = 1) {
 	return avo_draw(layer_get_depth("Player") + 10, -1, function() {
 		gpu_set_blendmode(bm_add);
 
 		if (area != undefined) {
 			//Smaller and smaller rectangles on each other
-			draw_set_color(merge_color(c_black, color, 0.07));
+			draw_set_color(merge_color(c_black, color, 0.07 * strength));
 
 			for (var i = 1; i <= 8; i++) {
 				draw_roundrect_ext(area[0] - i * 3, area[1] - i * 3, area[2] + i * 3, area[3] + i * 3, i * 6, i * 6, false);
@@ -112,7 +112,7 @@ function avo_light(color, area = undefined, ghosts = []) {
 		}
 
 		if (!objAvoController.dead && instance_exists(AVO_PLAYER)) {
-			draw_circle_color(AVO_PLAYER.x, AVO_PLAYER.y, 34, merge_color(c_black, color, 0.5), c_black, false);
+			draw_circle_color(AVO_PLAYER.x, AVO_PLAYER.y, 34 * (0.5 + 0.5 * strength), merge_color(c_black, color, 0.5 * strength), c_black, false);
 		}
 
 		gpu_set_blendmode(bm_normal);
@@ -126,7 +126,7 @@ function avo_light(color, area = undefined, ghosts = []) {
 				//Not where the player is now, otherwise it would look like a shadow
 				if (point_distance(place.x, place.y, AVO_PLAYER.x, AVO_PLAYER.y) > 4) {
 					gpu_set_blendmode(bm_add);
-					draw_circle_color(place.x, place.y, 22, merge_color(c_black, color, 0.45 * ghost_alpha), c_black, false);
+					draw_circle_color(place.x, place.y, 22 * (0.5 + 0.5 * strength), merge_color(c_black, color, 0.45 * ghost_alpha * strength), c_black, false);
 					gpu_set_blendmode(bm_normal);
 					draw_sprite_ext(place.sprite, place.image, place.x, place.y, place.xscale, place.yscale, 0, c_white, ghost_alpha);
 
@@ -137,7 +137,7 @@ function avo_light(color, area = undefined, ghosts = []) {
 				}
 			}
 		}
-	}, {color: color, area: area, ghosts: ghosts, places: []}, function() {
+	}, {color: color, area: area, ghosts: ghosts, strength: strength, places: []}, function() {
 		if (array_length(ghosts) == 0) {
 			return;
 		}

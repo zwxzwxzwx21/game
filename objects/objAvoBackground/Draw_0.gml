@@ -276,20 +276,48 @@ if (style == "carousel") {
 	draw_circle_color(end_x, end_y, 60 + 25 * (1 - beat), merge_color(c_black, light_now, 0.5 * alpha), c_black, false);
 	gpu_set_blendmode(bm_normal);
 } else if (style == "halo") {
-	//Soft light behind the platform, thin circles that slowly go out of it and small lights that rise
+	//Soft light behind the platform, two beams that swing over it, flat rings that go out of it on every beat,
+	//blurry lights far away and small lights that rise
 	var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
 	var mid_y = AVO_PRE_Y - 6;
-	draw_rectangle_color(0, 0, room_width, room_height, #0A0A20, #0A0A20, #1E1038, #1E1038, false);
+	var tone = 208 + 18 * dsin(clock * 0.5); //The same violet colors as the cube before it, they change slowly
+	var top = make_color_hsv(tone, 200, 24);
+	var bottom = make_color_hsv(tone + 6, 200, 50);
+	draw_rectangle_color(0, 0, room_width, room_height, top, top, bottom, bottom, false);
 	gpu_set_blendmode(bm_add);
+	draw_set_circle_precision(24);
+
+	for (var i = 0; i < 10; i++) {
+		var spot = spots[60 + i];
+		var spot_x = spot[0] * 800 + 40 * dsin(clock * 0.4 + i * 47);
+		var spot_y = spot[1] * 608 + 30 * dcos(clock * 0.3 + i * 71);
+		draw_circle_color(spot_x, spot_y, 30 + 50 * spot[2], merge_color(c_black, make_color_hsv(tone + ((i % 2 == 0) ? -22 : 22), 190, 110), 0.4 * alpha), c_black, false);
+	}
+
 	draw_set_circle_precision(64);
-	draw_circle_color(AVO_INTRO_X, mid_y, 250, merge_color(c_black, #5A3CA0, (0.5 + 0.15 * beat) * alpha), c_black, false);
+	draw_circle_color(AVO_INTRO_X, mid_y, 250, merge_color(c_black, make_color_hsv(tone - 8, 190, 110), (0.45 + 0.15 * beat) * alpha), c_black, false);
 
-	for (var i = 0; i < 4; i++) {
-		var part = frac(clock * 0.003 + i / 4);
-		draw_set_color(merge_color(c_black, #8068D0, 0.28 * (1 - part) * min(part * 6, 1) * alpha));
+	//Beams from the top corners, they cross over the platform
+	draw_primitive_begin(pr_trianglelist);
 
-		for (var j = 0; j < 3; j++) {
-			draw_circle(AVO_INTRO_X, mid_y, 40 + 260 * part + j * 0.5, true);
+	for (var i = -1; i <= 1; i += 2) {
+		var top_x = AVO_INTRO_X + i * 340;
+		var dir = point_direction(top_x, -30, AVO_INTRO_X, mid_y) + 8 * dsin(clock * 0.7 + i * 90);
+		draw_vertex_color(top_x, -30, merge_color(c_black, make_color_hsv(tone - 16, 160, 150), (0.26 + 0.08 * beat) * alpha), 1);
+		draw_vertex_color(top_x + lengthdir_x(800, dir - 6), -30 + lengthdir_y(800, dir - 6), c_black, 1);
+		draw_vertex_color(top_x + lengthdir_x(800, dir + 6), -30 + lengthdir_y(800, dir + 6), c_black, 1);
+	}
+
+	draw_primitive_end();
+
+	//Flat rings like on water, a new one on every beat
+	for (var i = 0; i < 3; i++) {
+		var part = (i + 1 - beat) / 3;
+		var size = 40 + 330 * part;
+		draw_set_color(merge_color(c_black, make_color_hsv(tone, 120, 220), 0.4 * (1 - part) * min(part * 6, 1) * alpha));
+
+		for (var j = 0; j < 2; j++) {
+			draw_ellipse(AVO_INTRO_X - size - j, mid_y + 14 - size * 0.2 - j, AVO_INTRO_X + size + j, mid_y + 14 + size * 0.2 + j, true);
 		}
 	}
 
@@ -298,7 +326,7 @@ if (style == "carousel") {
 	for (var i = 0; i < 60; i++) {
 		var spot_x = spots[i][0] * 800 + dsin(clock + i * 50) * 12;
 		var spot_y = 608 - frac(spots[i][1] + clock * 0.001 * (1 + 3 * spots[i][2])) * 620;
-		draw_set_color(merge_color(c_black, #A0A0E0, (0.16 + 0.08 * (i % 3) + 0.1 * beat) * alpha));
+		draw_set_color(merge_color(c_black, make_color_hsv(tone, 70, 235), (0.16 + 0.08 * (i % 3) + 0.1 * beat) * alpha));
 		draw_circle(spot_x, spot_y, 1 + (i % 3) * 0.8, false);
 	}
 
