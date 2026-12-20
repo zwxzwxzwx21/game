@@ -6,6 +6,6 @@ if (travel > 0 && hold == 0 && --travel == 0) {
 	accel = 0;
 }
 
-trail_pos = (trail_pos + 1) % AVO_TRAIL_STEPS;
+trail_pos = (trail_pos + 1) % trail_steps;
 trail_x[trail_pos] = x;
 trail_y[trail_pos] = y;

@@ -23,6 +23,7 @@
 //	dim			how visible it is while it's harmless, 0.3 is see-through
 //	area		[left, top, right, bottom] to bounce off or disappear at, the whole room by default
 //	wrap		true to come back on the other side of the area
+//	trail		length of its trail, 1 is normal, 0 is none
 //	glow		light around it, 2 reaches twice as far as the cherry
 //	sprite		another sprite than the cherry, "frame" is the image of it
 //	side		0 = black, 1 = white, see avo_mono. It also changes the color
@@ -75,6 +76,7 @@ function avo_cherry_options(opts) {
 			case "area": area = value; break;
 			case "wrap": wrap = value; break;
 			case "glow": glow = value; break;
+			case "trail": trail_length = value; avo_reset_trail(); break;
 			case "outline": outline = value; break;
 			case "tint": tint = value; break;
 			case "side": side = value; image_blend = (value == 1) ? c_white : c_black; outline = (value == 1) ? #202020 : #F0F0F0; harmless = (value == objAvoController.mono_side); break;
@@ -90,6 +92,13 @@ function avo_cherry_options(opts) {
 
 	if (wait > 0) {
 		avo_hold(id, wait);
+	}
+}
+
+///Changes the options of a cherry that already exists
+function avo_cherry_set(cherry, opts) {
+	with (cherry) {
+		avo_cherry_options(opts);
 	}
 }
 
@@ -217,20 +226,23 @@ function avo_vanish(cherries, steps) {
 
 #region Trail
 #macro AVO_TRAIL_STEPS 6 //How many past positions are remembered, a standing cherry loses its trail after that
-#macro AVO_TRAIL_COUNT 11 //The most cherries in one trail
+#macro AVO_TRAIL_COUNT 11 //The most cherries in one trail. Both are for the normal length
 #macro AVO_TRAIL_GAP 4 //Pixels between them
 
 ///Forgets the last positions, for cherries that have been moved somewhere else
 function avo_reset_trail() {
-	trail_x = array_create(AVO_TRAIL_STEPS, x);
-	trail_y = array_create(AVO_TRAIL_STEPS, y);
+	trail_steps = max(round(AVO_TRAIL_STEPS * trail_length), 1);
+	trail_pos = 0;
+	trail_x = array_create(trail_steps, x);
+	trail_y = array_create(trail_steps, y);
 }
 
 ///Draws smaller, darker and more see-through cherries behind the one that calls it
 function avo_draw_trail() {
-	static ghost_x = array_create(AVO_TRAIL_COUNT, 0);
-	static ghost_y = array_create(AVO_TRAIL_COUNT, 0);
+	static ghost_x = [];
+	static ghost_y = [];
 
+	var most = round(AVO_TRAIL_COUNT * trail_length);
 	var count = 0;
 	var next = AVO_TRAIL_GAP;
 	var done = 0;
@@ -238,13 +250,13 @@ function avo_draw_trail() {
 	var from_y = y;
 
 	//Goes back along the path, so the gaps are the same at every speed
-	for (var i = 0; i < AVO_TRAIL_STEPS && count < AVO_TRAIL_COUNT; i++) {
-		var pos = (trail_pos - i + AVO_TRAIL_STEPS) % AVO_TRAIL_STEPS;
+	for (var i = 0; i < trail_steps && count < most; i++) {
+		var pos = (trail_pos - i + trail_steps) % trail_steps;
 		var to_x = trail_x[pos];
 		var to_y = trail_y[pos];
 		var dist = point_distance(from_x, from_y, to_x, to_y);
 
-		while (count < AVO_TRAIL_COUNT && next <= done + dist) {
+		while (count < most && next <= done + dist) {
 			var part = (next - done) / dist;
 			ghost_x[count] = lerp(from_x, to_x, part);
 			ghost_y[count] = lerp(from_y, to_y, part);

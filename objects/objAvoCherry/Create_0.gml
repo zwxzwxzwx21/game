@@ -16,9 +16,8 @@ vanish = 0;
 full_speed = 0;
 
 //Last positions, the trail is drawn along them
-trail_x = array_create(AVO_TRAIL_STEPS, x);
-trail_y = array_create(AVO_TRAIL_STEPS, y);
-trail_pos = 0;
+trail_length = 1;
+avo_reset_trail();
 
 //It can't kill closer to this point than the radius
 safe_x = 0;

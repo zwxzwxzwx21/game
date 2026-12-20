@@ -113,8 +113,9 @@ function avo_part_small(timeline) {
 #region 0:09.3 - 0:16.7 Shapes that bounce around
 #macro AVO_VERSE_SPEED 4.5
 #macro AVO_VERSE_START 5 //How many times faster the shapes are when they appear
-#macro AVO_VERSE_CIRCLE 8 //Cherries in each of the two small circles
+#macro AVO_VERSE_LAST 8 //Cherries in each of the small shapes at the end
 #macro AVO_VERSE_KICK_SPEED 4
+#macro AVO_VERSE_KICK_COUNT [6, 8, 5] //Cherries in a small triangle, square and pentagon
 #macro AVO_VERSE_BOMB_SIZE 2.4 //Size of the black cherry
 #macro AVO_VERSE_BOMB_COUNT 6 //Cherries in each circle that comes out of it
 #macro AVO_VERSE_BOMB_SPEED 8
@@ -132,11 +133,9 @@ function avo_part_verse(timeline) {
 	verse_kick = function(index) {
 		for (var i = 0; i < array_length(verse_big[index]); i++) {
 			with (verse_big[index][i]) {
-				avo_shape_burst(avo_points_polygon(3 + index, 4 - index), x, y, 8, random(360), AVO_VERSE_KICK_SPEED, 30, {scale: 0.45, color: image_blend});
+				avo_shape_burst(avo_points_outline(3 + index, AVO_VERSE_KICK_COUNT[index]), x, y, 8, random(360), AVO_VERSE_KICK_SPEED, 30, {scale: 0.45, color: image_blend, trail: 0});
 			}
 		}
-
-		avo_shake(4, 7);
 	};
 
 	verse_begin = function() {
@@ -181,7 +180,7 @@ function avo_part_verse(timeline) {
 				shape_x = (objPlayer.x < AVO_INTRO_X) ? 600 : 200;
 			}
 
-			var cherries = avo_shape_burst(avo_points_polygon(3 + index, 3), shape_x, shape_y, 45, random(360), AVO_VERSE_SPEED * AVO_VERSE_START, 0, {fade: 14, drag: 15});
+			var cherries = avo_shape_burst(avo_points_polygon(3 + index, 3), shape_x, shape_y, 45, random(360), AVO_VERSE_SPEED * AVO_VERSE_START, 0, {fade: 14, drag: 15, trail: 0});
 
 			//Only the corners stay, the rest just shows the shape
 			for (var i = 0; i < array_length(cherries); i++) {
@@ -193,7 +192,10 @@ function avo_part_verse(timeline) {
 				if (i % 3 == 0) {
 					cherry.bounces = -1;
 					cherry.area = [32, 32, 768, 576];
-					cherry.glow = 2;
+
+					//Easy to find between all the others: a white edge, a long trail, and always on top
+					avo_cherry_set(cherry, {glow: 3, outline: c_white, trail: 3});
+					cherry.depth -= 1;
 					array_push(verse_big[index], cherry);
 				}
 			}
@@ -203,14 +205,13 @@ function avo_part_verse(timeline) {
 	}
 	#endregion
 
-	#region Kicks between the shapes: a single one, later in the bar two quick ones
+	#region Two quick kicks in the middle of every bar, the first one is right after the fast drums
 	for (var bar = 0; bar < 3; bar++) {
-		//Which shape answers to each of the 3 kicks, all of them at once would be too much
-		var order = [[0, 0, 0], [1, 0, 1], [2, 0, 1]][bar];
-		var slots = [2, 9, 11];
+		//Which shape answers to each of them, all of them at once would be too much
+		var order = [[0, 0], [1, 0], [2, 1]][bar];
 
-		for (var i = 0; i < 3; i++) {
-			timeline.at(avo_bar(5 + bar) + slots[i] * AVO_SLOT, function(index) {
+		for (var i = 0; i < 2; i++) {
+			timeline.at(avo_bar(5 + bar) + (7 + 2 * i) * AVO_SLOT, function(index) {
 				verse_begin();
 				verse_kick(index);
 			}, order[i]);
@@ -254,14 +255,13 @@ function avo_part_verse(timeline) {
 				}
 
 				//Every circle is turned a bit more, so together they look like a spiral
-				avo_ring(verse_bomb.x, verse_bomb.y, AVO_VERSE_BOMB_COUNT, 6, verse_bomb_angle + verse_bomb_turn * i, AVO_VERSE_BOMB_SPEED, 0, {scale: 0.6, color: c_black, outline: c_white, tint: #A060FF});
-				avo_shake(5, 5);
+				avo_ring(verse_bomb.x, verse_bomb.y, AVO_VERSE_BOMB_COUNT, 6, verse_bomb_angle + verse_bomb_turn * i, AVO_VERSE_BOMB_SPEED, 0, {scale: 0.6, color: c_black, outline: c_white, trail: 0});
 			});
 		}
 	}
 	#endregion
 
-	#region They slow down and make circles on 3 double hits
+	#region They slow down and make small shapes of their own kind on 3 double hits
 	timeline.during(avo_bar(7, 2.5), avo_bar(8), function(progress) {
 		verse_begin();
 
@@ -283,10 +283,12 @@ function avo_part_verse(timeline) {
 					continue;
 				}
 
-				//Two circles, the slower one goes through the gaps of the faster one
-				var angle = random(45);
-				var outer = avo_ring(big.x, big.y, AVO_VERSE_CIRCLE, 8, angle, 6.5, 0, {scale: 0.45, color: big.image_blend});
-				var inner = avo_ring(big.x, big.y, AVO_VERSE_CIRCLE, 8, angle + 180 / AVO_VERSE_CIRCLE, 4.5, 0, {scale: 0.45, color: big.image_blend});
+				//Two at once, one inside of the other
+				var angle = random(360);
+				var points = avo_points_outline(3 + i, AVO_VERSE_LAST);
+				var opts = {scale: 0.45, color: big.image_blend, trail: 0};
+				var outer = avo_shape_burst(points, big.x, big.y, 8, angle, 6.5, 0, opts);
+				var inner = avo_shape_burst(points, big.x, big.y, 8, angle, 4, 0, opts);
 				verse_small[i] = array_concat(verse_small[i], outer, inner);
 			}
 		}
