@@ -46,6 +46,7 @@ function avo_part_small(timeline) {
 		}
 
 		avo_zoom(AVO_SMALL_ZOOM);
+		avo_background("diamonds");
 	};
 	#endregion
 
@@ -144,6 +145,7 @@ function avo_part_verse(timeline) {
 		}
 
 		avo_zoom(1);
+		avo_background("shapes");
 		avo_vanish(objAvoCherry, 8);
 		objPlayer.jump_total = -1; //Infinite jump
 
@@ -328,7 +330,6 @@ function avo_part_carousel(timeline) {
 	carousel_line = [];
 	carousel_lights = []; //Every 6th cherry of the circle
 	carousel_light = 0; //Goes up with every change of their color
-	carousel_sweep = 0; //The black cherries on the line
 	carousel_angle = 90;
 	carousel_corner = irandom(3);
 	carousel_bombs = [];
@@ -382,10 +383,13 @@ function avo_part_carousel(timeline) {
 		}
 	};
 
-	//3 cherries next to each other are black, they go along the line and back
+	//3 cherries next to each other are black, they go along the line and back.
+	//They are at one of its ends exactly when the lights change: 2 slow times and 4 fast ones in every bar
 	carousel_sweep_line = function() {
 		var last = array_length(carousel_line) - 3;
-		var first = last - abs(carousel_sweep++ % (last * 2) - last);
+		var beat = ((time - AVO_FIRST_BEAT) / AVO_BEAT) % 4;
+		var way = (beat < 2) ? beat : 2 + (beat - 2) * 2;
+		var first = round(last * (1 - abs(way % 2 - 1)));
 
 		for (var i = 0; i < array_length(carousel_line); i++) {
 			with (carousel_line[i]) {

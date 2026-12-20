@@ -44,6 +44,19 @@ if (panel != undefined) {
 			var line_y = bottom - (clock * (9 + i % 4 * 2) + i * 97) % height;
 			draw_line_width(line_x, line_y, line_x, min(line_y + 50, bottom), 2);
 		}
+	} else if (panel_style == "bars") {
+		//Bars that jump from the top and from the bottom on every beat
+		var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
+		var size = (right - left) / 12;
+		draw_rectangle_color(left, top, right, bottom, #10132A, #10132A, #221238, #221238, false);
+
+		for (var i = 0; i < 12; i++) {
+			var long = 30 + 60 * (0.5 + 0.5 * dsin(i * 73 + clock * 2.3)) + 90 * beat * beat * (0.4 + 0.6 * abs(dsin(i * 131)));
+			var bar_x = left + size * i;
+			var color = make_color_hsv(150 + 60 * (0.5 + 0.5 * dsin(i * 30 + clock)), 170, 95);
+			draw_rectangle_color(bar_x + 2, top, bar_x + size - 2, top + long, color, color, #10132A, #10132A, false);
+			draw_rectangle_color(bar_x + 2, bottom - long, bar_x + size - 2, bottom, #221238, #221238, color, color, false);
+		}
 	} else {
 		draw_rectangle_color(left, top, right, bottom, #171B2E, #171B2E, #171B2E, #171B2E, false);
 	}

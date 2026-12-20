@@ -130,6 +130,14 @@ function avo_part_intro(timeline) {
 	};
 	#endregion
 
+	#region Background
+	timeline.during(-10, avo_bar(1) - 0.05, function() {
+		if (!instance_exists(objAvoBackground)) {
+			avo_background("rays");
+		}
+	});
+	#endregion
+
 	#region Trap
 	//Going through the lowest middle platform is punished, the way leads over the left one
 	timeline.during(avo_bar(-1), avo_bar(0, 3.5), function() {
@@ -257,6 +265,7 @@ function avo_part_three(timeline) {
 
 		three_on = true;
 		avo_screen_freeze(12);
+		avo_background("");
 		avo_remove_platforms();
 		room_empty = true;
 		instance_destroy(objAvoSpike);
@@ -381,7 +390,7 @@ function avo_part_three(timeline) {
 		if (three_begin()) {
 			avo_screen_freeze_panel(12);
 			instance_destroy(objAvoCherry);
-			avo_screen_panel(256, 544, "room");
+			avo_screen_panel(256, 544, "bars");
 			avo_move_player(400, 304);
 			objPlayer.run_speed = 3;
 			objPlayer.jump_total = -1; //Infinite jump

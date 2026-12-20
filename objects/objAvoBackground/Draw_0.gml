@@ -105,6 +105,72 @@ if (style == "carousel") {
 			draw_circle(spot_x, spot_y, 2 + i % 4, false);
 		}
 	}
+} else if (style == "rays") {
+	//Wide rays out of the middle of the map and circles that shrink to it, so it's clear where to go
+	var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
+	draw_rectangle_color(0, 0, room_width, room_height, #10142E, #10142E, #1C1238, #1C1238, false);
+	draw_primitive_begin(pr_trianglelist);
+
+	for (var i = 0; i < 14; i++) {
+		var ray_dir = 360 / 14 * i + clock * 0.25;
+		draw_vertex_color(AVO_INTRO_X, AVO_INTRO_Y, #3A3F86, alpha * (0.5 + 0.2 * beat));
+		draw_vertex_color(AVO_INTRO_X + lengthdir_x(560, ray_dir - 6), AVO_INTRO_Y + lengthdir_y(560, ray_dir - 6), #2A2460, alpha * 0.12);
+		draw_vertex_color(AVO_INTRO_X + lengthdir_x(560, ray_dir + 6), AVO_INTRO_Y + lengthdir_y(560, ray_dir + 6), #2A2460, alpha * 0.12);
+	}
+
+	draw_primitive_end();
+	draw_set_circle_precision(64);
+	draw_set_color(#8088E0);
+
+	for (var i = 0; i < 4; i++) {
+		var part = frac(i / 4 - clock * 0.004 + 10);
+		draw_set_alpha(alpha * 0.25 * min((1 - part) * 4, 1) * part);
+
+		for (var j = 0; j < 3; j++) {
+			draw_circle(AVO_INTRO_X, AVO_INTRO_Y, 40 + 440 * part + j, true);
+		}
+	}
+
+	draw_set_circle_precision(24);
+} else if (style == "diamonds") {
+	//A grid of diamonds, waves go through it from the middle on every beat
+	var wave = (objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT;
+	draw_rectangle_color(0, 0, room_width, room_height, #0C1C2C, #0C1C2C, #142040, #142040, false);
+
+	for (var i = 0; i <= 20; i++) {
+		draw_primitive_begin(pr_trianglelist); //Every column separately, there is a limit of points
+
+		for (var j = 0; j <= 15; j++) {
+			var spot_x = i * 40;
+			var spot_y = j * 40 + ((i % 2 == 0) ? 0 : 20);
+			var near = 1 - frac(wave - point_distance(spot_x, spot_y, AVO_INTRO_X, AVO_SMALL_Y) / 420 + 10);
+			var size = 4 + 11 * near * near;
+			var color = make_color_hsv(135 + 35 * dsin(i * 18 + j * 12 + clock), 170, 55 + 60 * near);
+			draw_vertex_color(spot_x, spot_y - size, color, alpha);
+			draw_vertex_color(spot_x - size, spot_y, color, alpha);
+			draw_vertex_color(spot_x + size, spot_y, color, alpha);
+			draw_vertex_color(spot_x, spot_y + size, color, alpha);
+			draw_vertex_color(spot_x - size, spot_y, color, alpha);
+			draw_vertex_color(spot_x + size, spot_y, color, alpha);
+		}
+
+		draw_primitive_end();
+	}
+} else if (style == "shapes") {
+	//Fake shapes made of cherries, dark and see-through so they don't look like the real ones
+	draw_rectangle_color(0, 0, room_width, room_height, #12162C, #12162C, #22163A, #22163A, false);
+
+	for (var i = 0; i < array_length(fakes); i++) {
+		var fake = fakes[i];
+		var scale = (fake.size > 40) ? 0.6 : 0.3;
+
+		for (var j = 0; j < array_length(fake.points); j++) {
+			var point = fake.points[j];
+			var len = point_distance(0, 0, point[0], point[1]) * fake.size;
+			var dir = point_direction(0, 0, point[0], point[1]) + fake.angle;
+			draw_sprite_ext(sprAvoCherry, 0, fake.x + lengthdir_x(len, dir), fake.y + lengthdir_y(len, dir), scale, scale, 0, fake.color, alpha * AVO_FAKE_ALPHA);
+		}
+	}
 }
 
 draw_set_alpha(1);

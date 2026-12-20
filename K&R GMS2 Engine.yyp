@@ -659,6 +659,7 @@
     {"id":{"name":"sprAvoBubble","path":"sprites/sprAvoBubble/sprAvoBubble.yy",},},
     {"id":{"name":"sprAvoCherry","path":"sprites/sprAvoCherry/sprAvoCherry.yy",},},
     {"id":{"name":"sprAvoStar","path":"sprites/sprAvoStar/sprAvoStar.yy",},},
+    {"id":{"name":"sprAvoWall","path":"sprites/sprAvoWall/sprAvoWall.yy",},},
     {"id":{"name":"sprBlood","path":"sprites/sprBlood/sprBlood.yy",},},
     {"id":{"name":"sprBloodEmitter","path":"sprites/sprBloodEmitter/sprBloodEmitter.yy",},},
     {"id":{"name":"sprBoosterCherryDown","path":"sprites/sprBoosterCherryDown/sprBoosterCherryDown.yy",},},

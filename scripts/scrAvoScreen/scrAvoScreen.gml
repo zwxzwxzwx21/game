@@ -42,7 +42,7 @@ function avo_screen_picture(x, y, width, height, steps) {
 }
 
 ///Opens the part of the screen to play in. It goes from the top to the bottom of the room, so only the sides get walls
-//"style" is "water", "fall" or "room", water also lets the player swim
+//"style" is "water", "fall", "bars" or "room", water also lets the player swim
 function avo_screen_panel(left, right, style) {
 	with (objAvoScreen) {
 		avo_screen_clear_panel();
