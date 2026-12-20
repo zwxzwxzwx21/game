@@ -225,6 +225,7 @@ function avo_vanish(cherries, steps) {
 
 	with (cherries) {
 		harmless = true;
+		image_alpha = min(image_alpha, AVO_HARMLESS_ALPHA); //Right now, not in the next step
 		vanish = 1 / max(steps, 1);
 	}
 }

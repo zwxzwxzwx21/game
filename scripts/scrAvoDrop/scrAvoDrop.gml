@@ -108,6 +108,7 @@ function avo_part_check(timeline) {
 
 #region 0:46.2 - 0:53.6 Ball and cube in 3D, their front sides kill
 #macro AVO_BALL_RADIUS 230
+#macro AVO_BALL_COUNT 128
 #macro AVO_BALL_TURN 0.9 //Degrees per step
 #macro AVO_BALL_WAIT 0.7 //Seconds before its front can kill
 #macro AVO_CUBE_SIZE 155 //Half of its edge
@@ -120,6 +121,7 @@ function avo_part_solids(timeline) {
 	#region Setup
 	shape_3d = undefined; //The ball or the cube, see AvoSolid
 	solid_ring = [];
+	ball_turn = [0, 0, 0]; //How it turns, every time another way
 	cube_roll = 0; //Which way the cube turns, 0 is up
 	cube_roll_speed = 0;
 	cube_twist = 0;
@@ -136,7 +138,27 @@ function avo_part_solids(timeline) {
 		avo_evaporate();
 
 		//The edge of it is a normal circle, so the player can't get out
-		shape_3d = new AvoSolid(avo_points_ball(100), AVO_INTRO_X, AVO_INTRO_Y, AVO_BALL_RADIUS, {scale: 0.6, fade: 10}, #70D8FF, #28506E);
+		//Not exactly even, so it doesn't look the same every time
+		var points = avo_points_ball(AVO_BALL_COUNT);
+
+		for (var i = 0; i < AVO_BALL_COUNT; i++) {
+			var point = points[i];
+			var length = 0;
+
+			for (var j = 0; j < 3; j++) {
+				point[j] += random_range(-0.07, 0.07);
+				length += sqr(point[j]);
+			}
+
+			for (var j = 0; j < 3; j++) {
+				point[j] /= sqrt(length);
+			}
+		}
+
+		shape_3d = new AvoSolid(points, AVO_INTRO_X, AVO_INTRO_Y, AVO_BALL_RADIUS, {scale: 0.6, fade: 10}, #70D8FF, #28506E);
+		shape_3d.pitch = random_range(-25, 25);
+		shape_3d.roll = random(360); //Which way it turns on the screen
+		ball_turn = [AVO_BALL_TURN, random_range(-0.2, 0.2), random_range(-0.25, 0.25)];
 		solid_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 76, 480, 0, 0, 0, {scale: 0.85, color: #A0E8FF});
 		avo_orbit(solid_ring, AVO_INTRO_X, AVO_INTRO_Y, 0, AVO_BALL_RADIUS + 4, 24);
 		avo_orbit_turn(solid_ring, 0.6);
@@ -173,7 +195,7 @@ function avo_part_solids(timeline) {
 	timeline.during(avo_bar(25), avo_bar(27) - 0.03, function() {
 		ball_begin();
 		shape_3d.safe = (time < avo_bar(25) + AVO_BALL_WAIT);
-		shape_3d.turn(AVO_BALL_TURN, 0.2, 0.2);
+		shape_3d.turn(ball_turn[0], ball_turn[1], ball_turn[2]);
 	});
 
 	timeline.beats(avo_bar(25, 1), AVO_BEAT / 2, 13, function(i) {
@@ -206,9 +228,8 @@ function avo_part_solids(timeline) {
 		shape_3d.set(cube_twist * dsin(360 * part), lerp(AVO_CUBE_FROM, AVO_CUBE_TO, part), cube_roll + cube_roll_speed * 160 * progress);
 
 		//Its edges can't be gone through, but somebody could have left before they were solid
-		if (!shape_3d.safe && !dead && !shape_3d.contains(AVO_PLAYER.x, AVO_PLAYER.y)) {
-			avo_beam(AVO_PLAYER.x, 0, 270, AVO_PLAYER.y, 1, 14, #D070FF, 16);
-			kill_player();
+		if (!shape_3d.safe && !shape_3d.contains(AVO_PLAYER.x, AVO_PLAYER.y)) {
+			avo_strike( #D070FF);
 		}
 	});
 
@@ -217,11 +238,11 @@ function avo_part_solids(timeline) {
 		avo_shake(6, 10);
 	});
 
-	timeline.beats(avo_bar(27, 2), AVO_BEAT, 4, function() {
+	timeline.beats(avo_bar(27, 2), AVO_BEAT / 2, 9, function() {
 		cube_begin();
 
 		//The first 8 cherries are the corners
-		for (var i = irandom(1); i < 8; i += 3) {
+		for (var i = irandom(1); i < 8; i += 2) {
 			var corner = shape_3d.cherries[i];
 
 			if (point_distance(corner.x, corner.y, AVO_PLAYER.x, AVO_PLAYER.y) > 90) {

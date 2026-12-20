@@ -177,6 +177,41 @@ function avo_beam(x, y, dir, length, wait, steps, color = c_red, width = 8) {
 	});
 }
 
+///Lightning that always hits the player, for places where nobody is allowed to be.
+//The player dies a moment later, otherwise the lightning wouldn't be on the screen that breaks
+function avo_strike(color, x = undefined, y = undefined) {
+	with (objAvoController) {
+		if (dead || instance_exists(strike)) {
+			return;
+		}
+
+		strike = avo_draw(AVO_DEPTH_FRONT, 24, function() {
+			var thick = 18 * min(1, life / 8);
+			var last_x = from_x ?? AVO_PLAYER.x;
+			var last_y = from_y ?? 0;
+			gpu_set_blendmode(bm_add);
+			draw_circle_color(AVO_PLAYER.x, AVO_PLAYER.y, 70 * min(1, life / 8), color, c_black, false);
+			gpu_set_blendmode(bm_normal);
+
+			//A new zigzag in every frame
+			for (var i = 1; i <= 8; i++) {
+				var next_x = lerp(from_x ?? AVO_PLAYER.x, AVO_PLAYER.x, i / 8) + ((i < 8) ? random_range(-22, 22) : 0);
+				var next_y = lerp(from_y ?? 0, AVO_PLAYER.y, i / 8) + ((i < 8) ? random_range(-8, 8) : 0);
+				draw_line_width_color(last_x, last_y, next_x, next_y, thick, color, color);
+				draw_line_width_color(last_x, last_y, next_x, next_y, thick * 0.4, c_white, c_white);
+				last_x = next_x;
+				last_y = next_y;
+			}
+		}, {color: color, from_x: x, from_y: y}, function() {
+			if (clock == 4) {
+				kill_player();
+			}
+		});
+
+		avo_flash(6, color);
+	}
+}
+
 ///Black squares cover the whole room in a random order in the first steps, then they stay, then they go away
 function avo_squares(cover, stay, leave) {
 	var order = [];

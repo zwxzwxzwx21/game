@@ -3,15 +3,15 @@
 #region 0:53.4 - 0:57.3 Platform in the middle with a big cherry above it, everything happens on the words of the song
 #macro AVO_PRE_Y 340 //Top of the platform
 #macro AVO_PRE_HALF 144 //Half of its width
-#macro AVO_PRE_START 2672 //Frame when the platform appears, it's still behind the black squares
+#macro AVO_PRE_START 2669 //Frame when the platform appears, it's still behind the black squares
 //Frames of the words, see the comments at the attacks
-#macro AVO_PRE_BOOM 2695
+#macro AVO_PRE_BOOM 2691
 #macro AVO_PRE_LOWER 2720
-#macro AVO_PRE_RED 2743
-#macro AVO_PRE_BLUE 2754
-#macro AVO_PRE_GROW 2773
-#macro AVO_PRE_YELLOW [2805, 2817, 2836]
-#macro AVO_PRE_HOP 2850
+#macro AVO_PRE_RED 2736
+#macro AVO_PRE_BLUE 2748
+#macro AVO_PRE_GROW 2770
+#macro AVO_PRE_YELLOW [2792, 2798, 2806, 2812]
+#macro AVO_PRE_FILL [2818, 2826, 2836]
 #macro AVO_PRE_RADIUS 160 //The circle is a bit bigger than the platform
 #macro AVO_PRE_SMALL 34 //The small circle, there is no place for the player inside
 
@@ -20,7 +20,6 @@ function avo_part_pre(timeline) {
 	pre_ball = noone;
 	pre_circle = array_create(48, noone); //The first one is on the right, then they go around through the top
 	pre_grown = [];
-	pre_stuck = [];
 
 	pre_begin = function() {
 		if (!avo_scene(29, 2, "night")) {
@@ -42,11 +41,10 @@ function avo_part_pre(timeline) {
 		return ((index + 1) % 6 < 3);
 	};
 
-	//Falls from the top and lands on the platform
-	pre_drop = function(x, color) {
-		var cherry = avo_cherry(x, 70, 0, 0, {scale: 0.85, color: color, glow: 2});
-		avo_fly_to(cherry, x, AVO_PRE_Y - 9, 11);
-		return cherry;
+	//Falls from this far above the platform and stays on it
+	pre_drop = function(x, height, steps) {
+		var cherry = avo_cherry(x, AVO_PRE_Y - height, 0, 0, {scale: 0.65, color: c_yellow, glow: 2});
+		avo_fly_to(cherry, x, AVO_PRE_Y - 7, steps);
 	};
 	#endregion
 
@@ -55,7 +53,7 @@ function avo_part_pre(timeline) {
 		pre_begin();
 
 		with (pre_ball) {
-			y = 130 + 0.52 * sqr(max(other.time * AVO_FPS - AVO_PRE_START - 5, 0));
+			y = 130 + 0.6 * sqr(max(other.time * AVO_FPS - AVO_PRE_START - 5, 0));
 		}
 	});
 
@@ -85,12 +83,15 @@ function avo_part_pre(timeline) {
 		avo_shake(6, 10);
 	});
 
-	//Half a second before they move it's clear which ones stay
-	timeline.at(avo_frame((AVO_PRE_LOWER + AVO_PRE_RED) / 2), function() {
+	//Meanwhile all of them go through the rainbow and end red or blue, so it's clear which ones are going to leave
+	timeline.during(avo_frame(AVO_PRE_LOWER), avo_frame(AVO_PRE_LOWER + 12), function(progress) {
 		pre_begin();
 
 		for (var i = 0; i < 48; i++) {
-			avo_cherry_set(pre_circle[i], {color: pre_is_red(i) ? #FF3030 : #40A0FF, glow: pre_is_red(i) ? 3 : 1.6});
+			with (pre_circle[i]) {
+				image_blend = merge_color(avo_rainbow_smooth(i / 48 * 14 + progress * 9), other.pre_is_red(i) ? #FF3030 : #40A0FF, clamp(progress * 2 - 1, 0, 1));
+				glow = 3;
+			}
 		}
 	});
 	#endregion
@@ -104,8 +105,8 @@ function avo_part_pre(timeline) {
 				with (pre_circle[i]) {
 					orbiting = false;
 					direction = 7.5 * i;
-					speed = 2;
-					avo_cherry_options({accel: 0.8, speed_max: 12});
+					speed = 6;
+					avo_cherry_options({accel: 2.4, speed_max: 36});
 				}
 			}
 		}
@@ -113,7 +114,8 @@ function avo_part_pre(timeline) {
 		avo_shake(6, 10);
 	});
 
-	timeline.at(avo_frame(AVO_PRE_BLUE), function() {
+	//They are there exactly on the word
+	timeline.at(avo_frame(AVO_PRE_BLUE - 9), function() {
 		pre_begin();
 
 		for (var i = 0; i < 48; i++) {
@@ -125,7 +127,7 @@ function avo_part_pre(timeline) {
 		avo_shake(6, 10);
 	});
 
-	//The small circle grows over the whole platform
+	//The small circle grows exactly to the edges of the platform
 	timeline.at(avo_frame(AVO_PRE_GROW), function() {
 		pre_begin();
 
@@ -136,55 +138,42 @@ function avo_part_pre(timeline) {
 		}
 
 		pre_grown = avo_ring(AVO_INTRO_X, AVO_PRE_Y - 6, 48, AVO_PRE_SMALL, 0, 0, 0, {scale: 0.8, color: #40A0FF, glow: 2.5});
-		avo_orbit(pre_grown, AVO_INTRO_X, AVO_PRE_Y - 6, 0, AVO_PRE_RADIUS + 5, 12);
+		avo_orbit(pre_grown, AVO_INTRO_X, AVO_PRE_Y - 6, 0, AVO_PRE_HALF, 10);
 		avo_shake(8, 12);
 	});
 
-	timeline.at(avo_frame(AVO_PRE_GROW + 13), function() {
+	timeline.at(avo_frame(AVO_PRE_GROW + 12), function() {
 		pre_begin();
 		avo_vanish(pre_grown, 8);
 	});
 	#endregion
 
-	#region Yellow cherries fall on the platform from its edges to the middle, then they jump off
-	for (var i = 0; i < 3; i++) {
+	#region Yellow cherries fall on the platform from its edges to the middle
+	for (var i = 0; i < 4; i++) {
 		timeline.at(avo_frame(AVO_PRE_YELLOW[i]), function(i) {
 			pre_begin();
 
-			//On both sides this far from the middle. The first ones leave time to get back after the blue circle
-			var places = [[134], [110, 90], [62]][i];
-
 			for (var side = -1; side <= 1; side += 2) {
-				for (var j = 0; j < array_length(places); j++) {
-					array_push(pre_stuck, pre_drop(AVO_INTRO_X + side * places[j], c_yellow));
-				}
+				pre_drop(AVO_INTRO_X + side * [134, 115, 95, 76][i], 270, 11);
 			}
 
 			avo_shake(3, 6);
 		}, i);
 	}
+	#endregion
 
-	timeline.at(avo_frame(AVO_PRE_HOP), function() {
-		pre_begin();
+	#region Then the middle gets filled too, from the lowest ones to the highest. The player has to jump off over the yellow ones
+	for (var i = 0; i < 3; i++) {
+		timeline.at(avo_frame(AVO_PRE_FILL[i]), function(i) {
+			pre_begin();
 
-		for (var i = 0; i < array_length(pre_stuck); i++) {
-			with (pre_stuck[i]) {
-				move_steps = 0;
-				hspeed = sign(x - AVO_INTRO_X) * 4;
-				vspeed = -6;
-				gravity = 0.5;
+			for (var side = -1; side <= 1; side += 2) {
+				pre_drop(AVO_INTRO_X + side * [10, 32, 54][i], [84, 107, 137][i], 9 + i);
 			}
-		}
 
-		avo_shake(6, 10);
-	});
-
-	//The last one falls right in the middle
-	timeline.at(avo_frame(AVO_PRE_HOP + 2), function() {
-		pre_begin();
-		pre_drop(AVO_INTRO_X, #FF60A0).life = 14;
-		avo_shake(3, 6);
-	});
+			avo_shake(4, 7);
+		}, i);
+	}
 	#endregion
 }
 #endregion

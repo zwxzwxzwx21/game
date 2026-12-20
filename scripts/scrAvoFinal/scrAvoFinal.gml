@@ -71,14 +71,8 @@ function avo_part_chase(timeline) {
 	chase_check = function(left, top, right, bottom) {
 		avo_shake(6, 10);
 
-		if (dead) {
-			return;
-		}
-
 		if (AVO_PLAYER.x < left || AVO_PLAYER.x > right || AVO_PLAYER.y < top || AVO_PLAYER.y > bottom) {
-			avo_beam(AVO_PLAYER.x, 0, 270, AVO_PLAYER.y, 1, 14, #A0E0FF, 16);
-			avo_flash(8, #A0E0FF);
-			kill_player();
+			avo_strike( #A0E0FF);
 		}
 	};
 	#endregion
@@ -455,8 +449,7 @@ function avo_part_arcade(timeline) {
 		arcade_begin();
 
 		if (!arcade_bomb) {
-			avo_beam(645, 205, point_direction(645, 205, AVO_PLAYER.x, AVO_PLAYER.y), 700, 1, 20, #FF3030, 60);
-			kill_player();
+			avo_strike( #FF3030, 645, 205);
 			return;
 		}
 

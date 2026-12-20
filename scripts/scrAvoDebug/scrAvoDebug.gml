@@ -37,7 +37,7 @@ global.avo_attacks = [
 	[21, "moving circle"],
 	[25, "ball"],
 	[27, "cube"],
-	[28.915, "platform"],
+	[28.883, "platform"],
 	[31, "closing circle"],
 	[33, "get into the circle"],
 	[36, "rain"],

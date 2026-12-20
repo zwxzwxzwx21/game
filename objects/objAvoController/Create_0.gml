@@ -36,6 +36,8 @@ dead_count = 0;
 loop_from = 0; //First and last second of that attack
 loop_to = 0;
 
+strike = noone; //See avo_strike
+
 drawn = false; //Is anything of this try already on the screen
 part_now = 0; //Which part of the song is prepared, see avo_new_part
 room_empty = false;
