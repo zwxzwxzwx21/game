@@ -127,7 +127,6 @@ function avo_part_small(timeline) {
 #macro AVO_VERSE_START 5 //How many times faster the shapes are when they appear
 #macro AVO_VERSE_KICK_SPEED 13 //Of the shapes that fly through the walls
 #macro AVO_VERSE_LAST_SPEED 11 //Of the 6 shapes at the end
-#macro AVO_VERSE_BOMBS 4 //How many black cherries grow at the same time
 #macro AVO_VERSE_BOMB_SIZE 1.9 //Size of the black cherries
 #macro AVO_VERSE_BOMB_COUNT 6 //Cherries in each circle that comes out of them
 #macro AVO_VERSE_BOMB_WAVES 6 //Circles during one series of fast drums
@@ -139,25 +138,24 @@ function avo_part_verse(timeline) {
 	verse_x = AVO_INTRO_X; //Where the last shape was
 	verse_y = 220;
 	verse_colors = array_shuffle([0, 1, 2, 3, 4, 5, 6]); //Every shape has another color of the rainbow
-	verse_bombs = []; //Groups of black cherries: {cherries, angle, turn, clock, waves}
+	verse_bombs = []; //Pairs of black cherries: {cherries, angle, turn, clock, waves}
 
-	//Black cherries that grow, not next to the player
+	//Two black cherries that grow, not next to the player
 	verse_bomb_make = function() {
+		var places = [];
 		var cherries = [];
 
-		//If there is no place for all of them, they can be closer and closer to each other
-		for (var gap = 230; array_length(cherries) < AVO_VERSE_BOMBS; gap -= 2) {
-			var bomb_x = random_range(100, 700);
-			var bomb_y = random_range(90, 518);
-			var free = (point_distance(bomb_x, bomb_y, AVO_PLAYER.x, AVO_PLAYER.y) > 210);
+		while (array_length(places) < 2) {
+			var bomb_x = random_range(120, 680);
+			var bomb_y = random_range(110, 498);
 
-			for (var i = 0; i < array_length(cherries); i++) {
-				free = free && (point_distance(bomb_x, bomb_y, cherries[i].x, cherries[i].y) > gap);
+			if (point_distance(bomb_x, bomb_y, AVO_PLAYER.x, AVO_PLAYER.y) > 230 && (array_length(places) == 0 || point_distance(bomb_x, bomb_y, places[0][0], places[0][1]) > 200)) {
+				array_push(places, [bomb_x, bomb_y]);
 			}
+		}
 
-			if (free) {
-				array_push(cherries, avo_cherry(bomb_x, bomb_y, 0, 0, {scale: 0, grow: AVO_VERSE_BOMB_SIZE / 22, fade: 22, color: c_black, outline: c_white, glow: 2, tint: #A060FF}));
-			}
+		for (var i = 0; i < 2; i++) {
+			cherries[i] = avo_cherry(places[i][0], places[i][1], 0, 0, {scale: 0, grow: AVO_VERSE_BOMB_SIZE / 22, fade: 22, color: c_black, outline: c_white, glow: 2, tint: #A060FF});
 		}
 
 		array_push(verse_bombs, {cherries: cherries, angle: random(360), turn: choose(-1, 1) * 14, clock: -1, waves: 0});
@@ -169,7 +167,7 @@ function avo_part_verse(timeline) {
 			if (verse_bombs[i].clock == -1) {
 				verse_bombs[i].clock = 0;
 
-				for (var j = 0; j < AVO_VERSE_BOMBS; j++) {
+				for (var j = 0; j < 2; j++) {
 					with (verse_bombs[i].cherries[j]) {
 						image_xscale = AVO_VERSE_BOMB_SIZE * 1.25;
 						grow = -image_xscale / 23;
@@ -190,11 +188,10 @@ function avo_part_verse(timeline) {
 			}
 
 			while (bomb.waves < AVO_VERSE_BOMB_WAVES && bomb.clock >= bomb.waves * AVO_BEAT * AVO_FPS / AVO_VERSE_BOMB_WAVES) {
-				//The two pairs shoot in turns, so there is always a way between the circles
-				for (var j = bomb.waves % 2; j < AVO_VERSE_BOMBS; j += 2) {
+				for (var j = 0; j < 2; j++) {
 					with (bomb.cherries[j]) {
-						//Every circle is turned a bit more, so together they look like a spiral. Half of them turn the other way
-						avo_ring(x, y, AVO_VERSE_BOMB_COUNT, 6, bomb.angle + bomb.turn * bomb.waves * ((j < 2) ? 1 : -1), AVO_VERSE_BOMB_SPEED, 0, {scale: 0.5, color: c_black, outline: c_white, trail: 0});
+						//Every circle is turned a bit more, so together they look like a spiral. The second cherry turns the other way
+						avo_ring(x, y, AVO_VERSE_BOMB_COUNT, 6, bomb.angle + bomb.turn * bomb.waves * ((j == 0) ? 1 : -1), AVO_VERSE_BOMB_SPEED, 0, {scale: 0.5, color: c_black, outline: c_white, trail: 0});
 					}
 				}
 
@@ -317,21 +314,19 @@ function avo_part_verse(timeline) {
 	}
 	#endregion
 
-	#region Fast drums, two times in a bar: black cherries grow before them, then they shrink and shoot circles
-	for (var bar = 0; bar < 3; bar++) {
-		for (var half = 0; half < 2; half++) {
-			var start = avo_bar(5 + bar) + ((half == 0) ? 4 : 12) * AVO_SLOT;
+	#region Fast drums, two times in a bar and once more after them: two black cherries grow, then they shrink and shoot circles
+	for (var i = 0; i < 7; i++) {
+		var start = avo_bar(5, 1 + 2 * i);
 
-			timeline.at(start - AVO_BEAT + 0.02, function() {
-				verse_begin();
-				verse_bomb_make();
-			});
+		timeline.at(start - AVO_BEAT + 0.02, function() {
+			verse_begin();
+			verse_bomb_make();
+		});
 
-			timeline.at(start, function() {
-				verse_begin();
-				verse_bomb_fire();
-			});
-		}
+		timeline.at(start, function() {
+			verse_begin();
+			verse_bomb_fire();
+		});
 	}
 
 	timeline.during(avo_bar(5), avo_bar(8, 2), function() {

@@ -60,7 +60,7 @@ function avo_corridor_size(part) {
 
 #macro AVO_FAKE_ALPHA 0.5 //How visible the fake shapes of "shapes" are
 
-///Changes the background: "carousel", "checker", "tunnel", "stars", "night", "rays", "diamonds", "shapes", "corridor", "dusk", or "" for the normal one
+///Changes the background: "carousel", "checker", "tunnel", "stars", "night", "rays", "diamonds", "shapes", "corridor", "dusk", "sunset", "vortex", or "" for the normal one
 function avo_background(style) {
 	with (objAvoBackground) {
 		alpha_goal = 0;
@@ -94,6 +94,66 @@ function avo_background_color() {
 
 		pulse = 1;
 	}
+}
+
+///Soft light around the player and around "area" ([left, top, right, bottom]) until the next attack.
+//"ghosts" is a list of steps: the player is also drawn where it was that many steps ago, so a few of them run after it
+function avo_light(color, area = undefined, ghosts = []) {
+	return avo_draw(layer_get_depth("Player") + 10, -1, function() {
+		gpu_set_blendmode(bm_add);
+
+		if (area != undefined) {
+			//Smaller and smaller rectangles on each other
+			draw_set_color(merge_color(c_black, color, 0.07));
+
+			for (var i = 1; i <= 8; i++) {
+				draw_roundrect_ext(area[0] - i * 3, area[1] - i * 3, area[2] + i * 3, area[3] + i * 3, i * 6, i * 6, false);
+			}
+		}
+
+		if (!objAvoController.dead && instance_exists(AVO_PLAYER)) {
+			draw_circle_color(AVO_PLAYER.x, AVO_PLAYER.y, 34, merge_color(c_black, color, 0.5), c_black, false);
+		}
+
+		gpu_set_blendmode(bm_normal);
+
+		//The oldest one first, the closer the more visible
+		for (var i = array_length(ghosts) - 1; i >= 0; i--) {
+			if (array_length(places) > ghosts[i]) {
+				var place = places[array_length(places) - 1 - ghosts[i]];
+				var ghost_alpha = lerp(0.85, 0.4, i / max(array_length(ghosts) - 1, 1));
+
+				//Not where the player is now, otherwise it would look like a shadow
+				if (point_distance(place.x, place.y, AVO_PLAYER.x, AVO_PLAYER.y) > 4) {
+					gpu_set_blendmode(bm_add);
+					draw_circle_color(place.x, place.y, 22, merge_color(c_black, color, 0.45 * ghost_alpha), c_black, false);
+					gpu_set_blendmode(bm_normal);
+					draw_sprite_ext(place.sprite, place.image, place.x, place.y, place.xscale, place.yscale, 0, c_white, ghost_alpha);
+
+					//The player is dark, so a bit of light on it
+					gpu_set_blendmode(bm_add);
+					draw_sprite_ext(place.sprite, place.image, place.x, place.y, place.xscale, place.yscale, 0, color, ghost_alpha * 0.6);
+					gpu_set_blendmode(bm_normal);
+				}
+			}
+		}
+	}, {color: color, area: area, ghosts: ghosts, places: []}, function() {
+		if (array_length(ghosts) == 0) {
+			return;
+		}
+
+		if (objAvoController.dead) {
+			places = [];
+		} else {
+			with (AVO_PLAYER) {
+				array_push(other.places, {x: x, y: y, sprite: sprite_index, image: image_index, xscale: xscale * sign(global.grav), yscale: image_yscale});
+			}
+
+			if (array_length(places) > ghosts[array_length(ghosts) - 1] + 1) {
+				array_delete(places, 0, 1);
+			}
+		}
+	});
 }
 
 ///Adds the second player on the other side of the room, or removes it

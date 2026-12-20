@@ -28,7 +28,7 @@ function avo_part_pre(timeline) {
 	pre_stuck = []; //Yellow cherries on the platform
 
 	pre_begin = function() {
-		if (!avo_scene(29, 2, "night")) {
+		if (!avo_scene(29, 2, "sunset")) {
 			return;
 		}
 
@@ -40,6 +40,7 @@ function avo_part_pre(timeline) {
 		//Close to one of the edges, there is only a moment to get off the platform
 		avo_move_player(AVO_INTRO_X + choose(-1, 1) * (AVO_PRE_HALF - 30), AVO_PRE_Y - 9);
 		pre_ball = avo_cherry(AVO_INTRO_X, 130, 0, 0, {scale: 2.4, color: #FF6060, glow: 2, fade: 8});
+		avo_light( #90C8FF, [AVO_INTRO_X - AVO_PRE_HALF, AVO_PRE_Y, AVO_INTRO_X + AVO_PRE_HALF, AVO_PRE_Y + 12], [9, 18, 27, 35]);
 	};
 
 	//3 red ones and 3 blue ones in turns, in the middle of the left and the right side they are red
@@ -170,7 +171,7 @@ function avo_part_pre(timeline) {
 
 		for (var side = -1; side <= 1; side += 2) {
 			for (var j = 0; j < 3; j++) {
-				avo_cherry(AVO_INTRO_X + side * (163 + 20 * j), 140 + 12 * (j % 2), 270, 8, {scale: 0.65, color: #FFA030, glow: 1.5});
+				avo_cherry(AVO_INTRO_X + side * (163 + 20 * j), 140 + 12 * (j % 2), 270, 8, {scale: 0.65, color: #FFA030, glow: 2});
 			}
 		}
 	});
@@ -268,7 +269,7 @@ function avo_part_shell(timeline) {
 			var spot = shell_ring[irandom(array_length(shell_ring) - 1)];
 
 			if (instance_exists(spot) && point_distance(spot.x, spot.y, AVO_PLAYER.x, AVO_PLAYER.y) > 70) {
-				avo_cherry(spot.x, spot.y, random(360), random_range(2, 3.5), {scale: 0.6, color: #F0A0FF, fade: 8});
+				avo_cherry(spot.x, spot.y, random(360), random_range(2, 3.5), {scale: 0.6, color: #F0A0FF, fade: 8, glow: 2});
 				count--;
 			}
 		}
@@ -314,13 +315,13 @@ function avo_part_shell(timeline) {
 			var height = AVO_SHELL_WAVE * random_range(0.4, 1) * (0.78 + 0.22 * dsin(pos * 2.6 + shell_wave_clock * 5));
 			var jump = sqrt(2 * AVO_SHELL_WAVE_GRAV * (height + 46));
 
-			var cherry = avo_cherry(wall_x ?? pos, wall_y ?? pos, dir, jump, {grav: AVO_SHELL_WAVE_GRAV, grav_dir: dir + 180, trail: 0, sprite: sprAvoBubbleViolet, life: ceil(2 * jump / AVO_SHELL_WAVE_GRAV)});
+			var cherry = avo_cherry(wall_x ?? pos, wall_y ?? pos, dir, jump, {grav: AVO_SHELL_WAVE_GRAV, grav_dir: dir + 180, trail: 0, glow: 1.8, tint: #1A0C34, sprite: sprAvoBubbleViolet, life: ceil(2 * jump / AVO_SHELL_WAVE_GRAV)});
 			cherry.depth += 1; //Behind the circle
 		}
 	};
 
 	shell_begin = function() {
-		if (avo_scene(31, -1, "stars")) {
+		if (avo_scene(31, -1, "vortex")) {
 			avo_vanish(objAvoCherry, 15);
 			avo_zoom(AVO_SHELL_ZOOM);
 			shell_wave_clock = 0;
@@ -328,6 +329,8 @@ function avo_part_shell(timeline) {
 			if (started_here) {
 				avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
 			}
+
+			avo_light( #80F0FF);
 		}
 	};
 	#endregion
@@ -422,7 +425,7 @@ function avo_part_shell(timeline) {
 			shell_begin();
 
 			if (array_length(shell_ring) > 0 && instance_exists(shell_ring[0])) {
-				avo_ring(shell_ring[0].orbit_x, shell_ring[0].orbit_y, 10, 4, random(360), 6, 0, {scale: 0.7, color: #F0A0FF});
+				avo_ring(shell_ring[0].orbit_x, shell_ring[0].orbit_y, 10, 4, random(360), 6, 0, {scale: 0.7, color: #F0A0FF, glow: 2});
 			}
 		});
 		#endregion

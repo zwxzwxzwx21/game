@@ -211,8 +211,6 @@ function avo_part_solids(timeline) {
 				count--;
 			}
 		}
-
-		avo_shake(3, 6);
 	});
 	#endregion
 
@@ -233,11 +231,6 @@ function avo_part_solids(timeline) {
 		}
 	});
 
-	timeline.at(avo_bar(27) + AVO_CUBE_WAIT, function() {
-		cube_begin();
-		avo_shake(6, 10);
-	});
-
 	timeline.beats(avo_bar(27, 2), AVO_BEAT / 2, 9, function() {
 		cube_begin();
 
@@ -249,8 +242,6 @@ function avo_part_solids(timeline) {
 				avo_cherry(corner.x, corner.y, random(360), 2.6, {scale: 0.6, fade: 8, color: #FFD0FF});
 			}
 		}
-
-		avo_shake(4, 7);
 	});
 	#endregion
 
@@ -258,7 +249,6 @@ function avo_part_solids(timeline) {
 	timeline.at(AVO_CUBE_END, function() {
 		cube_begin();
 		avo_evaporate();
-		avo_shake(6, 15);
 		avo_squares(14, 20, 1);
 	});
 	#endregion
