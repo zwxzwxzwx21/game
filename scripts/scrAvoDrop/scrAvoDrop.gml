@@ -1,7 +1,10 @@
 ///Attacks from 0:37 to 0:53, the list of them is at the top of scrAvoAttacks
 
-#region 0:37.0 - 0:46.2 Only the circle is safe, then it starts to move
+#region 0:37.0 - 0:46.2 Traces of the player blow up, then only the moving circle is safe
 #macro AVO_SAFE_RADIUS 105 //Of the moving circle
+#macro AVO_TRACE_COUNT 10 //Cherries in every blown up trace of the player
+#macro AVO_TRACE_SPEED 3.4
+#macro AVO_TRACE_WARN 34 //The circle around a trace starts this much bigger
 
 function avo_part_check(timeline) {
 	#region Setup
@@ -12,19 +15,18 @@ function avo_part_check(timeline) {
 	check_to = [AVO_INTRO_X, AVO_INTRO_Y];
 
 	check_begin = function() {
-		if (!avo_scene(20, -1, "stars")) {
+		if (!avo_scene(21, -1, "stars")) {
 			return;
 		}
 
 		avo_flash(14);
-		avo_evaporate();
 		avo_shake(8, 15);
 
 		if (started_here) {
 			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
 		}
 
-		check_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 30, AVO_MONO_RADIUS, 0, 0, 0, {scale: 0.8, glow: 2.5, fade: 4});
+		check_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 30, AVO_MONO_RADIUS, 0, 0, 0, {scale: 0.8, glow: 2.5, fade: 23});
 		avo_orbit(check_ring, AVO_INTRO_X, AVO_INTRO_Y, 0);
 		avo_orbit_turn(check_ring, 1.5);
 
@@ -38,11 +40,66 @@ function avo_part_check(timeline) {
 	};
 	#endregion
 
-	#region 4 beats: waves that only miss who is in the circle
-	timeline.beats(avo_bar(20), AVO_BEAT, 4, function(i) {
-		check_begin();
-		avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 90, AVO_MONO_RADIUS + 5, random(4), 13, 0, {color: avo_rainbow(i * 2), glow: 2});
-		avo_shake(6 + i * 2, 12);
+	#region 4 beats: on every fast beat a cherry stays where the player is, on the slow beats they blow up
+	trace_marks = [];
+
+	trace_begin = function() {
+		if (!avo_scene(20, -1, "stars")) {
+			return;
+		}
+
+		avo_flash(14);
+		avo_evaporate();
+		trace_marks = [];
+
+		if (started_here) {
+			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
+		}
+
+		//A circle around every trace closes on it until it blows up
+		avo_draw(AVO_DEPTH_BACK, -1, function() {
+			var marks = objAvoController.trace_marks;
+			draw_set_circle_precision(32);
+
+			for (var i = 0; i < array_length(marks); i++) {
+				var mark = marks[i];
+
+				if (!mark.done) {
+					var left = clamp((mark.blow - objAvoController.time) / (mark.blow - mark.made), 0, 1);
+					draw_set_alpha(0.3 + 0.6 * (1 - left));
+					draw_set_color(merge_color(c_white, mark.color, 1 - left));
+					draw_circle(mark.x, mark.y, 8 + AVO_TRACE_WARN * left, true);
+					draw_circle(mark.x, mark.y, 9 + AVO_TRACE_WARN * left, true);
+				}
+			}
+
+			draw_set_alpha(1);
+			draw_set_color(c_white);
+		});
+	};
+
+	//3 traces blow up together, each group has its own color
+	timeline.beats(avo_bar(20), AVO_SLOT, 9, function(i) {
+		trace_begin();
+		var group = min(i div 3, 2);
+		var color = [ #40E0FF, #FF50E0, #FFA030][group];
+		var place = avo_target();
+		var cherry = avo_cherry(place.x, place.y, 0, 0, {color: color, scale: 0.8, harmless: true, dim: 0.6, glow: 1.5, trail: 0});
+		array_push(trace_marks, {x: place.x, y: place.y, made: time, blow: avo_bar(20, 2.5 + 0.5 * group), group: group, color: color, cherry: cherry, done: false});
+	});
+
+	timeline.beats(avo_bar(20, 2.5), AVO_BEAT / 2, 3, function(i) {
+		trace_begin();
+
+		for (var j = 0; j < array_length(trace_marks); j++) {
+			var mark = trace_marks[j];
+
+			if (mark.group == i && !mark.done) {
+				mark.done = true;
+				instance_destroy(mark.cherry);
+				avo_ring(mark.x, mark.y, AVO_TRACE_COUNT, 4, random(360), AVO_TRACE_SPEED, 0, {color: mark.color, scale: 0.8, glow: 2});
+			}
+		}
 	});
 	#endregion
 
