@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrAvoChorus",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrAvoChorus",
+  "parent":{
+    "name":"Avoidance",
+    "path":"folders/Scripts/Avoidance.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

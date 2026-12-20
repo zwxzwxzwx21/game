@@ -19,10 +19,16 @@ cam_zoom = 1;
 cam_goal = 1;
 cam_x = target_x;
 cam_y = target_y;
+cam_wobble = 0; //How much the camera swings to the sides, in degrees
+cam_angle = 0;
 
 drawn = false; //Is anything of this try already on the screen
 part_now = 0; //Which part of the song is prepared, see avo_new_part
 room_empty = false;
+removed_blocks = []; //Platforms that can come back, see avo_remove_platforms
+removed_sprites = [];
+started_here = false; //Did this try start in the middle of the current part, see avo_scene
+small_player = false; //The player is a dot, see avo_small_player
 mono_side = undefined; //Color of the player while it matters, 0 is black and 1 is white
 global.controls_lock.shoot = false; //Shooting changes the color then
 

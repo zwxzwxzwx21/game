@@ -1,0 +1,648 @@
+///Attacks from 1:23 to 1:53, the list of them is at the top of scrAvoAttacks
+
+#region 1:23.1 - 1:26.8 Four hollow circles and one around the player
+#macro AVO_HOLLOW_RADIUS 46
+#macro AVO_GUARD_RADIUS 105 //Circle around the player
+#macro AVO_GUARD_COUNT 28
+
+function avo_part_hollow(timeline) {
+	#region Setup
+	hollow = []; //{angle, size, x, y, cherries} of every circle
+	guard = []; //The circle around the player
+
+	hollow_make = function(index) {
+		if (array_length(hollow) > index) {
+			return;
+		}
+
+		//The ones before it have to exist too, the song could have been started in the middle of it
+		if (index > 0) {
+			hollow_make(index - 1);
+		}
+
+		hollow[index] = {angle: 45 + 90 * index, angle_goal: 45 + 90 * index, size: 1, size_goal: 1, steps: 0, x: 0, y: 0, cherries: []};
+		hollow_place(hollow[index]);
+
+		var circle = hollow[index];
+		circle.cherries = avo_ring(circle.x, circle.y, 14, 10, 0, 0, 0, {scale: 0.85, color: #FF9030, glow: 2, fade: 6});
+		avo_orbit(circle.cherries, circle.x, circle.y, 2, AVO_HOLLOW_RADIUS, 12);
+	};
+
+	//They move on an ellipse that goes through the corners, so never through the middle
+	hollow_place = function(circle) {
+		circle.x = AVO_INTRO_X + dcos(circle.angle) * 410 * circle.size;
+		circle.y = AVO_INTRO_Y - dsin(circle.angle) * 274 * circle.size;
+	};
+
+	hollow_begin = function() {
+		if (!avo_scene(45, -1, "night")) {
+			return;
+		}
+
+		avo_flash(10);
+		avo_vanish(objAvoCherry, 10);
+
+		if (started_here) {
+			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
+		}
+	};
+
+	//Every circle goes further by the given angle, 180 is the place of the furthest one
+	hollow_turn = function(angle, size, steps) {
+		for (var i = 0; i < 4; i++) {
+			hollow_make(i);
+			hollow[i].angle_goal += angle;
+			hollow[i].size_goal = size;
+			hollow[i].steps = steps;
+		}
+	};
+
+	//Every circle shoots, not from a place next to the player
+	hollow_shoot = function(count, speed_min, speed_max, opts) {
+		for (var i = 0; i < array_length(hollow); i++) {
+			if (point_distance(hollow[i].x, hollow[i].y, objPlayer.x, objPlayer.y) < 100) {
+				continue;
+			}
+
+			var angle = random(360);
+
+			for (var j = 0; j < count; j++) {
+				avo_cherry(hollow[i].x, hollow[i].y, angle + 360 / count * j, random_range(speed_min, speed_max), opts);
+			}
+		}
+	};
+	#endregion
+
+	timeline.during(avo_bar(45), avo_bar(47) - 0.03, function() {
+		hollow_begin();
+
+		for (var i = 0; i < array_length(hollow); i++) {
+			var circle = hollow[i];
+
+			if (circle.steps > 0) {
+				circle.angle += (circle.angle_goal - circle.angle) / circle.steps;
+				circle.size += (circle.size_goal - circle.size) / circle.steps;
+				circle.steps--;
+				hollow_place(circle);
+				avo_orbit_move(circle.cherries, circle.x, circle.y);
+			}
+		}
+
+		//The circle around the player follows until it's shot
+		avo_orbit_move(guard, objPlayer.x, objPlayer.y);
+	});
+
+	#region Bar 45: circles in the corners, their cherries make a circle around the player that explodes in quarters
+	timeline.beats(avo_bar(45), AVO_SLOT, 4, function(i) {
+		hollow_begin();
+		hollow_make(i);
+		avo_shake(4, 5);
+	});
+
+	timeline.beats(avo_bar(45, 1), AVO_SLOT, 4, function(i) {
+		hollow_begin();
+
+		for (var j = 0; j < 4; j++) {
+			hollow_make(j);
+		}
+
+		//Each time every circle sends a part of the one around the player
+		for (var j = i; j < AVO_GUARD_COUNT; j += 4) {
+			var from = hollow[j % 4];
+			var angle = 360 / AVO_GUARD_COUNT * j;
+			var cherry = avo_cherry(from.x, from.y, 0, 0, {scale: 0.75, color: c_yellow, glow: 2, harmless: true, dim: 0.6});
+			avo_orbit([cherry], objPlayer.x, objPlayer.y, 0, AVO_GUARD_RADIUS, 12);
+			cherry.orbit_goal_angle = angle;
+			array_push(guard, cherry);
+		}
+	});
+
+	//They take their places on the circle smoothly
+	timeline.during(avo_bar(45, 1), avo_bar(45, 2.4), function() {
+		for (var i = 0; i < array_length(guard); i++) {
+			with (guard[i]) {
+				orbit_angle += angle_difference(orbit_goal_angle, orbit_angle) * 0.25;
+			}
+		}
+	});
+
+	timeline.beats(avo_bar(45, 2), AVO_BEAT / 4, 2, function() {
+		hollow_begin();
+		hollow_shoot(7, 4, 4, {scale: 0.65, color: #FF9030});
+		avo_shake(4, 6);
+	});
+
+	timeline.beats(avo_bar(45, 2.5), AVO_SLOT, 4, function(i) {
+		hollow_begin();
+
+		//One quarter of it, a bit of randomness in speed, they bounce once
+		for (var j = 0; j < array_length(guard); j++) {
+			if (floor(guard[j].orbit_goal_angle / 90) == i) {
+				guard[j].harmless = false;
+				avo_orbit_release([guard[j]], 4, 7, {bounces: 1, area: [32, 32, 768, 576]});
+			}
+		}
+
+		avo_shake(5, 6);
+	});
+
+	//The circles change places with the furthest ones
+	timeline.at(avo_bar(45, 3.5), function() {
+		hollow_begin();
+		hollow_turn(180, 1, 22);
+		hollow_shoot(8, 2.5, 4.5, {scale: 0.65, color: #FFC060});
+		avo_shake(6, 8);
+	});
+	#endregion
+
+	#region Bar 46: waves from the walls, curved waves, then the circles go around twice
+	timeline.beats(avo_bar(46), AVO_BEAT / 2, 2, function(i) {
+		hollow_begin();
+
+		for (var j = 0; j < 5; j++) {
+			var start_y = 60 + 85 * j + 40 * i;
+			avo_cherry(40, start_y, 20, random_range(5, 7.5), {scale: 0.75, color: #FF5040, grav: 0.16});
+			avo_cherry(760, start_y, 160, random_range(5, 7.5), {scale: 0.75, color: #FF5040, grav: 0.16});
+		}
+
+		avo_shake(5, 8);
+	});
+
+	timeline.at(avo_bar(46), function() {
+		hollow_begin();
+		hollow_turn(0, 0.75, 42);
+	});
+
+	timeline.beats(avo_bar(46, 1), AVO_SLOT, 4, function(i) {
+		hollow_begin();
+
+		if (array_length(hollow) > i) {
+			var from = hollow[i];
+
+			for (var j = 0; j < 3; j++) {
+				avo_cherry(from.x, from.y, avo_aim_curved(from.x, from.y, 0.7, 4) + (j - 1) * 20, 4, {scale: 0.7, color: #60FFB0, curve: 0.7, life: 140});
+			}
+		}
+
+		avo_shake(4, 5);
+	});
+
+	//Red line where the huge circle is going to appear, whoever stays inside dies
+	timeline.at(avo_bar(46, 2), function() {
+		hollow_begin();
+
+		avo_draw(AVO_DEPTH_FRONT, 48, function() {
+			draw_set_color(#FF4060);
+			draw_set_alpha(0.35 + 0.35 * dsin(clock * 31));
+
+			for (var dir = 0; dir < 360; dir += 12) {
+				draw_line_width(AVO_INTRO_X + lengthdir_x(AVO_MOON_BIG, dir), AVO_INTRO_Y + lengthdir_y(AVO_MOON_BIG, dir), AVO_INTRO_X + lengthdir_x(AVO_MOON_BIG, dir + 7), AVO_INTRO_Y + lengthdir_y(AVO_MOON_BIG, dir + 7), 4);
+			}
+		});
+	});
+
+	//The last two times they also go away, so there is a way to the corners
+	timeline.beats(avo_bar(46, 2), AVO_BEAT / 2, 4, function(i) {
+		hollow_begin();
+		hollow_turn(90, [0.75, 0.75, 1.1, 1.6][i], 11);
+		hollow_shoot(5, 2, 4, {scale: 0.65, color: c_yellow});
+		avo_shake(6, 8);
+	});
+	#endregion
+}
+#endregion
+
+#region 1:26.8 - 1:32.4 One huge circle that goes around the screen and ends as a fountain
+#macro AVO_MOON_BIG 205 //Radius at the start
+#macro AVO_MOON_SMALL 125 //Radius after it gets smaller
+#macro AVO_MOON_LEFT 165 //Where it goes up, it goes down in the same place on the other side
+
+function avo_part_moon(timeline) {
+	#region Setup
+	moon = []; //Cherries of the circle
+	moon_x = AVO_INTRO_X;
+	moon_y = AVO_INTRO_Y;
+	moon_radius = AVO_MOON_BIG;
+
+	moon_begin = function() {
+		if (!avo_scene(47, -1, "stars")) {
+			return;
+		}
+
+		avo_flash(16);
+		avo_vanish(objAvoCherry, 10);
+
+		if (started_here) {
+			avo_move_player(70, 110);
+		}
+
+		//Full of cherries, so it can't be gone through. They are further apart when it's big
+		for (var i = 0; i < 5; i++) {
+			var count = 12 + 12 * i;
+			var ring = avo_ring(moon_x, moon_y, count, moon_radius * (i + 1) / 5, 7 * i, 0, 0, {scale: 1.3 - 0.06 * i, color: make_color_hsv(150 + 12 * i, 170, 255), glow: (i == 4) ? 2.2 : 0, harmless: true, dim: 0.5});
+			avo_orbit(ring, moon_x, moon_y, (i % 2 == 0) ? 1 : -1);
+
+			for (var j = 0; j < count; j++) {
+				ring[j].moon_part = (i + 1) / 5;
+			}
+
+			moon = array_concat(moon, ring);
+		}
+	};
+
+	moon_place = function(x, y, radius) {
+		moon_x = x;
+		moon_y = y;
+		moon_radius = radius;
+
+		for (var i = 0; i < array_length(moon); i++) {
+			with (moon[i]) {
+				orbit_x = x;
+				orbit_y = y;
+				orbit_radius = radius * moon_part;
+				orbit_steps = 0;
+				image_xscale = 1.1 * radius / AVO_MOON_BIG + 0.15;
+			}
+		}
+	};
+	#endregion
+
+	#region Down, up on the left, down on the right, and up in the middle
+	timeline.during(avo_bar(47), avo_bar(51) - 0.03, function() {
+		moon_begin();
+
+		var bar = (time - avo_bar(0)) / (AVO_BEAT * 4);
+
+		if (bar < 48) {
+			var part = clamp((bar - 47.35) / 0.6, 0, 1);
+			moon_place(AVO_INTRO_X, AVO_INTRO_Y + 560 * part * part, lerp(AVO_MOON_BIG, AVO_MOON_SMALL, part));
+
+			//A short warning first
+			for (var i = 0; i < array_length(moon); i++) {
+				moon[i].harmless = (bar < 47.3);
+			}
+		} else if (bar < 48.5) {
+			moon_place(AVO_MOON_LEFT, lerp(770, -165, (bar - 48) * 2), AVO_MOON_SMALL);
+		} else if (bar < 49) {
+			moon_place(800 - AVO_MOON_LEFT, lerp(-165, 770, (bar - 48.5) * 2), AVO_MOON_SMALL);
+		} else {
+			var part = clamp((bar - 49) / 0.25, 0, 1);
+			moon_place(AVO_INTRO_X, lerp(790, 640, part) + 8 * dsin(time * 400), AVO_MOON_SMALL);
+		}
+	});
+
+	//It's clear where it's going to be
+	timeline.at(avo_bar(47, 1), function() {
+		moon_begin();
+		moon_arrow(AVO_MOON_LEFT, 540, 90, 70);
+	});
+
+	timeline.at(avo_bar(48, 1), function() {
+		moon_begin();
+		moon_arrow(800 - AVO_MOON_LEFT, 70, 270, 26);
+	});
+
+	moon_arrow = function(x, y, dir, steps) {
+		avo_draw(AVO_DEPTH_FRONT, steps, function() {
+			draw_set_alpha(0.5 + 0.5 * dsin(clock * 45));
+			draw_set_color(#80D0FF);
+
+			for (var i = 0; i < 3; i++) {
+				var tip_x = arrow_x + lengthdir_x(26 * i, dir);
+				var tip_y = arrow_y + lengthdir_y(26 * i, dir);
+				draw_line_width(tip_x, tip_y, tip_x + lengthdir_x(36, dir + 140), tip_y + lengthdir_y(36, dir + 140), 6);
+				draw_line_width(tip_x, tip_y, tip_x + lengthdir_x(36, dir - 140), tip_y + lengthdir_y(36, dir - 140), 6);
+			}
+		}, {arrow_x: x, arrow_y: y, dir: dir});
+	};
+	#endregion
+
+	#region Small cherries that fall off it
+	timeline.beats(avo_bar(47, 1), AVO_BEAT / 2, 14, function() {
+		moon_begin();
+
+		if (moon_y > -100 && moon_y < 700) {
+			repeat (5) {
+				var dir = random(360);
+				avo_cherry(moon_x + lengthdir_x(moon_radius, dir), clamp(moon_y + lengthdir_y(moon_radius, dir), 40, 568), dir, random_range(1.5, 3), {scale: 0.6, color: c_white, fade: 8, grav: 0.02});
+			}
+		}
+
+		avo_shake(4, 7);
+	});
+	#endregion
+
+	#region Fountain
+	timeline.every(avo_bar(49, 1), avo_bar(50, 3), 0.06, function(i) {
+		moon_begin();
+		avo_fountain(AVO_INTRO_X + random_range(-60, 60), 520, 2, 90 + 18 * dsin(i * 14), 44, 9, 15, 0.22, {scale: 0.8, color: make_color_hsv(150 + random(60), 180, 255)});
+
+		if (i % 8 == 0) {
+			avo_shake(4, 6);
+		}
+	});
+	#endregion
+}
+#endregion
+
+#region 1:34.2 - 1:37.9 Rows of very big cherries at the top and at the bottom
+#macro AVO_GIANTS 7 //In each row
+
+function avo_part_giants(timeline) {
+	#region Setup
+	giants = []; //First the top row, then the bottom one
+	giants_ring = [];
+	giants_kinds = [[ #50FF60, 0, 3], [ #50F0FF, 0.6, 3], [ #FF4050, 0.9, 5.5], [ #FFA030, 0, 5.5]]; //Color, curve and speed
+
+	giants_begin = function() {
+		if (!avo_scene(51, -1, "tunnel")) {
+			return;
+		}
+
+		avo_flash(14);
+		avo_vanish(objAvoCherry, 12);
+		moon = [];
+
+		if (started_here) {
+			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
+		}
+
+		for (var i = 0; i < AVO_GIANTS * 2; i++) {
+			giants[i] = avo_cherry(70 + 110 * (i % AVO_GIANTS), (i < AVO_GIANTS) ? 62 : 546, 0, 0, {scale: 3.6, color: #FF9030, fade: 10, glow: 1.6});
+			giants[i].giant_y = giants[i].y;
+		}
+	};
+
+	//One of the big ones shoots at the player, the color tells how it flies
+	giants_shoot = function(index, count, spread) {
+		if (index >= array_length(giants) || !instance_exists(giants[index])) {
+			return;
+		}
+
+		var giant = giants[index];
+		var kind = giants_kinds[irandom(3)];
+		var curve = kind[1] * choose(-1, 1);
+
+		for (var i = 0; i < count; i++) {
+			var offset = (count > 1) ? (i / (count - 1) - 0.5) * spread : 0;
+			avo_cherry(giant.x, giant.y, avo_aim_curved(giant.x, giant.y, curve, kind[2]) + offset, kind[2], {scale: 0.7, color: kind[0], curve: curve, life: 170, glow: 2});
+		}
+
+		giant.image_xscale = 4.2; //It jumps a bit when it shoots
+	};
+
+	//Splash when a big one gets smaller or disappears
+	giants_splash = function(giant, count) {
+		var up = (giant.y < AVO_INTRO_Y) ? 270 : 90;
+		avo_fountain(giant.x, giant.y, count, up, 120, 3, 7, 0.1, {scale: 0.6, color: #FFD080});
+	};
+	#endregion
+
+	timeline.during(avo_bar(51), avo_bar(53) - 0.03, function() {
+		giants_begin();
+
+		for (var i = 0; i < array_length(giants); i++) {
+			with (giants[i]) {
+				y = giant_y + 12 * dsin(other.time * 200 + i * 40);
+				image_xscale += (3.6 - image_xscale) * 0.1;
+			}
+		}
+
+		avo_orbit_move(giants_ring, AVO_INTRO_X, AVO_INTRO_Y);
+	});
+
+	#region A wave from the left to the right, then 4 groups splash
+	timeline.beats(avo_bar(51), AVO_SLOT, 7, function(i) {
+		giants_begin();
+		giants_shoot(i, 1, 0);
+		giants_shoot(i + AVO_GIANTS, 1, 0);
+		avo_shake(3, 5);
+	});
+
+	timeline.beats(avo_bar(51, 2), AVO_BEAT / 2, 4, function(group) {
+		giants_begin();
+
+		for (var i = group; i < array_length(giants); i += 4) {
+			if (instance_exists(giants[i])) {
+				giants_splash(giants[i], 4);
+				giants[i].image_xscale = 2;
+			}
+		}
+
+		avo_shake(5, 7);
+	});
+	#endregion
+
+	#region A circle closes the player in the middle, the big ones shoot and then disappear one by one
+	timeline.at(avo_bar(52), function() {
+		giants_begin();
+		avo_flash(10);
+		giants_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 60, 430, 0, 0, 0, {scale: 0.85, color: #FFC040, glow: 2, harmless: true, dim: 0.6});
+		avo_orbit(giants_ring, AVO_INTRO_X, AVO_INTRO_Y, 1.5, 170, 24);
+
+		//Whoever is too far away would be outside of it
+		if (point_distance(objPlayer.x, objPlayer.y, AVO_INTRO_X, AVO_INTRO_Y) > 130) {
+			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
+		}
+	});
+
+	timeline.at(avo_bar(52, 1), function() {
+		giants_begin();
+
+		for (var i = 0; i < array_length(giants_ring); i++) {
+			giants_ring[i].harmless = false;
+		}
+	});
+
+	timeline.beats(avo_bar(52, 0.5), AVO_SLOT, 14, function(i) {
+		giants_begin();
+
+		//First the bottom row, then the top one
+		var index = (i + AVO_GIANTS) % (AVO_GIANTS * 2);
+
+		if (i % 2 == 0) {
+			giants_shoot(index, 2, 30);
+		}
+
+		if (index < array_length(giants) && instance_exists(giants[index])) {
+			giants_splash(giants[index], 5);
+			avo_vanish(giants[index], 5);
+		}
+
+		avo_shake(4, 5);
+	});
+
+	timeline.at(avo_bar(52, 2), function() {
+		giants_begin();
+		avo_orbit_radius(giants_ring, 130, 40);
+	});
+	#endregion
+}
+#endregion
+
+#region 1:37.9 - 1:49.0 The player is in a circle that moves with the keys and gets smaller
+#macro AVO_LOCK_COUNT 44
+
+function avo_part_lock(timeline) {
+	#region Setup
+	lock_ring = [];
+	lock_x = AVO_INTRO_X;
+	lock_y = AVO_INTRO_Y;
+	lock_dx = 0; //How far the middle is from the player
+	lock_dy = 0;
+	lock_radius = 175;
+	lock_goal = 175;
+
+	lock_begin = function() {
+		if (!avo_scene(53, -1, "tunnel")) {
+			return;
+		}
+
+		avo_flash(14);
+		avo_vanish(objAvoCherry, 8);
+		avo_zoom(1.25);
+		cam_wobble = 4;
+
+		if (started_here) {
+			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
+		}
+
+		lock_x = AVO_INTRO_X;
+		lock_y = AVO_INTRO_Y;
+
+		//The same size at every start
+		lock_goal = lerp(175, 105, clamp((time - avo_bar(53)) / (AVO_BEAT * 20), 0, 1));
+		lock_radius = lock_goal + 120;
+		lock_ring = avo_ring(lock_x, lock_y, AVO_LOCK_COUNT, lock_radius, 0, 0, 0, {scale: 0.9, color: #FF60C0, glow: 2, fade: 20});
+		avo_orbit(lock_ring, lock_x, lock_y, 1);
+	};
+	#endregion
+
+	#region The circle
+	timeline.during(avo_bar(53), avo_bar(58, 3) - 0.03, function() {
+		lock_begin();
+
+		//It goes where the player goes but further: to the sides with the arrows, up with every jump, down when falling
+		var side = (is_held(global.controls.right) ? 1 : 0) - (is_held(global.controls.left) ? 1 : 0);
+		lock_dx = clamp(lock_dx + side * 0.9 - lock_dx * 0.012, -45, 45);
+		lock_dy = clamp(lock_dy + sign(objPlayer.vspd) * 0.9 - lock_dy * 0.012, -45, 45);
+
+		//The middle of the room pulls it back, otherwise it would end up in a corner
+		lock_x = clamp(lerp(lock_x, objPlayer.x + lock_dx, 0.07), 32 + lock_radius * 0.85, 768 - lock_radius * 0.85);
+		lock_y = clamp(lerp(lock_y, objPlayer.y + lock_dy, 0.07), 32 + lock_radius * 0.85, 576 - lock_radius * 0.85);
+
+		if (time < avo_bar(58)) {
+			lock_goal -= 70 / (AVO_BEAT * 20 * 50);
+		}
+
+		lock_radius = lerp(lock_radius, lock_goal, 0.12);
+
+		//All of its cherries grow on every beat
+		var pulse = 1 - frac((time - AVO_FIRST_BEAT) / AVO_BEAT);
+
+		for (var i = 0; i < array_length(lock_ring); i++) {
+			with (lock_ring[i]) {
+				orbit_x = other.lock_x;
+				orbit_y = other.lock_y;
+				orbit_radius = other.lock_radius;
+				orbit_steps = 0;
+				image_xscale = 0.75 + 0.45 * pulse * pulse;
+				image_blend = make_color_hsv((other.time * 60 + i * 255 / AVO_LOCK_COUNT * 2) % 256, 170, 255);
+			}
+		}
+	});
+	#endregion
+
+	#region Every cherry of the circle lets a small one go, most of them fly outwards
+	timeline.beats(avo_bar(53, 2), AVO_BEAT * 2, 9, function(i) {
+		lock_begin();
+
+		for (var j = i % 2; j < array_length(lock_ring); j += 2) {
+			with (lock_ring[j]) {
+				var inside = (j % 12 == i % 12);
+				avo_cherry(x, y, orbit_angle + ((inside) ? 180 + random_range(-45, 45) : random_range(-70, 70)), random_range(1.8, 3), {scale: 0.55, color: c_white, glow: 2});
+			}
+		}
+
+		avo_shake(6, 12);
+	});
+
+	//Something aimed in between
+	timeline.beats(avo_bar(54), AVO_BEAT * 2, 8, function() {
+		lock_begin();
+
+		if (array_length(lock_ring) > 0) {
+			with (lock_ring[irandom(array_length(lock_ring) - 1)]) {
+				avo_fan(x, y, 2, avo_aim(x, y), 24, 2.6, {scale: 0.65, color: #FFE040, glow: 2});
+			}
+		}
+	});
+	#endregion
+
+	#region Last 3 beats: smaller, even smaller, and then it dissolves
+	timeline.beats(avo_bar(58, 1), AVO_BEAT, 2, function(i) {
+		lock_begin();
+		lock_goal = (i == 0) ? 82 : 60;
+		avo_shake(8, 12);
+	});
+
+	timeline.at(avo_bar(58, 3), function() {
+		lock_begin();
+
+		for (var i = 0; i < array_length(lock_ring); i++) {
+			with (lock_ring[i]) {
+				orbiting = false;
+				harmless = true;
+				image_blend = c_white;
+				direction = random(360);
+				speed = random_range(1, 4);
+				grow = 0.07;
+				avo_vanish(id, 45);
+			}
+		}
+
+		avo_shake(10, 20);
+	});
+	#endregion
+}
+#endregion
+
+#region 1:49.0 - 1:52.7 The camera comes closer 3 times and everything gets white
+function avo_part_whiten(timeline) {
+	whiten_begin = function() {
+		if (!avo_scene(59, 2, "stars")) {
+			return;
+		}
+
+		avo_vanish(objAvoCherry, 20);
+
+		if (started_here) {
+			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
+		}
+
+		avo_draw(AVO_DEPTH_FRONT - 10, -1, function() {
+			white = lerp(white, objAvoController.whiten_goal, 0.1);
+			gpu_set_blendmode(bm_add);
+			draw_set_alpha(white);
+			draw_rectangle(-100, -100, room_width + 100, room_height + 100, false);
+			gpu_set_blendmode(bm_normal);
+		}, {white: 0});
+	};
+
+	whiten_goal = 0;
+
+	timeline.at(avo_bar(59), function() {
+		whiten_begin();
+	});
+
+	timeline.beats(avo_bar(59), AVO_BEAT * 2, 4, function(i) {
+		whiten_begin();
+		whiten_goal = [0.15, 0.35, 0.6, 1][i];
+		avo_zoom([1.4, 1.9, 2.6, 3.4][i]);
+		avo_shake(5, 10);
+
+		//Harmless light around the player
+		avo_ring(objPlayer.x, objPlayer.y, 20, 10, random(18), 5, 0, {scale: 0.5, color: c_white, harmless: true, dim: 0.8, life: 25, glow: 3});
+	});
+}
+#endregion

@@ -697,44 +697,7 @@ function avo_part_numbers(timeline) {
 	//The closest grey cherries fly to their places in the digit
 	numbers_make = function(index) {
 		var color = [c_red, c_yellow, c_lime][index];
-		var lines = numbers_digits[index];
-
-		for (var i = 0; i < array_length(lines); i++) {
-			var line = lines[i];
-			var count = round(point_distance(line[0] * AVO_NUMBERS_W, line[1] * AVO_NUMBERS_H, line[2] * AVO_NUMBERS_W, line[3] * AVO_NUMBERS_H) / AVO_NUMBERS_GAP);
-
-			for (var j = 0; j <= count; j++) {
-				var goal_x = AVO_INTRO_X + (index - 1) * 120 + (lerp(line[0], line[2], j / count) - 0.5) * AVO_NUMBERS_W;
-				var goal_y = 82 + lerp(line[1], line[3], j / count) * AVO_NUMBERS_H;
-				var best = -1;
-				var best_dist = infinity;
-
-				for (var k = 0; k < array_length(numbers_pool); k++) {
-					var dist = instance_exists(numbers_pool[k]) ? point_distance(numbers_pool[k].x, numbers_pool[k].y, goal_x, goal_y) : infinity;
-
-					if (dist < best_dist) {
-						best = k;
-						best_dist = dist;
-					}
-				}
-
-				if (best == -1) {
-					return;
-				}
-
-				var cherry = numbers_pool[best];
-				array_delete(numbers_pool, best, 1);
-				array_push(numbers_used, cherry);
-				avo_fly_to(cherry, goal_x, goal_y, 5, true);
-
-				with (cherry) {
-					harmless = false;
-					image_blend = color;
-					image_xscale = 0.75;
-					image_yscale = 0.75;
-				}
-			}
-		}
+		numbers_used = array_concat(numbers_used, avo_write(numbers_pool, numbers_digits[index], AVO_INTRO_X + (index - 1) * 120, 82 + AVO_NUMBERS_H / 2, AVO_NUMBERS_W, AVO_NUMBERS_H, AVO_NUMBERS_GAP, color, 5));
 	};
 	#endregion
 
@@ -1065,23 +1028,6 @@ function avo_part_mono(timeline) {
 		}
 
 		avo_shake(4, 7);
-	});
-	#endregion
-
-	#region The end of it
-	timeline.at(avo_bar(20), function() {
-		if (avo_new_part(20)) {
-			avo_mono(undefined);
-			avo_flash(14);
-			avo_background("");
-			avo_evaporate();
-			instance_destroy(objAvoBox);
-			objPlayer.jump_total = 2;
-			objPlayer.run_speed = 3;
-
-			reset_jumps();
-			avo_shake(8, 15);
-		}
 	});
 	#endregion
 }

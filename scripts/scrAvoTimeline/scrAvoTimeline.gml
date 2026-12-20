@@ -68,7 +68,8 @@ function AvoTimeline(owner) constructor {
 	}
 
 	static update = function(time) {
-		while (next_cue < array_length(cues) && cues[next_cue].time <= time) {
+		//Any of them can kill the player, then the rest doesn't run anymore
+		while (next_cue < array_length(cues) && cues[next_cue].time <= time && instance_exists(objPlayer)) {
 			var cue = cues[next_cue++];
 			cue.func(cue.arg);
 		}
@@ -76,7 +77,7 @@ function AvoTimeline(owner) constructor {
 		for (var i = 0; i < array_length(spans); i++) {
 			var span = spans[i];
 
-			if (time >= span.from && time <= span.to) {
+			if (time >= span.from && time <= span.to && instance_exists(objPlayer)) {
 				span.func((time - span.from) / (span.to - span.from));
 			}
 		}

@@ -260,3 +260,50 @@ function avo_points_heart(count) {
 	return points;
 }
 #endregion
+
+#region Writing
+///The closest cherries from "pool" fly to lines that make a letter or a digit, they leave the pool and are returned.
+//"lines" are [x1, y1, x2, y2] from 0 to 1, "x" and "y" are the middle of the letter, "gap" is the space between cherries
+function avo_write(pool, lines, x, y, width, height, gap, color, steps) {
+	var used = [];
+
+	for (var i = 0; i < array_length(lines); i++) {
+		var line = lines[i];
+		var count = max(round(point_distance(line[0] * width, line[1] * height, line[2] * width, line[3] * height) / gap), 1);
+
+		for (var j = 0; j <= count; j++) {
+			var goal_x = x + (lerp(line[0], line[2], j / count) - 0.5) * width;
+			var goal_y = y + (lerp(line[1], line[3], j / count) - 0.5) * height;
+			var best = -1;
+			var best_dist = infinity;
+
+			for (var k = 0; k < array_length(pool); k++) {
+				var dist = instance_exists(pool[k]) ? point_distance(pool[k].x, pool[k].y, goal_x, goal_y) : infinity;
+
+				if (dist < best_dist) {
+					best = k;
+					best_dist = dist;
+				}
+			}
+
+			if (best == -1) {
+				return used;
+			}
+
+			var cherry = pool[best];
+			array_delete(pool, best, 1);
+			array_push(used, cherry);
+			avo_fly_to(cherry, goal_x, goal_y, steps, true);
+
+			with (cherry) {
+				harmless = false;
+				image_blend = color;
+				image_xscale = 0.75;
+				image_yscale = 0.75;
+			}
+		}
+	}
+
+	return used;
+}
+#endregion

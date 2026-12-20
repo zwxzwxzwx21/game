@@ -13,7 +13,7 @@ if (vanish > 0) {
 		harmless = (side == objAvoController.mono_side);
 	}
 
-	var alpha_max = (harmless) ? AVO_HARMLESS_ALPHA : 1;
+	var alpha_max = (harmless) ? dim : 1;
 
 	if (move_steps > 0 && move_ghost) {
 		alpha_max = 0.5;

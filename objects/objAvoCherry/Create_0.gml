@@ -11,6 +11,7 @@ travel = 0;
 fade = 0;
 life = -1;
 harmless = false;
+dim = AVO_HARMLESS_ALPHA; //How visible it is while it's harmless
 vanish = 0;
 full_speed = 0;
 

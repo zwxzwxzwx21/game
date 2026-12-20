@@ -20,6 +20,7 @@
 //	fade		steps of fading in, it can't kill until it's fully visible
 //	life		steps until it fades out
 //	harmless	never kills (looks the same)
+//	dim			how visible it is while it's harmless, 0.3 is see-through
 //	area		[left, top, right, bottom] to bounce off or disappear at, the whole room by default
 //	wrap		true to come back on the other side of the area
 //	glow		light around it, 2 reaches twice as far as the cherry
@@ -70,6 +71,7 @@ function avo_cherry_options(opts) {
 			case "fade": fade = value; image_alpha = 0; break;
 			case "life": life = value; break;
 			case "harmless": harmless = value; break;
+			case "dim": dim = value; break;
 			case "area": area = value; break;
 			case "wrap": wrap = value; break;
 			case "glow": glow = value; break;
@@ -83,7 +85,7 @@ function avo_cherry_options(opts) {
 	}
 
 	if (harmless) {
-		image_alpha = min(image_alpha, AVO_HARMLESS_ALPHA);
+		image_alpha = min(image_alpha, dim);
 	}
 
 	if (wait > 0) {

@@ -1,23 +1,28 @@
 ///All the attacks of the avoidance, one function for each part of the song
 //
 //Parts of the song and the bar each one starts at, use them with avo_bar:
-//	bar 0	0:00.05		intro				bar 45	1:23.13		hollow circles
-//	bar 1	0:01.90		3 parts				bar 53	1:37.90		shrinking circle
-//	bar 4	0:07.44		small shapes		bar 59	1:48.97		transition
-//	bar 5	0:09.28		verse 1				bar 61	1:52.67		chase
-//	bar 9	0:16.67		carousel			bar 65	2:00.05		arcade
-//	bar 13	0:24.05		rectangles			bar 69	2:07.44		break
-//	bar 16	0:29.59		1 2 3				bar 70	2:09.28		big cherries
-//	bar 17	0:31.44		colored circle		bar 77	2:22.20		split screen
-//	bar 18	0:33.28		rainbow				bar 81	2:29.59		ending
-//	bar 19	0:35.13		black and white
-//	bar 20	0:36.97		(no idea yet)
-//	bar 25	0:46.20		sphere
-//	bar 29	0:53.59		pre chorus
-//	bar 31	0:57.28		(no idea yet)
-//	bar 33	1:00.97		hardening circles
-//	bar 36	1:06.51		fast bullets
-//	bar 37	1:08.36		(no idea yet)
+//	scrAvoAttacks							scrAvoChorus
+//	bar 0	0:00.05		intro				bar 29	0:53.59		platform and the big cherry
+//	bar 1	0:01.90		3 parts				bar 31	0:57.28		circle around the player
+//	scrAvoVerse								bar 33	1:00.97		get into the circles
+//	bar 4	0:07.44		small shapes		bar 36	1:06.51		rain, GO!
+//	bar 5	0:09.28		verse 1				bar 37	1:08.36		flower
+//	bar 9	0:16.67		carousel			bar 39	1:12.05		walls
+//	bar 13	0:24.05		rectangles			bar 41	1:15.74		waves
+//	bar 16	0:29.59		1 2 3				bar 43	1:19.44		beams
+//	bar 17	0:31.44		colored circle		scrAvoFinal
+//	bar 18	0:33.28		rainbow				bar 61	1:52.67		chasing a crystal
+//	bar 19	0:35.13		black and white		bar 65	2:00.05		arcade machine
+//	scrAvoDrop								bar 69	2:07.44		break
+//	bar 20	0:36.97		safe circle			bar 70	2:09.28		big cherries
+//	bar 25	0:46.20		ball in 3D			bar 77	2:22.20		split screen
+//	bar 27	0:49.90		cube in 3D			bar 81	2:29.59		ending
+//	scrAvoCircles
+//	bar 45	1:23.13		hollow circles
+//	bar 47	1:26.82		huge circle
+//	bar 51	1:34.20		rows of big cherries
+//	bar 53	1:37.90		shrinking circle
+//	bar 59	1:48.97		transition
 
 ///Called once by objAvoController. Time is in seconds of the song, below 0 is before it starts
 function avo_build_timeline(timeline) {
@@ -33,6 +38,32 @@ function avo_build_timeline(timeline) {
 	avo_part_colors(timeline);
 	avo_part_rainbow(timeline);
 	avo_part_mono(timeline);
+
+	//scrAvoDrop
+	avo_part_check(timeline);
+	avo_part_solids(timeline);
+
+	//scrAvoChorus
+	avo_part_pre(timeline);
+	avo_part_shell(timeline);
+	avo_part_zones(timeline);
+	avo_part_rain(timeline);
+	avo_part_chorus(timeline);
+
+	//scrAvoCircles
+	avo_part_hollow(timeline);
+	avo_part_moon(timeline);
+	avo_part_giants(timeline);
+	avo_part_lock(timeline);
+	avo_part_whiten(timeline);
+
+	//scrAvoFinal
+	avo_part_chase(timeline);
+	avo_part_arcade(timeline);
+	avo_part_break(timeline);
+	avo_part_big(timeline);
+	avo_part_split(timeline);
+	avo_part_ending(timeline);
 }
 
 ///Called at the beginning of every attack, true when it's the first one of its part.

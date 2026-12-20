@@ -53,7 +53,7 @@ function avo_cloud_sprite() {
 	return sprite;
 }
 
-///Changes the background: "carousel", "checker", or "" for the normal one
+///Changes the background: "carousel", "checker", "tunnel", "stars", "night", or "" for the normal one
 function avo_background(style) {
 	with (objAvoBackground) {
 		alpha_goal = 0;

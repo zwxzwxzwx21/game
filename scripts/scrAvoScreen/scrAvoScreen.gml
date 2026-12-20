@@ -106,10 +106,14 @@ function avo_move_player(x, y) {
 	avo_effects().marker = 15;
 }
 
-///Removes every platform, only the walls around the room stay
+///Removes every platform, only the walls around the room stay. avo_restore_platforms can bring them back
 function avo_remove_platforms() {
+	removed_blocks = [];
+	removed_sprites = [];
+
 	with (objBlock) {
 		if (bbox_left >= 32 && bbox_top >= 32 && bbox_right < room_width - 32 && bbox_bottom < room_height - 32) {
+			array_push(other.removed_blocks, [x, y, image_xscale, image_yscale]);
 			instance_destroy();
 		}
 	}
@@ -123,8 +127,30 @@ function avo_remove_platforms() {
 			var element_y = layer_sprite_get_y(elements[i]);
 
 			if (element_x >= 32 && element_y >= 32 && element_x < room_width - 32 && element_y < room_height - 32) {
+				array_push(removed_sprites, [layer_sprite_get_sprite(elements[i]), element_x, element_y, layer_sprite_get_xscale(elements[i]), layer_sprite_get_yscale(elements[i])]);
 				layer_sprite_destroy(elements[i]);
 			}
 		}
 	}
+}
+
+///Brings back the platforms removed by the function above
+function avo_restore_platforms() {
+	for (var i = 0; i < array_length(removed_blocks); i++) {
+		var block = removed_blocks[i];
+		var inst = instance_create_layer(block[0], block[1], "Blocks", objBlock);
+		inst.image_xscale = block[2];
+		inst.image_yscale = block[3];
+	}
+
+	for (var i = 0; i < array_length(removed_sprites); i++) {
+		var picture = removed_sprites[i];
+		var element = layer_sprite_create(AVO_BLOCK_LAYER, picture[1], picture[2], picture[0]);
+		layer_sprite_xscale(element, picture[3]);
+		layer_sprite_yscale(element, picture[4]);
+	}
+
+	removed_blocks = [];
+	removed_sprites = [];
+	room_empty = false;
 }

@@ -49,6 +49,45 @@ if (style == "carousel") {
 			draw_rectangle(start + i * size, j * size - 76, start + (i + 1) * size - 1, (j + 1) * size - 77, false);
 		}
 	}
+} else if (style == "tunnel") {
+	//Squares that come closer and turn, the color changes slowly
+	var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
+
+	for (var i = 11; i >= 0; i--) {
+		var near = (i + frac(clock * 0.03)) / 12;
+		var size = 720 * near * near;
+		var turn = 45 + near * 60 + clock * 0.4;
+		draw_set_color(make_color_hsv(185 + 50 * dsin(hue + clock * 0.5 + near * 100), 190, (22 + 34 * near + 14 * beat) * (((i - floor(clock * 0.03)) % 2 == 0) ? 1 : 0.55)));
+		draw_primitive_begin(pr_trianglefan);
+
+		for (var j = 0; j < 4; j++) {
+			draw_vertex(AVO_INTRO_X + lengthdir_x(size, turn + 90 * j), AVO_INTRO_Y + lengthdir_y(size, turn + 90 * j));
+		}
+
+		draw_primitive_end();
+	}
+} else if (style == "stars" || style == "night") {
+	var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
+	var top = make_color_hsv(150 + hue * 0.25, 170, 34 + 12 * beat);
+	var bottom = make_color_hsv(175 + hue * 0.25, 190, (style == "night") ? 80 : 46);
+	draw_rectangle_color(0, 0, room_width, room_height, top, top, bottom, bottom, false);
+
+	for (var i = 0; i < 70; i++) {
+		if (style == "stars") {
+			//They fly out of the middle
+			var far = frac(spots[i][0] + clock * 0.004 * (1 + 2 * spots[i][2]));
+			var dir = spots[i][1] * 360;
+			var dist = far * far * 560;
+			draw_set_alpha(alpha * far);
+			draw_line_width(AVO_INTRO_X + lengthdir_x(dist, dir), AVO_INTRO_Y + lengthdir_y(dist, dir), AVO_INTRO_X + lengthdir_x(dist * 1.06 + 2, dir), AVO_INTRO_Y + lengthdir_y(dist * 1.06 + 2, dir), 1 + far * 2);
+		} else {
+			//Lights that rise slowly
+			var spot_x = spots[i][0] * 800 + dsin(clock + i * 50) * 14;
+			var spot_y = 608 - frac(spots[i][1] + clock * 0.0012 * (1 + 3 * spots[i][2])) * 620;
+			draw_set_alpha(alpha * (0.15 + 0.1 * (i % 3) + 0.15 * beat));
+			draw_circle(spot_x, spot_y, 2 + i % 4, false);
+		}
+	}
 }
 
 draw_set_alpha(1);
