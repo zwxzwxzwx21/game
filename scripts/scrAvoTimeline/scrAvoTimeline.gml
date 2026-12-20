@@ -100,6 +100,16 @@ function avo_zoom(zoom) {
 	}
 }
 
+///The camera turns to both sides like a pendulum: "angle" is the furthest it gets, "period" is how many seconds
+//it takes to go to one side, to the other and back. With 0 it gets straight again
+function avo_wobble(angle, period = 1) {
+	with (objAvoController) {
+		cam_wobble = angle;
+		cam_period = period;
+		cam_start = time;
+	}
+}
+
 #macro AVO_DEATH_STEPS 160 //3.2 seconds
 #macro AVO_DEATH_PITCH 0.3 //How slow and low the song gets
 

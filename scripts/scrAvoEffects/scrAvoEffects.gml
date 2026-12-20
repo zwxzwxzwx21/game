@@ -53,9 +53,14 @@ function avo_cloud_sprite() {
 	return sprite;
 }
 
+///Size of the "corridor" background at a place in it, from 0 (its end) to 1 (the camera)
+function avo_corridor_size(part) {
+	return 0.03 + 1.5 * power(part, 2.4);
+}
+
 #macro AVO_FAKE_ALPHA 0.5 //How visible the fake shapes of "shapes" are
 
-///Changes the background: "carousel", "checker", "tunnel", "stars", "night", "rays", "diamonds", "shapes", or "" for the normal one
+///Changes the background: "carousel", "checker", "tunnel", "stars", "night", "rays", "diamonds", "shapes", "corridor", or "" for the normal one
 function avo_background(style) {
 	with (objAvoBackground) {
 		alpha_goal = 0;

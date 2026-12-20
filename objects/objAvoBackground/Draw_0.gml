@@ -158,19 +158,98 @@ if (style == "carousel") {
 	}
 } else if (style == "shapes") {
 	//Fake shapes made of cherries, dark and see-through so they don't look like the real ones
-	draw_rectangle_color(0, 0, room_width, room_height, #12162C, #12162C, #22163A, #22163A, false);
+	var top = make_color_hsv(165 + 38 * dsin(clock * 0.7), 150, 42);
+	var bottom = make_color_hsv(190 + 38 * dsin(clock * 0.7 + 50), 165, 64);
+	draw_rectangle_color(0, 0, room_width, room_height, top, top, bottom, bottom, false);
 
 	for (var i = 0; i < array_length(fakes); i++) {
 		var fake = fakes[i];
-		var scale = (fake.size > 40) ? 0.6 : 0.3;
+		var scale = lerp(0.28, 0.65, fake.near);
+		var move = lerp(0.02, 0.2, fake.near);
+		var fake_x = fake.x - look_x * move;
+		var fake_y = fake.y - look_y * move;
 
 		for (var j = 0; j < array_length(fake.points); j++) {
 			var point = fake.points[j];
 			var len = point_distance(0, 0, point[0], point[1]) * fake.size;
 			var dir = point_direction(0, 0, point[0], point[1]) + fake.angle;
-			draw_sprite_ext(sprAvoCherry, 0, fake.x + lengthdir_x(len, dir), fake.y + lengthdir_y(len, dir), scale, scale, 0, fake.color, alpha * AVO_FAKE_ALPHA);
+			draw_sprite_ext(sprAvoCherry, 0, fake_x + lengthdir_x(len, dir), fake_y + lengthdir_y(len, dir), scale, scale, 0, fake.color, alpha * AVO_FAKE_ALPHA);
 		}
 	}
+} else if (style == "corridor") {
+	//A corridor in the shape of the screen that flies to the camera, its end is where the player isn't
+	var count = 13;
+	var travel = clock * 0.035;
+	var beat = frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
+	var end_x = AVO_INTRO_X - look_x * 0.35;
+	var end_y = AVO_INTRO_Y - look_y * 0.35;
+	draw_set_color(#05040C);
+	draw_rectangle(-100, -100, room_width + 100, room_height + 100, false);
+
+	for (var i = 0; i < count; i++) {
+		var part = (i + frac(travel)) / count;
+		var size1 = avo_corridor_size(part);
+		var size2 = avo_corridor_size(part + 1 / count);
+		var light_part = ((i - floor(travel)) % 2 == 0) ? 1 : 0.5;
+		var near_color = merge_color(c_black, merge_color(#30104A, light_now, 0.35 + 0.4 * part), (0.2 + 0.32 * part) * light_part);
+		var far_color = merge_color(c_black, near_color, 0.55);
+
+		//All 4 walls between two edges
+		draw_primitive_begin(pr_trianglestrip);
+
+		for (var j = 0; j <= 4; j++) {
+			var side_x = (j % 4 == 0 || j % 4 == 3) ? -1 : 1;
+			var side_y = (j % 4 < 2) ? -1 : 1;
+			draw_vertex_color(lerp(end_x, AVO_INTRO_X, size1) + side_x * 400 * size1, lerp(end_y, AVO_INTRO_Y, size1) + side_y * 304 * size1, far_color, alpha);
+			draw_vertex_color(lerp(end_x, AVO_INTRO_X, size2) + side_x * 400 * size2, lerp(end_y, AVO_INTRO_Y, size2) + side_y * 304 * size2, near_color, alpha);
+		}
+
+		draw_primitive_end();
+	}
+
+	gpu_set_blendmode(bm_add);
+
+	//Edges, on every beat a light runs through them to the camera
+	for (var i = 0; i < count; i++) {
+		var part = (i + frac(travel)) / count;
+		var size = avo_corridor_size(part);
+		var shine = max(1 - abs(part - beat * 1.2) * 6, 0);
+		var mid_x = lerp(end_x, AVO_INTRO_X, size);
+		var mid_y = lerp(end_y, AVO_INTRO_Y, size);
+		var edge = merge_color(c_black, light_now, (0.12 + 0.3 * part + 0.45 * shine) * alpha);
+		var thick = 1 + 3 * part + 3 * shine;
+		draw_line_width_color(mid_x - 400 * size, mid_y - 304 * size, mid_x + 400 * size, mid_y - 304 * size, thick, edge, edge);
+		draw_line_width_color(mid_x - 400 * size, mid_y + 304 * size, mid_x + 400 * size, mid_y + 304 * size, thick, edge, edge);
+		draw_line_width_color(mid_x - 400 * size, mid_y - 304 * size, mid_x - 400 * size, mid_y + 304 * size, thick, edge, edge);
+		draw_line_width_color(mid_x + 400 * size, mid_y - 304 * size, mid_x + 400 * size, mid_y + 304 * size, thick, edge, edge);
+	}
+
+	//Lines along the walls
+	var line_color = merge_color(c_black, light_now, 0.22 * alpha);
+	var last = 1.5;
+
+	for (var i = -2; i <= 2; i++) {
+		for (var j = -1; j <= 1; j += 2) {
+			draw_line_color(end_x, end_y, AVO_INTRO_X + i / 2 * 400 * last, AVO_INTRO_Y + j * 304 * last, c_black, line_color);
+			draw_line_color(end_x, end_y, AVO_INTRO_X + j * 400 * last, AVO_INTRO_Y + i / 2 * 304 * last, c_black, line_color);
+		}
+	}
+
+	//Sparks that fly out of the end of it
+	for (var i = 0; i < 60; i++) {
+		var far = frac(spots[i][0] + clock * 0.008 * (1 + spots[i][2]));
+		var size = avo_corridor_size(far);
+		var dir = spots[i][1] * 360;
+		var dist = 130 + 230 * spots[i][2];
+		var spark = merge_color(c_black, merge_color(light_now, c_white, 0.5), far * 0.7 * alpha);
+		var spark_x = lerp(end_x, AVO_INTRO_X, size) + lengthdir_x(dist * size, dir);
+		var spark_y = lerp(end_y, AVO_INTRO_Y, size) + lengthdir_y(dist * size, dir);
+		draw_line_width_color(spark_x, spark_y, spark_x + lengthdir_x(dist * size * 0.12 + 1, dir), spark_y + lengthdir_y(dist * size * 0.12 + 1, dir), 1 + 2 * far, c_black, spark);
+	}
+
+	//Light at the end
+	draw_circle_color(end_x, end_y, 60 + 25 * (1 - beat), merge_color(c_black, light_now, 0.5 * alpha), c_black, false);
+	gpu_set_blendmode(bm_normal);
 }
 
 draw_set_alpha(1);

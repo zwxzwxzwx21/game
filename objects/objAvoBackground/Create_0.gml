@@ -16,23 +16,37 @@ for (var i = 0; i < 70; i++) {
 }
 
 
-//Shapes of "shapes", half of them falls down and the other half goes up. Most of them are small
+//Shapes of "shapes", half of them falls down and the other half goes up.
+//"near" is how close they are: these are bigger, faster and move more when the player moves
 fakes = [];
+look_x = 0; //Where the player is compared to the middle of the room, follows it smoothly
+look_y = 0;
 
-for (var i = 0; i < 22; i++) {
-	var size = (i % 4 == 0) ? random_range(45, 85) : random_range(12, 30);
-	var per_side = (size > 40) ? 4 : 2;
-	var kinds = [avo_points_polygon(3, per_side), avo_points_polygon(4, per_side), avo_points_polygon(5, per_side), avo_points_star(5, (size > 40) ? 2 : 1), avo_points_heart(per_side * 5)];
+for (var i = 0; i < 38; i++) {
+	var near = power(i / 37, 1.8); //The closest ones are drawn last
+	var large = (near > 0.35);
+	var heart = avo_points_heart((large) ? 24 : 14);
+
+	//Hearts are full inside, the other shapes are only lines
+	if (large) {
+		heart = array_concat(heart, avo_points_scale(avo_points_heart(14), 0.62), avo_points_scale(avo_points_heart(6), 0.25));
+	} else {
+		heart = array_concat(heart, avo_points_scale(avo_points_heart(6), 0.45));
+	}
+
+	var per_side = (large) ? 4 : 2;
+	var kinds = [avo_points_polygon(3, per_side), avo_points_polygon(4, per_side), avo_points_polygon(5, per_side), avo_points_star(5, (large) ? 2 : 1), heart];
 
 	fakes[i] = {
-		points: kinds[irandom(4)],
+		points: kinds[i % 5],
 		x: random(room_width),
 		y: random(room_height),
-		size: size,
-		speed: random_range(0.6, 1.8) * ((i % 2 == 0) ? 1 : -1),
-		angle: random(360),
-		spin: random_range(-0.8, 0.8),
-		color: make_color_hsv(random_range(125, 190), 140, 190)
+		near: near,
+		size: lerp(13, 88, near),
+		speed: lerp(0.5, 2.1, near) * choose(-1, 1),
+		angle: (i % 5 == 4) ? random_range(-25, 25) : random(360), //Hearts stay more or less straight
+		spin: (i % 5 == 4) ? 0 : random_range(-0.8, 0.8),
+		color: make_color_hsv(random_range(125, 190), 140, lerp(130, 200, near))
 	};
 }
 

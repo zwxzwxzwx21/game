@@ -19,7 +19,9 @@ cam_zoom = 1;
 cam_goal = 1;
 cam_x = target_x;
 cam_y = target_y;
-cam_wobble = 0; //How much the camera swings to the sides, in degrees
+cam_wobble = 0; //How much the camera swings to the sides, see avo_wobble
+cam_period = 1;
+cam_start = 0;
 cam_angle = 0;
 
 drawn = false; //Is anything of this try already on the screen

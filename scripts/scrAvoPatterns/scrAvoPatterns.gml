@@ -225,6 +225,17 @@ function avo_points_polygon(sides, per_side) {
 	return avo_points_path(corners, per_side);
 }
 
+///Makes the points of a shape smaller or bigger, with array_concat shapes can be put inside of each other
+function avo_points_scale(points, scale) {
+	var result = [];
+
+	for (var i = 0; i < array_length(points); i++) {
+		result[i] = [points[i][0] * scale, points[i][1] * scale];
+	}
+
+	return result;
+}
+
 ///"ratio" is the height compared to the width, 608 / 800 has the shape of the screen
 function avo_points_rect(ratio, per_side) {
 	return avo_points_path([[-1, -ratio], [1, -ratio], [1, ratio], [-1, ratio]], per_side);

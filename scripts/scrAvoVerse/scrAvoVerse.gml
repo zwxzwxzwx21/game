@@ -507,9 +507,13 @@ function avo_part_carousel(timeline) {
 global.avo_rect_sizes = [[340, 240], [230, 160], [100, 66], [0, 0]];
 #macro AVO_RECT_GAP 17 //Pixels between its cherries
 #macro AVO_RECT_STEPS 12 //How long it takes to get smaller
-#macro AVO_RECT_SPEED 6 //Of the cherries from the sides
-#macro AVO_RECT_CURVE 0.8
-#macro AVO_RECT_ROW 180 //Pixels between them
+#macro AVO_RECT_LEVELS global.avo_rect_levels
+global.avo_rect_levels = [
+	{zoom: 1.2, color: #FF4040, back: #4A40FF, speed: 8, count: 4},
+	{zoom: 1.55, color: #FF9A20, back: #E020A0, speed: 6.5, count: 3},
+	{zoom: 2.2, color: #FFF040, back: #00A0C8, speed: 3.5, count: 2}
+]; //For the first 3 sizes: the camera, color of the rectangle and of the cherries, background, speed and number of the cherries
+#macro AVO_RECT_SPREAD 35 //Degrees, they don't fly exactly at the player
 
 function avo_part_rect(timeline) {
 	#region Setup
@@ -520,22 +524,37 @@ function avo_part_rect(timeline) {
 	rect_h_goal = 0;
 	rect_steps = 0;
 	rect_faked = false;
-	rect_colors = [c_red, c_orange, c_yellow];
+	rect_level = 0;
+	rect_shots = []; //Cherries from behind the camera
+
+	//Camera and background of a size
+	rect_look = function(size) {
+		rect_level = size;
+		avo_zoom(AVO_RECT_LEVELS[size].zoom);
+
+		with (objAvoBackground) {
+			light = AVO_RECT_LEVELS[size].back;
+		}
+	};
 
 	rect_begin = function() {
 		if (!avo_new_part(13)) {
 			return;
 		}
 
-		avo_zoom(1);
-		avo_background("");
+		//Nothing of the circle is left when the flash goes away
 		avo_twin(false);
-		avo_vanish(objAvoCherry, 10);
-		avo_flash(10);
+		instance_destroy(objAvoCherry);
+		instance_destroy(objAvoBackground);
+		avo_flash(20);
+		avo_background("corridor");
+		avo_wobble(5, 4); //2 seconds from one side to the other
 		objPlayer.jump_total = -1;
 
 		//It's 0 unless the song was started later
 		var size = clamp(floor((time - avo_bar(13)) / (AVO_BEAT * 4) + 0.001), 0, 2);
+
+		rect_look(size);
 
 		rect_w = AVO_RECT_SIZES[size][0];
 		rect_h = AVO_RECT_SIZES[size][1];
@@ -549,7 +568,7 @@ function avo_part_rect(timeline) {
 		var count = rect_count(size);
 
 		for (var i = 0; i < count; i++) {
-			rect_cherries[i] = avo_cherry(AVO_INTRO_X, AVO_INTRO_Y, 0, 0, {fade: 20, color: rect_colors[size]});
+			rect_cherries[i] = avo_cherry(AVO_INTRO_X, AVO_INTRO_Y, 0, 0, {fade: 20, color: AVO_RECT_LEVELS[size].color});
 			rect_cherries[i].rect_pos = i / count;
 			rect_cherries[i].rect_goal = i / count;
 		}
@@ -566,7 +585,7 @@ function avo_part_rect(timeline) {
 		var width = AVO_RECT_SIZES[2][0];
 		var height = AVO_RECT_SIZES[2][1];
 		var middles = [width / 2, width + height / 2, width * 1.5 + height, width * 2 + height * 1.5];
-		var side = irandom(3);
+		var side = choose(1, 2, 3); //Right, bottom or left, never at the top
 		var count = array_length(rect_cherries);
 		var middle = round(middles[side] / (2 * (width + height)) * count);
 
@@ -622,9 +641,25 @@ function avo_part_rect(timeline) {
 		rect_h_goal = AVO_RECT_SIZES[size][1];
 		rect_steps = steps;
 
+		//Cherries of the last size leave. When it closes the player has to get out, so they also turn away then
 		if (size == 3) {
+			avo_fly_away(rect_shots);
 			return;
 		}
+
+		for (var i = 0; i < array_length(rect_shots); i++) {
+			with (rect_shots[i]) {
+				speed *= 2;
+
+				//The ones that would suddenly hit the player turn away, nobody could react to that
+				if (abs(angle_difference(direction, avo_aim(x, y))) < 60) {
+					direction = avo_aim(x, y) + 180;
+				}
+			}
+		}
+
+		rect_shots = [];
+		rect_look(size);
 
 		var count = rect_count(size);
 		var old_count = array_length(rect_cherries);
@@ -635,7 +670,7 @@ function avo_part_rect(timeline) {
 
 			if (index < count && i >= floor(index * old_count / count)) {
 				rect_cherries[i].rect_goal = index / count;
-				rect_cherries[i].image_blend = rect_colors[size];
+				rect_cherries[i].image_blend = AVO_RECT_LEVELS[size].color;
 				array_push(left, rect_cherries[i]);
 			} else {
 				avo_vanish(rect_cherries[i], 10);
@@ -645,18 +680,21 @@ function avo_part_rect(timeline) {
 		rect_cherries = left;
 	};
 
-	//Cherries from a whole side of the room that fly to the player, all of them turn the same way
-	rect_row = function(spacing, color) {
-		var side = irandom(3);
-		var length = (side % 2 == 0) ? 736 : 544;
-		var curve = choose(-1, 1) * AVO_RECT_CURVE;
+	//Cherries that appear right outside of the view and fly more or less to the player
+	rect_shoot = function() {
+		var level = AVO_RECT_LEVELS[rect_level];
+		var camera = view_camera[0];
+		var width = camera_get_view_width(camera) / 2;
+		var height = camera_get_view_height(camera) / 2;
+		var view_x = camera_get_view_x(camera) + width;
+		var view_y = camera_get_view_y(camera) + height;
 
-		for (var pos = random(spacing); pos < length; pos += spacing) {
-			var start_x = (side % 2 == 0) ? 32 + pos : ((side == 1) ? 760 : 40);
-			var start_y = (side % 2 == 1) ? 32 + pos : ((side == 0) ? 40 : 568);
-
-			//The area makes them disappear right outside of the room, otherwise they would come back
-			avo_cherry(start_x, start_y, avo_aim_curved(start_x, start_y, curve, AVO_RECT_SPEED), AVO_RECT_SPEED, {scale: 0.7, curve: curve, area: [-10, -10, 810, 618], color: color});
+		repeat (level.count) {
+			var dir = random(360);
+			var dist = min(width / max(abs(dcos(dir)), 0.01), height / max(abs(dsin(dir)), 0.01)) + 40;
+			var start_x = view_x + lengthdir_x(dist, dir);
+			var start_y = view_y + lengthdir_y(dist, dir);
+			array_push(rect_shots, avo_cherry(start_x, start_y, avo_aim(start_x, start_y) + random_range(-1, 1) * AVO_RECT_SPREAD, level.speed, {scale: 0.7, color: level.color, glow: 2, area: [-300, -300, 1100, 908]}));
 		}
 	};
 	#endregion
@@ -711,12 +749,14 @@ function avo_part_rect(timeline) {
 	});
 	#endregion
 
-	#region Attacks from the sides
-	//They stop before the last size, it's already small enough without them
-	timeline.beats(avo_bar(13, 1), AVO_BEAT / 2, 10, function(i) {
-		rect_begin();
-		rect_row(AVO_RECT_ROW, (i < 6) ? #FF7070 : #FFB860);
-	});
+	#region Attacks from behind the camera, the yellow ones start together with the last size
+	for (var size = 0; size < 3; size++) {
+		timeline.beats(avo_bar(13 + size, (size == 2) ? 0.1 : 0.5), AVO_BEAT / 2, (size == 2) ? 5 : 7, function() {
+			rect_begin();
+			rect_shoot();
+			avo_shake(2, 5);
+		});
+	}
 	#endregion
 }
 #endregion
@@ -746,6 +786,7 @@ function avo_part_numbers(timeline) {
 		}
 
 		avo_zoom(1);
+		avo_wobble(0);
 		avo_background("");
 		objPlayer.jump_total = -1;
 

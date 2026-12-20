@@ -501,7 +501,7 @@ function avo_part_lock(timeline) {
 		avo_flash(14);
 		avo_vanish(objAvoCherry, 8);
 		avo_zoom(1.25);
-		cam_wobble = 4;
+		avo_wobble(4, 2.8);
 
 		if (started_here) {
 			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
