@@ -13,8 +13,8 @@ if (shake_left > 0 || cam_zoom != cam_goal || cam_zoom != 1 || cam_angle != 0 ||
 		cam_zoom = cam_goal;
 	}
 
-	cam_x = lerp(cam_x, target_x, 0.1);
-	cam_y = lerp(cam_y, target_y, 0.1);
+	cam_x = (cam_fixed != undefined) ? cam_fixed[0] : lerp(cam_x, target_x, 0.1);
+	cam_y = (cam_fixed != undefined) ? cam_fixed[1] : lerp(cam_y, target_y, 0.1);
 
 	//It swings slowly to both sides. The time stands still after a death, so it stays turned then
 	if (cam_wobble == 0 && abs(cam_angle) < 0.1) {

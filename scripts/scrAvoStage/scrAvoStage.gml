@@ -16,6 +16,7 @@ function avo_scene(part, jumps, style = "") {
 	started_here = (part_now == 0);
 	avo_new_part(part);
 	avo_zoom(1);
+	cam_fixed = undefined;
 	avo_wobble(0);
 	avo_twin(false);
 	avo_background(style);
@@ -41,6 +42,7 @@ function avo_scene(part, jumps, style = "") {
 	}
 
 	instance_destroy(objMovingPlatform);
+	avo_remove_scene_blocks();
 
 	AVO_PLAYER.run_speed = 3;
 	AVO_PLAYER.jump_total = jumps;
@@ -70,20 +72,38 @@ function avo_small_player(on) {
 	}
 }
 
-///A platform that can be jumped through from below, "y" is the top of it
-function avo_platform(left, right, y, color = #90C8FF) {
-	var platform = instance_create_depth(left, y, layer_get_depth(AVO_BLOCK_LAYER) - 10, objMovingPlatform);
+///Removes the blocks made by avo_platform, runs as objAvoController
+function avo_remove_scene_blocks() {
+	for (var i = 0; i < array_length(scene_blocks); i++) {
+		instance_destroy(scene_blocks[i]);
+	}
+
+	scene_blocks = [];
+}
+
+///A platform that can be jumped through from below, "y" is the top of it. A "solid" one is a normal block
+function avo_platform(left, right, y, color = #90C8FF, solid_block = false) {
+	var platform;
+
+	if (solid_block) {
+		platform = instance_create_layer(left, y, "Blocks", objBlock);
+		platform.image_yscale = 12 / platform.sprite_height;
+		array_push(objAvoController.scene_blocks, platform);
+	} else {
+		platform = instance_create_depth(left, y, layer_get_depth(AVO_BLOCK_LAYER) - 10, objMovingPlatform);
+	}
+
 	platform.image_xscale = (right - left) / platform.sprite_width;
 
 	//Its own picture is too dark for these backgrounds
-	avo_draw(platform.depth - 1, -1, function() {
-		if (instance_exists(platform) && platform.visible) {
+	avo_draw(layer_get_depth(AVO_BLOCK_LAYER) - 11, -1, function() {
+		if (instance_exists(platform) && (platform.visible || solid_block)) {
 			var bottom = platform.bbox_top + 12;
 			draw_rectangle_color(platform.bbox_left, platform.bbox_top, platform.bbox_right, bottom, color, color, merge_color(color, c_black, 0.6), merge_color(color, c_black, 0.6), false);
 			draw_set_color(c_white);
 			draw_line_width(platform.bbox_left, platform.bbox_top, platform.bbox_right, platform.bbox_top, 2);
 		}
-	}, {platform: platform, color: color});
+	}, {platform: platform, color: color, solid_block: solid_block});
 
 	return platform;
 }

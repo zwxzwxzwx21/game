@@ -104,6 +104,24 @@ function avo_zoom(zoom) {
 	}
 }
 
+///The camera stays in one place from now on and the player has to stay in its view, until the next avo_scene
+function avo_camera_fix(x, y, zoom) {
+	with (objAvoController) {
+		cam_fixed = [x, y];
+		cam_x = x;
+		cam_y = y;
+		cam_zoom = zoom;
+		cam_goal = zoom + 0.0001; //So it's set right away
+	}
+}
+
+///Is the player out of the view of the camera set by avo_camera_fix
+function avo_camera_left() {
+	var width = room_width / objAvoController.cam_goal / 2;
+	var height = room_height / objAvoController.cam_goal / 2;
+	return (abs(AVO_PLAYER.x - objAvoController.cam_fixed[0]) > width + 4 || abs(AVO_PLAYER.y - objAvoController.cam_fixed[1]) > height + 8);
+}
+
 ///The camera turns to both sides like a pendulum: "angle" is the furthest it gets, "period" is how many seconds
 //it takes to go to one side, to the other and back. With 0 it gets straight again
 function avo_wobble(angle, period = 1) {

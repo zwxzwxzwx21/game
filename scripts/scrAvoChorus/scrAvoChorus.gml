@@ -9,9 +9,12 @@
 #macro AVO_PRE_LOWER 2720
 #macro AVO_PRE_RED 2736
 #macro AVO_PRE_BLUE 2748
-#macro AVO_PRE_GROW 2770
-#macro AVO_PRE_YELLOW [2792, 2798, 2806, 2812]
-#macro AVO_PRE_FILL [2818, 2826, 2836]
+#macro AVO_PRE_GROW 2750
+#macro AVO_PRE_YELLOW [2772, 2778, 2786, 2792]
+#macro AVO_PRE_FILL [2805, 2811, 2817, 2823]
+#macro AVO_PRE_HOP 2836
+#macro AVO_PRE_ZOOM 1.9 //The camera stands still, who leaves its view dies
+#macro AVO_PRE_CAMERA_Y 305
 #macro AVO_PRE_RADIUS 160 //The circle is a bit bigger than the platform
 #macro AVO_PRE_SMALL 34 //The small circle, there is no place for the player inside
 
@@ -20,6 +23,7 @@ function avo_part_pre(timeline) {
 	pre_ball = noone;
 	pre_circle = array_create(48, noone); //The first one is on the right, then they go around through the top
 	pre_grown = [];
+	pre_stuck = []; //Yellow cherries on the platform
 
 	pre_begin = function() {
 		if (!avo_scene(29, 2, "night")) {
@@ -28,8 +32,8 @@ function avo_part_pre(timeline) {
 
 		avo_squares(1, 1, 9);
 		instance_destroy(objAvoCherry);
-		avo_platform(AVO_INTRO_X - AVO_PRE_HALF, AVO_INTRO_X + AVO_PRE_HALF, AVO_PRE_Y);
-		avo_floor(42, 758, 562);
+		avo_platform(AVO_INTRO_X - AVO_PRE_HALF, AVO_INTRO_X + AVO_PRE_HALF, AVO_PRE_Y, #90C8FF, true);
+		avo_camera_fix(AVO_INTRO_X, AVO_PRE_CAMERA_Y, AVO_PRE_ZOOM);
 
 		//Close to one of the edges, there is only a moment to get off the platform
 		avo_move_player(AVO_INTRO_X + choose(-1, 1) * (AVO_PRE_HALF - 30), AVO_PRE_Y - 9);
@@ -41,10 +45,11 @@ function avo_part_pre(timeline) {
 		return ((index + 1) % 6 < 3);
 	};
 
-	//Falls from this far above the platform and stays on it
-	pre_drop = function(x, height, steps) {
-		var cherry = avo_cherry(x, AVO_PRE_Y - height, 0, 0, {scale: 0.65, color: c_yellow, glow: 2});
-		avo_fly_to(cherry, x, AVO_PRE_Y - 7, steps);
+	//Falls from the top of the view and stays on the platform
+	pre_drop = function(x) {
+		var cherry = avo_cherry(x, AVO_PRE_Y - 138, 0, 0, {scale: 0.65, color: c_yellow, glow: 2});
+		avo_fly_to(cherry, x, AVO_PRE_Y - 7, 11);
+		array_push(pre_stuck, cherry);
 	};
 	#endregion
 
@@ -138,42 +143,68 @@ function avo_part_pre(timeline) {
 		}
 
 		pre_grown = avo_ring(AVO_INTRO_X, AVO_PRE_Y - 6, 48, AVO_PRE_SMALL, 0, 0, 0, {scale: 0.8, color: #40A0FF, glow: 2.5});
-		avo_orbit(pre_grown, AVO_INTRO_X, AVO_PRE_Y - 6, 0, AVO_PRE_HALF, 10);
+		avo_orbit(pre_grown, AVO_INTRO_X, AVO_PRE_Y - 6, 0, AVO_PRE_HALF, 8);
 		avo_shake(8, 12);
 	});
 
-	timeline.at(avo_frame(AVO_PRE_GROW + 12), function() {
+	timeline.at(avo_frame(AVO_PRE_GROW + 8), function() {
 		pre_begin();
 		avo_vanish(pre_grown, 8);
 	});
 	#endregion
 
-	#region Yellow cherries fall on the platform from its edges to the middle
+	#region Nobody can leave the view. Next to the platform cherries fall all the time when the yellow attack starts
+	timeline.during(avo_frame(AVO_PRE_START), avo_bar(31) - 0.03, function() {
+		pre_begin();
+
+		if (avo_camera_left()) {
+			avo_strike( #FF6060);
+		}
+	});
+
+	timeline.every(avo_frame(AVO_PRE_YELLOW[0] - 4), avo_frame(AVO_PRE_HOP + 8), 0.08, function(i) {
+		pre_begin();
+
+		for (var side = -1; side <= 1; side += 2) {
+			for (var j = 0; j < 3; j++) {
+				avo_cherry(AVO_INTRO_X + side * (163 + 20 * j), 140 + 12 * (j % 2), 270, 8, {scale: 0.65, color: #FFA030, glow: 1.5});
+			}
+		}
+	});
+	#endregion
+
+	#region Yellow cherries fall on the platform from its edges to the middle, then from the middle to the edges
 	for (var i = 0; i < 4; i++) {
 		timeline.at(avo_frame(AVO_PRE_YELLOW[i]), function(i) {
 			pre_begin();
+			pre_drop(AVO_INTRO_X - 144 + 20 * i);
+			pre_drop(AVO_INTRO_X + 144 - 20 * i);
+			avo_shake(2, 5);
+		}, i);
 
-			for (var side = -1; side <= 1; side += 2) {
-				pre_drop(AVO_INTRO_X + side * [134, 115, 95, 76][i], 270, 11);
-			}
-
-			avo_shake(3, 6);
+		timeline.at(avo_frame(AVO_PRE_FILL[i]), function(i) {
+			pre_begin();
+			pre_drop(AVO_INTRO_X - 9 - 19 * i);
+			pre_drop(AVO_INTRO_X + 9 + 19 * i);
+			avo_shake(2, 5);
 		}, i);
 	}
 	#endregion
 
-	#region Then the middle gets filled too, from the lowest ones to the highest. The player has to jump off over the yellow ones
-	for (var i = 0; i < 3; i++) {
-		timeline.at(avo_frame(AVO_PRE_FILL[i]), function(i) {
-			pre_begin();
+	#region All of them jump up and fall down, the ones in the middle jump the highest
+	timeline.at(avo_frame(AVO_PRE_HOP), function() {
+		pre_begin();
 
-			for (var side = -1; side <= 1; side += 2) {
-				pre_drop(AVO_INTRO_X + side * [10, 32, 54][i], [84, 107, 137][i], 9 + i);
+		for (var i = 0; i < array_length(pre_stuck); i++) {
+			with (pre_stuck[i]) {
+				move_steps = 0;
+				vspeed = -lerp(7, 3, abs(x - AVO_INTRO_X) / AVO_PRE_HALF);
+				gravity = 0.45;
 			}
+		}
 
-			avo_shake(4, 7);
-		}, i);
-	}
+		avo_shake(6, 10);
+	});
 	#endregion
 }
 #endregion

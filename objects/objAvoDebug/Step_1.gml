@@ -19,6 +19,12 @@ if (typing) {
 }
 #endregion
 
+#region Rhythm
+if (!typing && !global.avo_frozen && is_pressed(global.controls_debug.tap) && instance_exists(objAvoController) && !objAvoController.dead) {
+	avo_tap(objAvoController.time);
+}
+#endregion
+
 #region Speed
 if (!typing && is_pressed(global.controls_debug.speed)) {
 	avo_next_speed();

@@ -1,3 +1,9 @@
+//A new try, the frames tapped in the last one are shown now
+if (array_length(global.avo_taps) > 0) {
+	global.avo_last_taps = global.avo_taps;
+	global.avo_taps = [];
+}
+
 time = 0;
 screen = -1; //Copy of the last frame, it's shown while the game is frozen
 toggle_freeze = false;

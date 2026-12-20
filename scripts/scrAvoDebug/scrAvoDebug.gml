@@ -3,6 +3,8 @@
 //	F5		slows the game down: 50%, 25%, 10% and back to the normal speed
 //	F6		freezes and unfreezes the game
 //	F7		goes one frame forward, hold it to keep going
+//	L		writes down the frame, tap it in the rhythm of the song. The frames of every try are in avo_timing.txt
+//			in the folder with the saves, and in the next try they flash on the screen when the song gets there
 //	F8		type where to start: 740 is a frame, 14.8 or 1:23.1 is a time. Enter confirms, F8 cancels
 
 //Every attack uses this instead of objPlayer. After a death it's an invisible ghost, so the attacks can go on
@@ -13,6 +15,9 @@ global.avo_player = objPlayer;
 global.avo_speed = 1; //Speed of the game chosen with F5
 
 global.avo_debug_text = ["", ""]; //Frame and attack, also needed by the pause screen
+
+global.avo_taps = []; //Frames tapped with L in this try
+global.avo_last_taps = []; //The same for the last try with any of them
 
 global.avo_start_time = 0; //Second of the song to start from
 global.avo_frozen = false; //The game is frozen, it still is while going through a single frame
@@ -93,6 +98,22 @@ function avo_draw_pause() {
 		draw_text_outline(right, 32, global.avo_debug_text[1], c_black);
 		draw_set_halign(fa_left);
 	}
+}
+
+///Writes down the current frame, called when L is pressed
+function avo_tap(time) {
+	var frame = avo_time_to_frame(time);
+	var file = file_text_open_append("avo_timing.txt");
+
+	if (array_length(global.avo_taps) == 0) {
+		file_text_writeln(file);
+		file_text_write_string(file, $"Attack {avo_attack_name(time)}");
+		file_text_writeln(file);
+	}
+
+	array_push(global.avo_taps, frame);
+	file_text_write_string(file, $"{frame} ");
+	file_text_close(file);
 }
 
 ///The next speed: 100%, 50%, 25%, 10%

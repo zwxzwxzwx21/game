@@ -165,6 +165,8 @@ function avo_loop_attack() {
 	instance_destroy(objAvoSpike);
 	instance_destroy(objAvoBackground);
 	instance_destroy(objMovingPlatform);
+	avo_remove_scene_blocks();
+	cam_fixed = undefined;
 	layer_set_visible(AVO_BLOCK_LAYER, true);
 
 	if (room_empty) {
