@@ -114,6 +114,25 @@ function avo_part_intro(timeline) {
 	intro_ring = [];
 	intro_filled = 0;
 	intro_trap = false;
+	intro_stopped = false;
+
+	//A new shape out of the middle, the previous one was standing still and flies away at the normal speed
+	intro_hit = function(shape, color) {
+		avo_set_speed(intro_cherries, 0.5);
+		intro_cherries = avo_shape_burst(shape, AVO_INTRO_X, AVO_INTRO_Y, 1, random_range(-20, 20), AVO_INTRO_SPEED * 2, AVO_INTRO_SAFE, {color: color});
+		avo_shake(4, 10);
+	};
+
+	//After a death: shapes without an end
+	intro_dead = function(hit) {
+		if (hit) {
+			intro_hit(intro_shapes[irandom(array_length(intro_shapes) - 1)], intro_colors[irandom(5)]);
+			intro_stopped = false;
+		} else if (!intro_stopped && frac((time - AVO_FIRST_BEAT) / AVO_INTRO_BEAT) > 0.5) {
+			avo_set_speed(intro_cherries, 0);
+			intro_stopped = true;
+		}
+	};
 
 	//Fills the gaps of the circle until there are "count" new cherries in each one
 	intro_fill = function(count) {
@@ -151,14 +170,10 @@ function avo_part_intro(timeline) {
 	#region 4 slow hits: shapes
 	//Each one is a different shape. Whoever is in the middle is inside of them
 	timeline.beats(avo_bar(0), AVO_INTRO_BEAT, 5, function(i) {
-		//The previous shape was standing still, now it flies away at the normal speed
-		if (i > 0) {
-			avo_set_speed(intro_cherries, 0.5);
-		}
-
 		if (i < 4) {
-			intro_cherries = avo_shape_burst(intro_shapes[i], AVO_INTRO_X, AVO_INTRO_Y, 1, random_range(-20, 20), AVO_INTRO_SPEED * 2, AVO_INTRO_SAFE, {color: intro_colors[i]});
-			avo_shake(4, 10);
+			intro_hit(intro_shapes[i], intro_colors[i]);
+		} else {
+			avo_set_speed(intro_cherries, 0.5);
 		}
 	});
 
@@ -234,6 +249,7 @@ function avo_part_intro(timeline) {
 #macro AVO_BUBBLE_END 320
 #macro AVO_FALL_HEIGHT 110 //The screen follows the falling player to stay around here
 #macro AVO_FALL_RUN_SPEED 5 //Normally it's 3
+#macro AVO_FALL_GAP 207 //Pixels between the gates
 #macro AVO_GATE_GAP 48 //Half of the gap, between the middles of cherries
 #macro AVO_GATE_SPEED 1.5
 //Colors of the images of sprAvoBall
@@ -248,6 +264,8 @@ function avo_part_three(timeline) {
 	three_on = false;
 	three_failed = false;
 	three_area = undefined;
+	three_scroll = 0; //How far the second attack has moved since the last new gate, only after a death
+	three_waves = []; //Circles of the third attack
 	three_colors = array_shuffle([0, 1, 2, 3, 4, 5, 6]); //Every circle of the last attack has a different one
 
 	//Freezes the screen before the first of these attacks, returns if they can go on
@@ -289,7 +307,7 @@ function avo_part_three(timeline) {
 		}
 
 		repeat (2) {
-			avo_cherry(random_range(three_area[0] + 12, three_area[2] - 12), lerp(AVO_BUBBLE_START, AVO_BUBBLE_END, progress), 90, random_range(4.5, 6.5), {grav: 0.2, sprite: sprAvoBubble, area: three_area});
+			avo_cherry(random_range(three_area[0] + 12, three_area[2] - 12), lerp(AVO_BUBBLE_START, AVO_BUBBLE_END, (dead) ? dead_progress : progress), 90, random_range(4.5, 6.5), {grav: 0.2, sprite: sprAvoBubble, area: three_area});
 		}
 
 		//Bright when they jump, then darker and darker
@@ -334,6 +352,16 @@ function avo_part_three(timeline) {
 		}
 	};
 
+	//A gate and small cherries below it, they fly anywhere but only bounce off the sides
+	three_floor = function(y, gap, steps) {
+		var sides = [three_area[0], -infinity, three_area[2], infinity];
+		three_gate(y, gap, steps);
+
+		for (var i = 0; i < 4; i++) {
+			avo_cherry(random_range(three_area[0] + 15, three_area[2] - 15), y + 65 + 26 * i, random(360), random_range(3, 4.5), {scale: 0.6, color: c_lime, area: sides, bounces: -1});
+		}
+	};
+
 	timeline.at(avo_bar(2), function() {
 		if (three_begin()) {
 			avo_screen_freeze_panel(12);
@@ -342,20 +370,12 @@ function avo_part_three(timeline) {
 			avo_move_player(656, AVO_FALL_HEIGHT);
 			AVO_PLAYER.run_speed = AVO_FALL_RUN_SPEED;
 
-			//Nothing here falls, only the player does. 207 pixels are 22 steps of falling
+			//Nothing here falls, only the player does. The way between two gates are 22 steps of falling
 			var side = choose(-1, 1);
 
 			for (var i = 0; i < 4; i++) {
-				var gate_y = AVO_FALL_HEIGHT + 157 + 207 * i;
-				three_gate(gate_y, 656 + side * ((i == 0) ? random(30) : random_range(45, 70)), 28 + 22 * i);
+				three_floor(AVO_FALL_HEIGHT + 157 + AVO_FALL_GAP * i, 656 + side * ((i == 0) ? random(30) : random_range(45, 70)), 28 + 22 * i);
 				side *= -1;
-
-				//Small cherries between each two gates, they fly anywhere but only bounce off the sides
-				var sides = [three_area[0], -infinity, three_area[2], infinity];
-
-				for (var j = 0; j < 4; j++) {
-					avo_cherry(random_range(three_area[0] + 15, three_area[2] - 15), gate_y + 65 + 26 * j, random(360), random_range(3, 4.5), {scale: 0.6, color: c_lime, area: sides, bounces: -1});
-				}
 			}
 		}
 	});
@@ -367,6 +387,16 @@ function avo_part_three(timeline) {
 		}
 
 		var move = (dead) ? 7 : max(AVO_PLAYER.y - AVO_FALL_HEIGHT, 0) * 0.2;
+
+		if (dead) {
+			//New gates without an end
+			three_scroll += move;
+
+			if (three_scroll >= AVO_FALL_GAP) {
+				three_scroll -= AVO_FALL_GAP;
+				three_floor(room_height + 20, random_range(600, 712), 60);
+			}
+		}
 
 		with (AVO_PLAYER) {
 			y -= move;
@@ -403,7 +433,8 @@ function avo_part_three(timeline) {
 		}
 
 		var angle = random(360);
-		var frame = three_colors[i];
+		var frame = three_colors[(dead) ? irandom(6) : i];
+		var wave = [];
 
 		for (var j = 0; j < AVO_CHAOS_COUNT; j++) {
 			var cherry = avo_cherry(AVO_PLAYER.x, AVO_PLAYER.y, angle + 360 / AVO_CHAOS_COUNT * j, random_range(7, 12), {sprite: sprAvoBall, frame: frame, tint: AVO_BALL_COLORS[frame], glow: 3.3, bounces: -1, area: AVO_CHAOS_AREA});
@@ -413,6 +444,15 @@ function avo_part_three(timeline) {
 			cherry.safe_y = cherry.y;
 			cherry.safe_radius = 80;
 			cherry.image_alpha = 0;
+			array_push(wave, cherry);
+		}
+
+		array_push(three_waves, wave);
+
+		//Only after a death there are more of them, then the oldest one makes place for the new one
+		if (array_length(three_waves) > 4) {
+			avo_vanish(three_waves[0], 25);
+			array_delete(three_waves, 0, 1);
 		}
 
 		avo_shake(6, 10);

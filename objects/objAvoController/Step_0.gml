@@ -39,14 +39,9 @@ target_y = AVO_PLAYER.y;
 #region Clock
 time += 1 / AVO_FPS;
 
-//After a death there is no song to follow, the attack starts again when it's over
+//After a death there is no song to follow, the attack goes on without an end
 if (dead) {
-	if (time >= loop_to - 0.02) {
-		avo_loop_attack();
-	} else {
-		timeline.update(time);
-	}
-
+	avo_dead_step();
 	exit;
 }
 

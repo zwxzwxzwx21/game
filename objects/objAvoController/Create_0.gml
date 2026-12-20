@@ -28,6 +28,11 @@ camera_set_view_angle(view_camera[0], 0); //The last try could have ended with a
 global.avo_player = objPlayer;
 dead = false; //The player died, the same attack goes on forever. See avo_death and avo_loop_attack
 dead_slow = 1; //The world gets slower together with the song then
+dead_attack = 0; //Number of the attack from the list in scrAvoDebug
+dead_progress = 0; //How far it was, from 0 to 1
+dead_clock = 0; //Steps since the death
+dead_hit = 0; //Counts half beats
+dead_count = 0;
 loop_from = 0; //First and last second of that attack
 loop_to = 0;
 

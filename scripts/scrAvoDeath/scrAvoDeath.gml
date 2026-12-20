@@ -19,8 +19,17 @@ function avo_death() {
 		dead = true;
 
 		var index = avo_attack_index(time);
+
+		//Who was outside of the circle of the first attack stays in it
+		if (index >= 1 && index <= 3 && !three_on) {
+			index = 0;
+		}
+
+		dead_attack = index + 1;
+		dead_hit = avo_half_beats(time);
 		loop_from = max(avo_bar(global.avo_attacks[index][0]), 0);
 		loop_to = (index + 1 < array_length(global.avo_attacks)) ? avo_bar(global.avo_attacks[index + 1][0]) : avo_bar(82.9);
+		dead_progress = clamp((time - loop_from) / (loop_to - loop_from), 0, 1);
 
 		//The attacks need somebody to aim at. The ghost flies around the place where the player died,
 		//or where the attack moved it to
@@ -36,6 +45,101 @@ function avo_death() {
 			vspd = y - yprevious;
 			xscale = (hspd < 0) ? -1 : 1;
 		});
+	}
+}
+
+///How many half beats of the song are over
+function avo_half_beats(time) {
+	return floor((time - AVO_FIRST_BEAT) / (AVO_BEAT / 2) + 0.01);
+}
+
+///Goes back in time without changing anything that already exists, so the attack just goes on
+function avo_dead_rewind(beats) {
+	time -= beats * AVO_BEAT;
+	cam_start -= beats * AVO_BEAT;
+	dead_hit -= beats * 2;
+	timeline.seek(time);
+}
+
+///Runs in every step after a death instead of the timeline. Attacks 1 to 12 go on without an end,
+//the rest of them starts again when it's over
+function avo_dead_step() {
+	dead_clock++;
+
+	var half = avo_half_beats(time);
+	var hit = (half != dead_hit);
+	dead_hit = half;
+
+	if (hit) {
+		dead_count++;
+
+		//Now and then a wave changes the color of everything
+		if (dead_attack <= 12 && dead_count % 14 == 0) {
+			with (objAvoDeath) {
+				wave = 0;
+				tint++;
+			}
+		}
+	}
+
+	switch (dead_attack) {
+		case 1:
+			//The circle still finishes what it started, then there are only shapes
+			if (time < loop_to - 0.02) {
+				timeline.update(time);
+			} else {
+				intro_dead(hit);
+			}
+			break;
+
+		case 2:
+		case 3:
+		case 4:
+		case 5:
+			//Some beats of the attack again and again. Not its first one, that one prepares it
+			if (time >= loop_to - 0.02) {
+				avo_dead_rewind(3);
+			}
+
+			if (dead_attack == 4) {
+				small_dead();
+			} else if (dead_attack == 5) {
+				//The camera stays at the platform
+				AVO_PLAYER.home_x = AVO_INTRO_X;
+				AVO_PLAYER.home_y = AVO_SMALL_Y;
+			}
+
+			timeline.update(time);
+			break;
+
+		case 7:
+			if (time >= avo_bar(12)) {
+				avo_dead_rewind(8);
+			}
+
+			timeline.update(time);
+			break;
+
+		case 11:
+			if (time >= loop_to - 0.02) {
+				avo_dead_rewind(4);
+			}
+
+			timeline.update(time);
+			break;
+
+		case 6: verse_dead(hit); break;
+		case 8: rect_dead(hit); break;
+		case 9: numbers_dead(); break;
+		case 10: colors_dead(hit); break;
+		case 12: mono_dead(hit); break;
+
+		default:
+			if (time >= loop_to - 0.02) {
+				avo_loop_attack();
+			} else {
+				timeline.update(time);
+			}
 	}
 }
 

@@ -66,6 +66,19 @@ if (style == "carousel") {
 			draw_rectangle(start + i * size, j * size - 76, start + (i + 1) * size - 1, (j + 1) * size - 77, false);
 		}
 	}
+
+	//Squares of 4x4 cherries that cover almost everything, they change their color on every beat
+	if (boxes_now > 0) {
+		var beat = floor((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT + 0.01);
+
+		for (var i = 0; i < 7 * 5 * 16; i++) {
+			var box = i div 16;
+			var box_x = box % 7;
+			var box_y = box div 7;
+			var white = ((box_x + box_y + beat) % 2 == 0);
+			draw_sprite_ext(sprAvoCherry, 0, 49 + box_x * 105 + 23 * (i % 4), 49 + box_y * 109 + 23 * (i div 4 % 4) , 1.05, 1.05, 0, (white) ? c_white : c_black, alpha * boxes_now * ((white) ? 0.2 : 0.4));
+		}
+	}
 } else if (style == "tunnel") {
 	//Squares that come closer and turn, the color changes slowly
 	var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);

@@ -51,4 +51,6 @@ for (var i = 0; i < 38; i++) {
 }
 
 offset = 0; //For "checker"
+boxes = 0; //How visible the big squares of cherries of "checker" are
+boxes_now = 0;
 rainbow = 0; //1 is full of colors, 0 is grey

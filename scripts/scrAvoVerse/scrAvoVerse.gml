@@ -50,15 +50,26 @@ function avo_part_small(timeline) {
 	};
 	#endregion
 
+	//After a death in the attack before this one the platform goes back down
+	small_dead_y = undefined;
+
+	small_dead = function() {
+		if (instance_exists(small_lift)) {
+			small_dead_y ??= small_lift.y;
+			var part = min(dead_clock / 70, 1);
+			small_lift.y = lerp(small_dead_y, room_height + 10, part * part * (3 - 2 * part));
+		}
+	};
+
 	#region The platform comes from the bottom and picks the player up
 	timeline.at(avo_bar(3, 2.5), function() {
-		if (three_on) {
+		if (three_on && !dead) {
 			small_make_lift(room_height);
 		}
 	});
 
 	timeline.during(avo_bar(3, 2.5), avo_bar(4), function(progress) {
-		if (!instance_exists(small_lift)) {
+		if (!instance_exists(small_lift) || dead) {
 			return;
 		}
 
@@ -127,9 +138,87 @@ function avo_part_verse(timeline) {
 	verse_x = AVO_INTRO_X; //Where the last shape was
 	verse_y = 220;
 	verse_colors = array_shuffle([0, 1, 2, 3, 4, 5, 6]); //Every shape has another color of the rainbow
-	verse_bombs = []; //The black cherries
-	verse_bomb_angle = 0;
-	verse_bomb_turn = 0;
+	verse_bombs = []; //Pairs of black cherries: {cherries, angle, turn, clock, waves}
+
+	//Two black cherries that grow, not next to the player
+	verse_bomb_make = function() {
+		var places = [];
+		var cherries = [];
+
+		while (array_length(places) < 2) {
+			var bomb_x = random_range(120, 680);
+			var bomb_y = random_range(110, 498);
+
+			if (point_distance(bomb_x, bomb_y, AVO_PLAYER.x, AVO_PLAYER.y) > 230 && (array_length(places) == 0 || point_distance(bomb_x, bomb_y, places[0][0], places[0][1]) > 200)) {
+				array_push(places, [bomb_x, bomb_y]);
+			}
+		}
+
+		for (var i = 0; i < 2; i++) {
+			cherries[i] = avo_cherry(places[i][0], places[i][1], 0, 0, {scale: 0, grow: AVO_VERSE_BOMB_SIZE / 22, fade: 22, color: c_black, outline: c_white, glow: 2, tint: #A060FF});
+		}
+
+		array_push(verse_bombs, {cherries: cherries, angle: random(360), turn: choose(-1, 1) * 14, clock: -1, waves: 0});
+	};
+
+	//They start to shrink and to shoot circles
+	verse_bomb_fire = function() {
+		for (var i = 0; i < array_length(verse_bombs); i++) {
+			if (verse_bombs[i].clock == -1) {
+				verse_bombs[i].clock = 0;
+
+				for (var j = 0; j < 2; j++) {
+					with (verse_bombs[i].cherries[j]) {
+						image_xscale = AVO_VERSE_BOMB_SIZE * 1.25;
+						grow = -image_xscale / 23;
+						life = 22;
+					}
+				}
+			}
+		}
+	};
+
+	//Has to run in every step
+	verse_bomb_step = function() {
+		for (var i = array_length(verse_bombs) - 1; i >= 0; i--) {
+			var bomb = verse_bombs[i];
+
+			if (bomb.clock == -1) {
+				continue;
+			}
+
+			while (bomb.waves < AVO_VERSE_BOMB_WAVES && bomb.clock >= bomb.waves * AVO_BEAT * AVO_FPS / AVO_VERSE_BOMB_WAVES) {
+				for (var j = 0; j < 2; j++) {
+					with (bomb.cherries[j]) {
+						//Every circle is turned a bit more, so together they look like a spiral. The second cherry turns the other way
+						avo_ring(x, y, AVO_VERSE_BOMB_COUNT, 6, bomb.angle + bomb.turn * bomb.waves * ((j == 0) ? 1 : -1), AVO_VERSE_BOMB_SPEED, 0, {scale: 0.5, color: c_black, outline: c_white, trail: 0});
+					}
+				}
+
+				bomb.waves++;
+			}
+
+			if (++bomb.clock > 40) {
+				array_delete(verse_bombs, i, 1);
+			}
+		}
+	};
+
+	//After a death: black cherries without an end, everything that bounces keeps its speed
+	verse_dead = function(hit) {
+		if (dead_clock == 1) {
+			for (var i = 0; i < 3; i++) {
+				avo_set_speed(verse_big[i], 1);
+			}
+		}
+
+		if (hit && dead_count % 2 == 0) {
+			verse_bomb_fire();
+			verse_bomb_make();
+		}
+
+		verse_bomb_step();
+	};
 
 	//A place for a big shape that isn't next to the player
 	verse_place = function() {
@@ -232,49 +321,20 @@ function avo_part_verse(timeline) {
 
 			timeline.at(start - AVO_BEAT + 0.02, function() {
 				verse_begin();
-
-				var places = [];
-
-				while (array_length(places) < 2) {
-					var bomb_x = random_range(120, 680);
-					var bomb_y = random_range(110, 498);
-
-					if (point_distance(bomb_x, bomb_y, AVO_PLAYER.x, AVO_PLAYER.y) > 230 && (array_length(places) == 0 || point_distance(bomb_x, bomb_y, places[0][0], places[0][1]) > 200)) {
-						array_push(places, [bomb_x, bomb_y]);
-					}
-				}
-
-				for (var i = 0; i < 2; i++) {
-					verse_bombs[i] = avo_cherry(places[i][0], places[i][1], 0, 0, {scale: 0, grow: AVO_VERSE_BOMB_SIZE / 22, fade: 22, color: c_black, outline: c_white, glow: 2, tint: #A060FF});
-				}
-
-				verse_bomb_angle = random(360);
-				verse_bomb_turn = choose(-1, 1) * 14;
+				verse_bomb_make();
 			});
 
-			timeline.beats(start, AVO_BEAT / AVO_VERSE_BOMB_WAVES, AVO_VERSE_BOMB_WAVES, function(i) {
+			timeline.at(start, function() {
 				verse_begin();
-
-				for (var j = 0; j < array_length(verse_bombs); j++) {
-					if (!instance_exists(verse_bombs[j])) {
-						continue;
-					}
-
-					if (i == 0) {
-						with (verse_bombs[j]) {
-							image_xscale = AVO_VERSE_BOMB_SIZE * 1.25;
-							grow = -image_xscale / 23;
-							life = 22;
-						}
-					}
-
-					//Every circle is turned a bit more, so together they look like a spiral. The second cherry turns the other way
-					var angle = verse_bomb_angle + verse_bomb_turn * i * ((j == 0) ? 1 : -1);
-					avo_ring(verse_bombs[j].x, verse_bombs[j].y, AVO_VERSE_BOMB_COUNT, 6, angle, AVO_VERSE_BOMB_SPEED, 0, {scale: 0.5, color: c_black, outline: c_white, trail: 0});
-				}
+				verse_bomb_fire();
 			});
 		}
 	}
+
+	timeline.during(avo_bar(5), avo_bar(8, 2), function() {
+		verse_begin();
+		verse_bomb_step();
+	});
 	#endregion
 
 	#region Everything that bounces slows down and stops
@@ -716,13 +776,8 @@ function avo_part_rect(timeline) {
 	#endregion
 
 	#region Sizes
-	timeline.at(avo_bar(13), function() {
-		rect_begin();
-	});
-
-	timeline.during(avo_bar(13), avo_bar(16) - 0.03, function() {
-		rect_begin();
-
+	//Has to run in every step
+	rect_update = function() {
 		if (rect_steps > 0) {
 			rect_w += (rect_w_goal - rect_w) / rect_steps;
 			rect_h += (rect_h_goal - rect_h) / rect_steps;
@@ -737,6 +792,30 @@ function avo_part_rect(timeline) {
 		}
 
 		rect_place();
+	};
+
+	//After a death: it doesn't get smaller anymore, and when it was just closing it opens again
+	rect_dead = function(hit) {
+		if (dead_clock == 1 && rect_w_goal == 0) {
+			rect_w_goal = AVO_RECT_SIZES[rect_level][0];
+			rect_h_goal = AVO_RECT_SIZES[rect_level][1];
+			rect_steps = 25;
+		}
+
+		rect_update();
+
+		if (hit) {
+			rect_shoot(dead_count);
+		}
+	};
+
+	timeline.at(avo_bar(13), function() {
+		rect_begin();
+	});
+
+	timeline.during(avo_bar(13), avo_bar(16) - 0.03, function() {
+		rect_begin();
+		rect_update();
 	});
 
 	timeline.at(avo_bar(14), function() {
@@ -863,6 +942,50 @@ function avo_part_numbers(timeline) {
 
 		numbers_used = array_concat(numbers_used, outline, middle);
 	};
+
+	//After a death: instead of the digits they make a :3 face, and the rainbow circle is its head
+	numbers_dead = function() {
+		if (dead_clock == 1) {
+			colors_make(465, 60);
+
+			for (var i = 0; i < 4; i++) {
+				for (var j = 0; j < 24; j++) {
+					avo_cherry_set(colors_inner[i][j], {color: c_white, glow: 0, scale: 1});
+					avo_cherry_set(colors_outer[i][j], {color: c_black, glow: 0, scale: 1});
+				}
+			}
+		}
+
+		if (dead_clock == 20) {
+			//Everything that flew out of the middle, also from the digits
+			var pool = array_filter(array_concat(numbers_pool, numbers_used), function(cherry) {
+				return (instance_exists(cherry) && cherry.vanish == 0);
+			});
+
+			while (array_length(pool) < 170) {
+				var dir = random(360);
+				array_push(pool, avo_cherry(AVO_INTRO_X + lengthdir_x(220, dir), AVO_INTRO_Y + lengthdir_y(220, dir), 0, 0, {fade: 10}));
+			}
+
+			//Two lines for the eyes and a mouth made of two arcs, above and below the GAME OVER text
+			var face = [[305, 146, 305, 200], [495, 146, 495, 200]];
+
+			for (var side = -1; side <= 1; side += 2) {
+				for (var dir = 170; dir < 370; dir += 10) {
+					array_push(face, [400 + side * 48 + lengthdir_x(48, dir), 420 + lengthdir_y(48, dir), 400 + side * 48 + lengthdir_x(48, dir + 10), 420 + lengthdir_y(48, dir + 10)]);
+				}
+			}
+
+			avo_gather(pool, avo_places_outline(face, 0.5, 0.5, 1, 1, AVO_NUMBERS_GAP, AVO_NUMBERS_OUTLINE - 2), c_black, 16);
+			var middle = avo_write(pool, face, 0.5, 0.5, 1, 1, AVO_NUMBERS_GAP, c_white, 16);
+
+			for (var i = 0; i < array_length(middle); i++) {
+				middle[i].depth -= 1;
+			}
+
+			avo_vanish(pool, 25);
+		}
+	};
 	#endregion
 
 	timeline.at(avo_bar(16), function() {
@@ -959,6 +1082,37 @@ function avo_part_colors(timeline) {
 			colors_inner[group][i].image_xscale = 0.9;
 			colors_inner[group][i].image_yscale = 0.9;
 			avo_fly_to(colors_inner[group][i], AVO_INTRO_X + lengthdir_x(len, dir), AVO_INTRO_Y + lengthdir_y(len, dir), 17);
+		}
+	};
+
+	//After a death: pieces of a rainbow circle without an end, the circle itself goes away
+	colors_dead = function(hit) {
+		if (dead_clock == 1) {
+			with (objAvoCherry) {
+				if (orbiting) {
+					avo_vanish(id, 40);
+				}
+			}
+		}
+
+		if (hit) {
+			var start = random(120);
+			var place = random(7);
+
+			for (var i = 0; i < 24; i++) {
+				//3 pieces, first they only shine
+				var dir = start + 120 * (i div 8) + 3.7 * (i % 8);
+				var cherry = avo_cherry(AVO_INTRO_X + lengthdir_x(285, dir), AVO_INTRO_Y + lengthdir_y(285, dir), dir + 180, 7, {fade: 10, delay: 12, glow: 2.4});
+				cherry.colors_place = place + i / 96 * 7 * AVO_COLORS_REPEAT;
+			}
+
+			avo_shake(4, 8);
+		}
+
+		with (objAvoCherry) {
+			if (colors_place != undefined) {
+				image_blend = avo_rainbow_smooth(colors_place + other.dead_clock / AVO_FPS * AVO_COLORS_FLOW);
+			}
 		}
 	};
 
@@ -1101,7 +1255,7 @@ function avo_part_rainbow(timeline) {
 		}
 
 		avo_flash(16);
-		mono_prepare(choose(90, 710), AVO_INTRO_Y);
+		mono_prepare(choose(154, 646), AVO_INTRO_Y);
 
 		for (var i = 0; i < 2; i++) {
 			for (var j = 0; j <= 15; j++) {
@@ -1131,7 +1285,7 @@ function avo_part_rainbow(timeline) {
 			}
 
 			with (objAvoBackground) {
-				rainbow = 1 - (other.time - avo_bar(18)) / (AVO_BEAT * 4);
+				rainbow = (other.dead) ? rainbow : 1 - (other.time - avo_bar(18)) / (AVO_BEAT * 4);
 			}
 		} else {
 			mono_begin();
@@ -1146,30 +1300,32 @@ function avo_part_rainbow(timeline) {
 	});
 	#endregion
 
-	#region 8 hits, the last two are shapes
+	#region 8 hits from both circles in turns, the last two are shapes
 	timeline.beats(avo_bar(18), AVO_BEAT / 2, 8, function(i) {
 		rainbow_begin();
 
+		var source = i % 2;
+		var color = avo_rainbow(i);
+		var cherries = [];
+
+		//The one that shoots shines
 		for (var j = 0; j < array_length(rainbow_sources); j++) {
-			rainbow_sources[j].pastel = avo_rainbow(i + ((j < 16) ? 0 : 3));
+			var active = (j div 16 == source);
+			rainbow_sources[j].pastel = (active) ? color : avo_rainbow(i - 1 + 7);
+			rainbow_sources[j].glow = (active) ? 3.5 : 1.2;
 		}
 
-		for (var source = 0; source < 2; source++) {
-			var color = avo_rainbow(i + 3 * source);
-			var cherries = [];
-
-			if (i < 6) {
-				for (var j = 0; j < 12; j++) {
-					var dir = 15 * j + random(15) + ((source == 0) ? 180 : 0);
-					array_push(cherries, avo_cherry(AVO_INTRO_X + lengthdir_x(AVO_MONO_RADIUS, dir), rainbow_y(source) + lengthdir_y(AVO_MONO_RADIUS, dir), dir, random_range(3, 8) * AVO_RAINBOW_FASTER, {scale: 0.7}));
-				}
-			} else {
-				cherries = avo_shape_burst((i == 6) ? avo_points_star(5, 4) : avo_points_heart(40), AVO_INTRO_X, rainbow_y(source), AVO_MONO_RADIUS * 1.6, (source == 0) ? 180 : 0, 6 * AVO_RAINBOW_FASTER, 0, {scale: 0.7});
+		if (i < 6) {
+			for (var j = 0; j < 12; j++) {
+				var dir = 15 * j + random(15) + ((source == 0) ? 180 : 0);
+				array_push(cherries, avo_cherry(AVO_INTRO_X + lengthdir_x(AVO_MONO_RADIUS, dir), rainbow_y(source) + lengthdir_y(AVO_MONO_RADIUS, dir), dir, random_range(3, 8) * AVO_RAINBOW_FASTER, {scale: 0.7}));
 			}
+		} else {
+			cherries = avo_shape_burst((i == 6) ? avo_points_star(5, 4) : avo_points_heart(40), AVO_INTRO_X, rainbow_y(source), AVO_MONO_RADIUS * 1.6, (source == 0) ? 180 : 0, 6 * AVO_RAINBOW_FASTER, 0, {scale: 0.7});
+		}
 
-			for (var j = 0; j < array_length(cherries); j++) {
-				cherries[j].pastel = color;
-			}
+		for (var j = 0; j < array_length(cherries); j++) {
+			cherries[j].pastel = color;
 		}
 
 		avo_shake(4, 7);
@@ -1178,14 +1334,14 @@ function avo_part_rainbow(timeline) {
 }
 #endregion
 
-#region 0:35.1 - 0:37.0 Black and white squares around the circle
-#macro AVO_MONO_HINT 9 //Steps when the squares only show their new colors
-#macro AVO_MONO_SHOTS 14
+#region 0:35.1 - 0:37.0 Black and white circles close in on the player while a bar turns, only the right color helps
+#macro AVO_WAVE_COUNT 48 //Cherries in each of them
+#macro AVO_WAVE_SPEED 15
+#macro AVO_WAVE_STEPS 30 //How long it takes to get to the middle
+#macro AVO_BAR_TURN 3.9 //Degrees per step, half of a turn takes 2 beats
 
 function avo_part_mono(timeline) {
 	#region Setup
-	mono_blocks = choose(1, 2); //1 = every square has another color than the ones next to it, 2 = groups of 2x2
-
 	mono_begin = function() {
 		if (!avo_new_part(19)) {
 			return;
@@ -1201,57 +1357,94 @@ function avo_part_mono(timeline) {
 
 		with (objAvoBackground) {
 			rainbow = 0;
+			boxes = 1;
 		}
 
-		with (objAvoCherry) {
-			if (!array_contains(other.mono_ring, id)) {
-				avo_vanish(id, 8);
+		//Now black and white cherries are in turns and there are more of them, so nobody can get out or in
+		var angle = random(360);
+		var turn = choose(-1, 1);
+
+		with (mono_ring[0]) {
+			angle = orbit_angle;
+			turn = sign(orbit_turn);
+		}
+
+		for (var i = 0; i < array_length(mono_ring); i++) {
+			instance_destroy(mono_ring[i]);
+		}
+
+		avo_vanish(objAvoCherry, 8);
+		mono_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 60, AVO_MONO_RADIUS, angle, 0, 0, {scale: 0.8});
+
+		for (var i = 0; i < 60; i++) {
+			avo_cherry_set(mono_ring[i], {side: i % 2});
+		}
+
+		avo_orbit(mono_ring, AVO_INTRO_X, AVO_INTRO_Y, 0.7 * turn);
+
+		//A bar through the middle, one half is white and the other one black. It turns quickly against the circle
+		var bar_angle = random(360);
+
+		for (var half = 0; half < 2; half++) {
+			var bar = [];
+
+			for (var i = 0; i < 6; i++) {
+				var dir = bar_angle + 180 * half;
+				bar[i] = avo_cherry(AVO_INTRO_X + lengthdir_x(14 + 12 * i, dir), AVO_INTRO_Y + lengthdir_y(14 + 12 * i, dir), 0, 0, {scale: 0.6, fade: 18, side: half});
 			}
+
+			avo_orbit(bar, AVO_INTRO_X, AVO_INTRO_Y, -AVO_BAR_TURN * turn);
 		}
 	};
 
-	//Color of the circle on every hit: 2 white, 2 black and 4 with both
-	mono_color = function(hit, part) {
-		return (hit < 4) ? 1 - hit div 2 : (part + hit) % 2;
+	//A whole circle that gets to the middle after the given steps. "kind" is 0 for black, 1 for white and 2 for both:
+	//then one half is black and the other one white
+	mono_wave = function(kind, steps, radius = 0) {
+		var cherries = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, AVO_WAVE_COUNT, radius + AVO_WAVE_SPEED * steps, random(360), 0, 0, {scale: 0.8, fade: 5});
+
+		for (var i = 0; i < AVO_WAVE_COUNT; i++) {
+			avo_cherry_set(cherries[i], {side: (kind == 2) ? i div (AVO_WAVE_COUNT / 2) : kind});
+
+			if (radius == 0) {
+				cherries[i].life = steps;
+			}
+		}
+
+		avo_orbit(cherries, AVO_INTRO_X, AVO_INTRO_Y, 0, radius, steps);
+	};
+
+	//After a death: they come without an end
+	mono_dead = function(hit) {
+		if (hit) {
+			mono_wave(irandom(2), AVO_WAVE_STEPS);
+			avo_shake(3, 6);
+		}
 	};
 	#endregion
 
-	#region The squares stay in place and all of them change their color on every beat
-	timeline.beats(avo_bar(19), AVO_BEAT, 4, function(beat) {
+	timeline.at(avo_bar(19), function() {
 		mono_begin();
-
-		//The first time is longer because of the flash
-		var hint = (beat == 0) ? 16 : AVO_MONO_HINT;
-
-		for (var i = -4; i <= 4; i++) {
-			for (var j = -3; j <= 3; j++) {
-				//The circle has free space around it
-				if (abs(i) > 1 || abs(j) > 1) {
-					var side = (floor((i + 4) / mono_blocks) + floor((j + 3) / mono_blocks) + beat) % 2;
-					avo_box(AVO_INTRO_X + i * AVO_BOX_GAP, AVO_INTRO_Y + j * AVO_BOX_GAP, side, hint, 23 - hint);
-				}
-			}
-		}
 	});
-	#endregion
 
-	#region The circle shoots on every hit
-	timeline.beats(avo_bar(19), AVO_BEAT / 2, 8, function(i) {
-		mono_begin();
+	#region They are in the middle on every hit from the second beat: 2 white ones, 2 black ones and 3 with both colors
+	for (var i = 0; i < 7; i++) {
+		//The first one has less time, so it starts closer
+		var steps = (i == 0) ? 22 : AVO_WAVE_STEPS;
 
-		for (var j = 0; j < array_length(mono_ring); j++) {
-			with (mono_ring[j]) {
-				side = other.mono_color(i, j div 5);
-				image_blend = (side == 1) ? c_white : c_black;
-				outline = (side == 1) ? #202020 : #F0F0F0;
+		timeline.at(avo_bar(19, 1 + i / 2) - steps / AVO_FPS, function(wave) {
+			mono_begin();
+
+			if (wave < 6) {
+				mono_wave((wave < 4) ? 1 - wave div 2 : 2, (wave == 0) ? 22 : AVO_WAVE_STEPS);
+			} else {
+				//The last one stays around the player, that's the circle of the next attack
+				mono_wave(2, AVO_WAVE_STEPS, AVO_MONO_RADIUS);
 			}
-		}
+		}, i);
+	}
 
-		for (var j = 0; j < AVO_MONO_SHOTS; j++) {
-			var dir = 360 / AVO_MONO_SHOTS * (j + random(1));
-			avo_cherry(AVO_INTRO_X + lengthdir_x(AVO_MONO_RADIUS, dir), AVO_INTRO_Y + lengthdir_y(AVO_MONO_RADIUS, dir), dir, random_range(3, 7), {scale: 0.65, side: mono_color(i, floor(dir / 60))});
-		}
-
+	timeline.beats(avo_bar(19, 1), AVO_BEAT / 2, 6, function() {
+		mono_begin();
 		avo_shake(4, 7);
 	});
 	#endregion
