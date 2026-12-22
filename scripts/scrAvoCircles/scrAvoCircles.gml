@@ -11,6 +11,9 @@
 #macro AVO_GUARD_COUNT 56
 #macro AVO_GUARD_SCALE 0.62
 #macro AVO_GUARD_SHOT 51 //Speed of the cherries that it shoots, they slow down right away
+#macro AVO_GUARD_COLORS [ #40FF60, #4098FF] //The green ones make the circle first, then the blue ones fill it
+#macro AVO_GUARD_SHOT_COLORS [ #C0FFC8, #C0DCFF]
+#macro AVO_GUARD_RUSH 4 //They start this many steps before the beat, so the circle is there exactly on it
 
 function avo_part_hollow(timeline) {
 	#region Setup
@@ -38,7 +41,7 @@ function avo_part_hollow(timeline) {
 		avo_orbit(circle.cherries, circle.x, circle.y, 2, AVO_HOLLOW_RADIUS, 12);
 	};
 
-	///One of the circles sends its yellow cherries. All of them together are a wide ring around the player,
+	///One of the circles sends its green and blue cherries. All of them together are a wide ring around the player,
 	//each one has its own speed and distance
 	guard_send = function() {
 		if (guard_from >= 4) {
@@ -50,9 +53,10 @@ function avo_part_hollow(timeline) {
 		var count = AVO_GUARD_COUNT / 4;
 
 		for (var i = 0; i < count; i++) {
-			var cherry = avo_cherry(from.x, from.y, 0, 0, {scale: AVO_GUARD_SCALE, color: c_yellow, glow: 2, harmless: true, dim: random_range(0.45, 0.75)});
+			var cherry = avo_cherry(from.x, from.y, 0, 0, {scale: AVO_GUARD_SCALE, color: AVO_GUARD_COLORS[i % 2], glow: 2, harmless: true, dim: random_range(0.45, 0.75)});
 			avo_orbit([cherry], AVO_PLAYER.x, AVO_PLAYER.y, random_range(3, 9), lerp(AVO_GUARD_NEAR, AVO_GUARD_FAR, (i + random(1)) / count), irandom_range(8, 13));
 			cherry.orbit_keep = true; //The player can be next to a wall
+			cherry.ring_half = i % 2; //0 is green, 1 is blue
 			cherry.ring_place = -1; //Which place on the circle it has, -1 is none
 			cherry.ring_sort = 0;
 			cherry.ring_spread = random_range(-170, 170); //So they don't come in one line
@@ -62,7 +66,7 @@ function avo_part_hollow(timeline) {
 		guard_from++;
 	};
 
-	///Half of them get a place on the circle. Everyone takes the closest one, so nobody has to fly through the others
+	///All of one color get a place on the circle, half 0 is green and 1 is blue. Everyone takes the closest one, so nobody has to fly through the others
 	guard_join = function(half) {
 		var cherries = [];
 		var places = [];
@@ -74,7 +78,7 @@ function avo_part_hollow(timeline) {
 		}
 
 		for (var i = 0; i < array_length(guard); i++) {
-			if (guard[i].ring_place < 0) {
+			if (guard[i].ring_place < 0 && guard[i].ring_half == half) {
 				guard[i].ring_sort = (((guard[i].orbit_angle - guard_angle) % 360) + 360) % 360;
 				array_push(cherries, guard[i]);
 			}
@@ -84,13 +88,11 @@ function avo_part_hollow(timeline) {
 			return sign(a.ring_sort - b.ring_sort);
 		});
 
-		//The first time only every second one goes
-		var step = array_length(cherries) div array_length(places);
 		var count = array_length(places);
 		var best = 0;
 		var best_way = infinity;
 
-		if (step < 1) {
+		if (array_length(cherries) < count) {
 			return;
 		}
 
@@ -98,7 +100,7 @@ function avo_part_hollow(timeline) {
 			var way = 0;
 
 			for (var i = 0; i < count; i++) {
-				way += abs(angle_difference(cherries[i * step].ring_sort, 360 / AVO_GUARD_COUNT * places[(i + shift) % count]));
+				way += abs(angle_difference(cherries[i].ring_sort, 360 / AVO_GUARD_COUNT * places[(i + shift) % count]));
 			}
 
 			if (way < best_way) {
@@ -108,7 +110,7 @@ function avo_part_hollow(timeline) {
 		}
 
 		for (var i = 0; i < count; i++) {
-			var cherry = cherries[i * step];
+			var cherry = cherries[i];
 			cherry.ring_place = places[(i + best) % count];
 			cherry.dim = 0.9;
 			avo_orbit_radius([cherry], AVO_GUARD_RADIUS, 5);
@@ -166,7 +168,7 @@ function avo_part_hollow(timeline) {
 			}
 		}
 
-		//The yellow ones follow the player. When it's their time, they rush to their places on the circle
+		//The green and blue ones follow the player. When it's their time, they rush to their places on the circle
 		avo_orbit_move(guard, AVO_PLAYER.x, AVO_PLAYER.y);
 		guard_angle += 1.2;
 
@@ -187,11 +189,10 @@ function avo_part_hollow(timeline) {
 	});
 
 	#region Bar 45, everything is on the rhythm that was tapped in the game (frames 4156 - 4234)
-	//4 beats: a circle in every corner. Every one sends yellow cherries to the player right before the next beat
+	//4 beats: a circle in every corner. Every one sends green and blue cherries to the player right before the next beat
 	timeline.beats(avo_bar(45), AVO_SLOT, 4, function(i) {
 		hollow_begin();
 		hollow_make(i);
-		avo_shake(4, 5);
 	});
 
 	timeline.beats(avo_bar(45, 0.125), AVO_SLOT, 4, function() {
@@ -209,11 +210,11 @@ function avo_part_hollow(timeline) {
 		}
 
 		hollow_shoot();
-		avo_shake(5, 4);
 	});
 
-	//2 beats: first two of every four yellow cherries make a circle with gaps, then the rest fills it
-	timeline.beats(avo_bar(45, 1.5), AVO_SLOT, 2, function(i) {
+	//2 beats (tapped on 4201 and 4215): first the green cherries make a circle with gaps, two and two, then the blue ones fill it.
+	//These are the only two shakes of the attack
+	timeline.beats(avo_bar(45, 2) - AVO_GUARD_RUSH / AVO_FPS, AVO_SLOT * 2, 2, function(i) {
 		hollow_begin();
 
 		repeat (4) {
@@ -221,7 +222,11 @@ function avo_part_hollow(timeline) {
 		}
 
 		guard_join(i);
-		avo_shake(6, 6);
+	});
+
+	timeline.beats(avo_bar(45, 2), AVO_SLOT * 2, 2, function() {
+		hollow_begin();
+		avo_shake(5, 7);
 	});
 
 	//4 beats: a big shape comes out of every circle, the circles stay
@@ -235,7 +240,6 @@ function avo_part_hollow(timeline) {
 		var index = [0, 2, 1, 3][i];
 		hollow_pulse(index);
 		avo_shape_burst(hollow_shapes[i], hollow[index].x, hollow[index].y, 12, random(360), AVO_HOLLOW_SHAPE, 60, {scale: 0.85, color: #FF6A28, glow: 2});
-		avo_shake(6, 6);
 	});
 
 	//4 fast beats: one quarter of the circle after another shoots outwards. They slow down quickly and then bounce around
@@ -251,13 +255,13 @@ function avo_part_hollow(timeline) {
 
 			from.image_xscale = 1;
 
-			//Every second one shoots, not outside of the walls
-			if (from.ring_place % 2 == 0 && point_in_rectangle(from.x, from.y, 44, 44, 756, 564)) {
-				avo_cherry(from.x, from.y, from.orbit_angle + random_range(-14, 14), AVO_GUARD_SHOT, {scale: 0.75, color: #FFF080, outline: #503000, glow: 2, drag: 4, speed_min: random_range(1.1, 1.9), bounces: -1, area: [32, 32, 768, 576]});
-			}
+			//When the player is next to a wall, a part of the circle is behind it. Those cherries start at the wall and bounce back into the room.
+			//They can't kill right next to the player
+			var shot = avo_cherry(clamp(from.x, 32, 768), clamp(from.y, 32, 576), from.orbit_angle + random_range(-14, 14), AVO_GUARD_SHOT, {scale: 0.75, color: AVO_GUARD_SHOT_COLORS[from.ring_half], outline: #102040, glow: 2, drag: 4, speed_min: random_range(2.2, 3.8), bounces: -1, area: [32, 32, 768, 576]});
+			shot.safe_x = AVO_PLAYER.x;
+			shot.safe_y = AVO_PLAYER.y;
+			shot.safe_radius = 60;
 		}
-
-		avo_shake(4, 4);
 	});
 	#endregion
 
