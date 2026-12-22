@@ -60,7 +60,7 @@ function avo_corridor_size(part) {
 
 #macro AVO_FAKE_ALPHA 0.5 //How visible the fake shapes of "shapes" are
 
-///Changes the background: "carousel", "checker", "tunnel", "stars", "night", "rays", "diamonds", "shapes", "corridor", "dusk", "halo", "vortex", "stripes", "evil", or "" for the normal one
+///Changes the background: "carousel", "checker", "tunnel", "stars", "night", "rays", "diamonds", "shapes", "corridor", "dusk", "halo", "vortex", "stripes", "evil", "miku", or "" for the normal one
 function avo_background(style) {
 	with (objAvoBackground) {
 		alpha_goal = 0;

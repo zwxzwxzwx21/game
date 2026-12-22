@@ -189,6 +189,30 @@ if (style == "carousel") {
 			draw_circle(spot_x, spot_y, 2 + i % 4, false);
 		}
 	}
+} else if (style == "miku") {
+	//Dark teal, columns of light that jump in the rhythm like an equalizer and small lights that rise
+	var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
+	draw_rectangle_color(0, 0, room_width, room_height, #061420, #061420, #0C3440, #0C3440, false);
+	gpu_set_blendmode(bm_add);
+
+	for (var i = 0; i < 25; i++) {
+		var bar_height = 90 + 130 * abs(dsin(clock * (1.1 + spots[i][0]) + i * 67)) + 110 * spots[i][1] * beat * beat;
+		var bar_color = merge_color(c_black, (i % 4 == 3) ? #8C2C5C : #14807C, 0.42 * alpha);
+
+		for (var j = 0; j < bar_height; j += 16) {
+			var tile = merge_color(bar_color, c_black, j / bar_height * 0.8);
+			draw_rectangle_color(i * 32 + 3, 604 - j - 12, i * 32 + 28, 604 - j, tile, tile, tile, tile, false);
+			draw_rectangle_color(i * 32 + 3, 4 + j * 0.6, i * 32 + 28, 4 + j * 0.6 + 6, tile, tile, tile, tile, false);
+		}
+	}
+
+	for (var i = 0; i < 70; i++) {
+		var spot_x = spots[i][0] * 800 + dsin(clock + i * 50) * 14;
+		var spot_y = 608 - frac(spots[i][1] + clock * 0.001 * (1 + 3 * spots[i][2])) * 620;
+		draw_circle_color(spot_x, spot_y, 3 + 5 * spots[i][2], merge_color(c_black, (i % 5 == 0) ? #FF80B8 : #40E0D0, (0.2 + 0.15 * beat) * alpha), c_black, false);
+	}
+
+	gpu_set_blendmode(bm_normal);
 } else if (style == "rays") {
 	//Wide rays out of the middle of the map and circles that shrink to it, so it's clear where to go
 	var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);

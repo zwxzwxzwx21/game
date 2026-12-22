@@ -19,6 +19,7 @@ cam_zoom = 1;
 cam_goal = 1;
 cam_x = target_x;
 cam_y = target_y;
+cam_follow = 0.1; //How fast the camera follows the player, 1 is right away
 cam_fixed = undefined; //[x, y] when the camera doesn't follow the player, see avo_camera_fix
 scene_blocks = []; //Invisible blocks of the current attack, see avo_platform
 cam_wobble = 0; //How much the camera swings to the sides, see avo_wobble

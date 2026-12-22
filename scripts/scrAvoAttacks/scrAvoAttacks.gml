@@ -4,7 +4,7 @@
 //	scrAvoAttacks							scrAvoChorus
 //	bar 0	0:00.05		intro				bar 29	0:53.59		platform and the big cherry
 //	bar 1	0:01.90		3 parts				bar 31	0:57.28		circle around the player
-//	scrAvoVerse								bar 33	1:00.97		get into the circles
+//	scrAvoVerse								bar 33	1:00.97		Miku, get to the spots
 //	bar 4	0:07.44		small shapes		bar 36	1:06.51		rain, GO!
 //	bar 5	0:09.28		verse 1				bar 37	1:08.36		flower
 //	bar 9	0:16.67		carousel			bar 39	1:12.05		walls
@@ -47,7 +47,7 @@ function avo_build_timeline(timeline) {
 	//scrAvoChorus
 	avo_part_pre(timeline);
 	avo_part_shell(timeline);
-	avo_part_zones(timeline);
+	avo_part_spots(timeline);
 	avo_part_rain(timeline);
 	avo_part_chorus(timeline);
 

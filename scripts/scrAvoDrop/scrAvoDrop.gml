@@ -184,7 +184,7 @@ function avo_part_shapes(timeline) {
 #macro AVO_EVIL_SPEED 5.5 //Of its shots
 #macro AVO_EVIL_SPREAD 30 //Degrees to both sides
 #macro AVO_EVIL_ROT 3 //Seconds until a cherry behind a player is rotten
-#macro AVO_EVIL_ZOOM 1.25 //The whole circle still fits on the screen
+#macro AVO_EVIL_ZOOM 1.35 //The whole circle still fits on the screen
 #macro AVO_EVIL_WAIT 25 //Steps until a cherry that a player leaves is solid and can kill
 
 function avo_part_evil(timeline) {
@@ -198,6 +198,7 @@ function avo_part_evil(timeline) {
 		avo_shake(8, 15);
 		avo_evaporate();
 		avo_camera_fix(AVO_INTRO_X, AVO_INTRO_Y, AVO_EVIL_ZOOM);
+		avo_wobble(1, 5.2);
 		avo_move_player(AVO_INTRO_X - 100, AVO_INTRO_Y);
 		carousel_make(AVO_EVIL_TURN, {main: #181028, moving: #D8F4FF, lights: [ #30E8FF, #9060FF]}); //Dark, not white like in "two players"
 
@@ -260,6 +261,10 @@ function avo_part_evil(timeline) {
 	timeline.during(avo_bar(21), avo_bar(25) - 0.03, function() {
 		evil_begin();
 		carousel_step();
+
+		//The camera swims a bit like on a wave
+		var swim = time - avo_bar(21);
+		cam_fixed = [AVO_INTRO_X + 7 * dsin(swim * 75), AVO_INTRO_Y + 5 * dsin(swim * 118)];
 
 		with (objAvoCherry) {
 			if (sprite_index == sprAvoBubble && vanish == 0) {

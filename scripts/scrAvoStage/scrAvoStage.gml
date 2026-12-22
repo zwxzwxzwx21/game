@@ -16,6 +16,7 @@ function avo_scene(part, jumps, style = "") {
 	started_here = (part_now == 0);
 	avo_new_part(part);
 	avo_zoom(1);
+	cam_follow = 0.1;
 	cam_fixed = undefined;
 	avo_wobble(0);
 	avo_twin(false);

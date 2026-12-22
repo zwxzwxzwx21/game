@@ -47,7 +47,7 @@ global.avo_attacks = [
 	[27, "cube"],
 	[28.883, "platform"],
 	[31, "closing circle"],
-	[33, "get into the circle"],
+	[33, "Miku"],
 	[36, "rain"],
 	[37, "flower"],
 	[39, "walls"],

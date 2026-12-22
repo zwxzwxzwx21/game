@@ -660,6 +660,8 @@
     {"id":{"name":"sprAvoBubble","path":"sprites/sprAvoBubble/sprAvoBubble.yy",},},
     {"id":{"name":"sprAvoBubbleViolet","path":"sprites/sprAvoBubbleViolet/sprAvoBubbleViolet.yy",},},
     {"id":{"name":"sprAvoCherry","path":"sprites/sprAvoCherry/sprAvoCherry.yy",},},
+    {"id":{"name":"sprAvoMiku","path":"sprites/sprAvoMiku/sprAvoMiku.yy",},},
+    {"id":{"name":"sprAvoPellet","path":"sprites/sprAvoPellet/sprAvoPellet.yy",},},
     {"id":{"name":"sprAvoStar","path":"sprites/sprAvoStar/sprAvoStar.yy",},},
     {"id":{"name":"sprAvoWall","path":"sprites/sprAvoWall/sprAvoWall.yy",},},
     {"id":{"name":"sprBlood","path":"sprites/sprBlood/sprBlood.yy",},},

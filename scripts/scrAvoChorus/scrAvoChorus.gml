@@ -433,82 +433,328 @@ function avo_part_shell(timeline) {
 }
 #endregion
 
-#region 1:01.0 - 1:06.5 Get into the next circle in time
-#macro AVO_ZONE_RADIUS 74
+#region 1:01.0 - 1:06.5 The platforms from the beginning and Miku, an arrow shows which spot to get to before the next bar
+#macro AVO_SPOT_RADIUS 40
+#macro AVO_SPOT_NEAR 35 //The next spot is chosen only from the ones that are this many steps away, nothing closer...
+#macro AVO_SPOT_FAR 59 //...and nothing further. There are 92 steps for every spot
+#macro AVO_SPOT_WAIT 14 //Steps before the first arrow, the player is still appearing
+#macro AVO_SPOT_ZOOM 3.5
+#macro AVO_PELLETS 46 //The most of them in the room
+#macro AVO_PELLET_GAP 68 //They are never closer to each other
 
-function avo_part_zones(timeline) {
+//The first 10 are on the platforms on the left, the next 8 on the right ones, the last 4 between them
+#macro AVO_SPOTS global.avo_spots
+global.avo_spots = [[120, 76], [232, 76], [120, 172], [232, 172], [120, 268], [232, 268], [120, 364], [232, 364], [120, 460], [232, 460], [344, 76], [456, 76], [344, 204], [456, 204], [344, 332], [456, 332], [344, 460], [456, 460], [288, 200], [288, 270], [288, 358], [288, 460]];
+
+//Steps that the fastest way to every spot takes, 999 is too far. The first row is from the place where the player starts,
+//the rest from every spot. Calculated with the real jumps, so they are only right for these platforms
+#macro AVO_SPOT_WAYS global.avo_spot_ways
+global.avo_spot_ways = [
+	[999, 93, 103, 64, 83, 45, 83, 45, 86, 50, 94, 94, 57, 57, 8, 8, 49, 49, 37, 27, 28, 48],
+	[0, 27, 26, 61, 37, 73, 48, 83, 58, 94, 64, 101, 67, 101, 81, 999, 96, 999, 66, 74, 84, 95],
+	[27, 0, 61, 26, 73, 37, 83, 48, 94, 58, 27, 64, 30, 64, 43, 76, 58, 91, 28, 36, 46, 57],
+	[18, 55, 0, 27, 26, 61, 37, 73, 48, 83, 64, 101, 64, 101, 71, 104, 85, 999, 47, 62, 73, 84],
+	[56, 18, 27, 0, 61, 26, 73, 37, 83, 48, 27, 64, 27, 64, 33, 66, 47, 80, 9, 24, 35, 46],
+	[58, 84, 18, 55, 0, 27, 26, 61, 37, 73, 92, 999, 64, 101, 64, 101, 74, 107, 48, 45, 61, 74],
+	[87, 58, 56, 18, 27, 0, 61, 26, 73, 37, 60, 96, 27, 64, 27, 64, 36, 69, 11, 8, 23, 36],
+	[92, 999, 58, 84, 18, 55, 0, 27, 26, 61, 999, 999, 92, 999, 64, 101, 65, 101, 77, 52, 45, 62],
+	[999, 91, 87, 58, 56, 18, 27, 0, 61, 26, 95, 999, 61, 98, 27, 64, 27, 64, 44, 15, 8, 24],
+	[999, 999, 92, 105, 58, 84, 18, 55, 0, 27, 999, 999, 93, 999, 67, 104, 64, 101, 87, 74, 53, 45],
+	[999, 999, 999, 86, 87, 58, 56, 18, 27, 0, 999, 999, 75, 999, 34, 72, 27, 64, 70, 54, 16, 8],
+	[64, 27, 64, 27, 73, 37, 83, 48, 94, 59, 0, 27, 29, 61, 43, 76, 58, 91, 28, 36, 46, 57],
+	[101, 64, 101, 65, 999, 75, 999, 86, 999, 96, 27, 0, 61, 29, 76, 43, 91, 58, 66, 74, 84, 95],
+	[64, 27, 64, 27, 64, 27, 69, 34, 80, 44, 24, 59, 0, 27, 29, 61, 43, 76, 8, 18, 31, 43],
+	[101, 64, 101, 64, 101, 64, 106, 71, 999, 82, 59, 24, 27, 0, 61, 29, 76, 43, 45, 56, 69, 81],
+	[999, 75, 89, 51, 64, 27, 64, 27, 66, 30, 74, 107, 24, 59, 0, 27, 29, 61, 20, 9, 9, 28],
+	[999, 999, 999, 88, 101, 64, 101, 64, 103, 68, 999, 74, 76, 24, 27, 0, 61, 29, 55, 45, 46, 66],
+	[999, 999, 999, 84, 88, 50, 64, 27, 64, 27, 999, 999, 74, 109, 24, 59, 0, 27, 68, 45, 14, 8],
+	[999, 999, 999, 999, 999, 88, 101, 64, 101, 64, 999, 999, 999, 74, 76, 24, 27, 0, 106, 84, 50, 45],
+	[53, 15, 35, 0, 52, 18, 64, 29, 74, 40, 18, 55, 18, 55, 25, 58, 39, 72, 1, 16, 27, 38],
+	[82, 44, 53, 15, 35, 0, 52, 18, 64, 29, 50, 86, 18, 55, 18, 55, 28, 61, 7, 0, 15, 28],
+	[999, 78, 82, 49, 53, 15, 35, 0, 52, 18, 84, 999, 52, 89, 18, 55, 19, 55, 34, 11, 1, 16],
+	[999, 999, 999, 81, 82, 49, 53, 15, 35, 0, 999, 999, 74, 999, 28, 65, 18, 55, 65, 45, 13, 0]
+];
+
+function avo_part_spots(timeline) {
 	#region Setup
-	zone_x = AVO_INTRO_X;
-	zone_y = AVO_INTRO_Y;
+	spot_now = -1; //Place on the list, -1 is where the player starts
+	spot_last = -1;
+	spot_active = false;
+	pellets = [];
 
-	zone_begin = function() {
-		if (!avo_scene(33, -1, "night")) {
+	spots_begin = function() {
+		if (!avo_scene(33, 2, "miku")) {
 			return;
 		}
 
-		avo_vanish(objAvoCherry, 10);
+		instance_destroy(objAvoCherry);
+		avo_restore_platforms();
+		avo_flash(12);
+		avo_shake(6, 12);
+		avo_move_player(400, 343.4); //In the middle of the platform
+		avo_effects().marker = 0; //It has its own effect
+		spot_now = -1;
+		spot_last = -1;
+		spot_active = false;
+		pellets = [];
 
-		if (started_here) {
-			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
+		//The whole room can be seen for a moment, then the camera goes to the player
+		cam_zoom = 1;
+		cam_x = AVO_PLAYER.x;
+		cam_y = AVO_PLAYER.y;
+		cam_follow = 0.2;
+
+		avo_draw(AVO_DEPTH_BACK, -1, function() {
+			var beat = 1 - frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT);
+			var miku_y = 330 + 7 * dsin(clock * 1.6);
+			var angle = 1.5 * dsin(clock * 1.1);
+			gpu_set_blendmode(bm_add);
+			draw_circle_color(640, miku_y, 270, merge_color(c_black, #20C8B8, 0.32 + 0.12 * beat), c_black, false);
+			gpu_set_blendmode(bm_normal);
+			draw_sprite_ext(sprAvoMiku, 0, 640, miku_y, 0.85, 0.85, angle, c_white, 1);
+		});
+
+		//The player comes together from thin lines in a column of light
+		avo_draw(AVO_DEPTH_FRONT, 44, function() {
+			if (objAvoController.dead) {
+				return;
+			}
+
+			var player = AVO_PLAYER;
+			var part = min(clock / AVO_SPOT_WAIT, 1);
+			var light = 1 - min(clock / 26, 1);
+			gpu_set_blendmode(bm_add);
+
+			if (light > 0) {
+				var width = 46 * light * light;
+				draw_set_color(merge_color(c_black, #30E8D8, light));
+				draw_rectangle(player.x - width, 32, player.x + width, player.y + 9, false);
+				draw_set_color(merge_color(c_black, c_white, light));
+				draw_rectangle(player.x - width * 0.35, 32, player.x + width * 0.35, player.y + 9, false);
+			}
+
+			//Small lights fly into the player
+			if (part < 1) {
+				for (var i = 0; i < 26; i++) {
+					var dist = (1 - part) * (1 - part) * (50 + 37 * (i % 5));
+					var dir = i * 137.5 + clock * 5;
+					draw_set_color((i % 2 == 0) ? #60FFF0 : #FF90C8);
+					draw_circle(player.x + lengthdir_x(dist, dir), player.y + lengthdir_y(dist, dir), 2.5, false);
+				}
+			}
+
+			//Then two rings go out
+			for (var i = 0; i < 2; i++) {
+				var ring = (clock - AVO_SPOT_WAIT - i * 5) / 22;
+
+				if (ring > 0 && ring < 1) {
+					draw_set_color(merge_color((i == 0) ? #60FFF0 : #FF90C8, c_black, ring));
+
+					for (var j = 0; j < 4; j++) {
+						draw_circle(player.x, player.y, 8 + 100 * (1 - sqr(1 - ring)) + j * 0.5, true);
+					}
+				}
+			}
+
+			gpu_set_blendmode(bm_normal);
+
+			if (part < 1) {
+				var sprite = player.sprite_index;
+				var left = sprite_get_xoffset(sprite) * player.xscale;
+				var top = sprite_get_yoffset(sprite);
+				gpu_set_fog(true, c_white, 0, 0);
+
+				for (var i = 0; i < sprite_get_height(sprite); i += 2) {
+					var off = ((i % 4 == 0) ? -1 : 1) * 70 * power(1 - part, 2);
+					draw_sprite_part_ext(sprite, player.image_index, 0, i, sprite_get_width(sprite), 2, player.x - left + off, player.y - top + i, player.xscale, 1, c_white, part);
+				}
+
+				gpu_set_fog(false, c_white, 0, 0);
+			}
+		});
+	};
+
+	///Can a new pellet be here
+	pellet_fits = function(place_x, place_y) {
+		//It has to appear out of the view and it can't be in a platform
+		var width = room_width / AVO_SPOT_ZOOM / 2 + 25;
+		var height = room_height / AVO_SPOT_ZOOM / 2 + 25;
+
+		if (abs(place_x - AVO_PLAYER.x) < width && abs(place_y - AVO_PLAYER.y) < height) {
+			return false;
 		}
 
-		zone_x = AVO_PLAYER.x;
-		zone_y = AVO_PLAYER.y;
+		if (collision_rectangle(place_x - 7, place_y - 7, place_x + 7, place_y + 7, objBlock, false, true) != noone) {
+			return false;
+		}
+
+		if (spot_active && point_distance(place_x, place_y, AVO_SPOTS[spot_now][0], AVO_SPOTS[spot_now][1]) < AVO_SPOT_RADIUS + 26) {
+			return false;
+		}
+
+		for (var i = 0; i < array_length(pellets); i++) {
+			if (point_distance(place_x, place_y, pellets[i].x, pellets[i].y) < AVO_PELLET_GAP) {
+				return false;
+			}
+		}
+
+		return true;
+	};
+
+	pellets_add = function(count) {
+		for (var tries = 0; tries < count * 12 && count > 0 && array_length(pellets) < AVO_PELLETS; tries++) {
+			var place_x = random_range(50, 620);
+			var place_y = random_range(50, 560);
+
+			if (pellet_fits(place_x, place_y)) {
+				var pink = (irandom(2) == 0);
+				var drift = (irandom(2) == 0) ? random_range(0.2, 0.45) : 0; //Every third one also moves slowly
+				var dir = random(360);
+				array_push(pellets, {
+					x: place_x, y: place_y, hspd: lengthdir_x(drift, dir), vspd: lengthdir_y(drift, dir), wide: random_range(5, 11), turn: random(360), pace: random_range(1.3, 2.1),
+					cherry: avo_cherry(place_x, place_y, 0, 0, {sprite: sprAvoPellet, frame: (pink) ? 1 : 0, tint: (pink) ? #FF7088 : #30E8E8, scale: 0.55, glow: 2.4, fade: 20, trail: 0})
+				});
+				count--;
+			}
+		}
+	};
+
+	spot_check = function() {
+		if (!spot_active || dead) {
+			return;
+		}
+
+		var spot = AVO_SPOTS[spot_now];
+
+		if (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, spot[0], spot[1]) > AVO_SPOT_RADIUS + 6) {
+			avo_strike( #40FFF0);
+		}
+	};
+
+	spot_choose = function(steps) {
+		var ways = AVO_SPOT_WAYS[spot_now + 1];
+		var pool = [];
+
+		for (var i = 0; i < array_length(ways); i++) {
+			if (ways[i] >= AVO_SPOT_NEAR && ways[i] <= AVO_SPOT_FAR && i != spot_last) { //Never back to the one before
+				array_push(pool, i);
+			}
+		}
+
+		spot_last = spot_now;
+		spot_now = pool[irandom(array_length(pool) - 1)];
+		spot_active = true;
+		var place = AVO_SPOTS[spot_now];
+
+		//Nothing can be in the way inside of it
+		for (var i = array_length(pellets) - 1; i >= 0; i--) {
+			if (point_distance(pellets[i].x, pellets[i].y, place[0], place[1]) < AVO_SPOT_RADIUS + 26) {
+				avo_vanish(pellets[i].cherry, 12);
+				array_delete(pellets, i, 1);
+			}
+		}
+
+		avo_draw(layer_get_depth(AVO_BLOCK_LAYER) - 50, steps + 14, function() {
+			var part = min(clock / steps, 1);
+			var after = max(clock - steps, 0) / 14;
+			var inside = (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, spot_x, spot_y) <= AVO_SPOT_RADIUS + 6);
+			var color = (inside) ? #A0FFD0 : #40FFF0;
+			var radius = AVO_SPOT_RADIUS * min(clock / 8, 1) + 60 * after;
+			gpu_set_blendmode(bm_add);
+			draw_circle_color(spot_x, spot_y, radius, merge_color(c_black, color, 0.12 * (1 - after)), merge_color(c_black, color, (inside ? 0.6 : 0.4) * (1 - after)), false);
+
+			//The thick line closes exactly when the time is over
+			for (var dir = 0; dir < 360; dir += 9) {
+				var width = (dir < 360 * part) ? 4 : 1;
+				var line = merge_color(color, c_black, (dir < 360 * part) ? after : max(after, 0.35));
+				draw_line_width_color(spot_x + lengthdir_x(radius, 90 - dir), spot_y + lengthdir_y(radius, 90 - dir), spot_x + lengthdir_x(radius, 81 - dir), spot_y + lengthdir_y(radius, 81 - dir), width, line, line);
+			}
+
+			gpu_set_blendmode(bm_normal);
+		}, {spot_x: place[0], spot_y: place[1], steps: steps});
+
+		//Arrow next to the player
+		avo_draw(AVO_DEPTH_FRONT, steps, function() {
+			var dist = point_distance(AVO_PLAYER.x, AVO_PLAYER.y, spot_x, spot_y);
+
+			if (dist <= AVO_SPOT_RADIUS + 6 || objAvoController.dead) {
+				return;
+			}
+
+			var dir = point_direction(AVO_PLAYER.x, AVO_PLAYER.y, spot_x, spot_y);
+			var off = 27 + 3 * dsin(clock * 14) + 26 * power(max(1 - clock / 10, 0), 2);
+			var arrow_x = AVO_PLAYER.x + lengthdir_x(off, dir);
+			var arrow_y = AVO_PLAYER.y - 2 + lengthdir_y(off, dir);
+
+			//The same arrow three times: dark edge, color, and a white one inside
+			for (var i = 0; i < 3; i++) {
+				var size = [11, 9, 5][i];
+				var color = [c_black, #40FFF0, c_white][i];
+				draw_triangle_color(arrow_x + lengthdir_x(size, dir), arrow_y + lengthdir_y(size, dir), arrow_x + lengthdir_x(size, dir + 140), arrow_y + lengthdir_y(size, dir + 140), arrow_x + lengthdir_x(size, dir - 140), arrow_y + lengthdir_y(size, dir - 140), color, color, color, false);
+			}
+		}, {spot_x: place[0], spot_y: place[1]});
 	};
 	#endregion
 
-	#region A new circle every 2 beats, 2 beats later whoever is outside of it dies
-	timeline.beats(avo_bar(33), AVO_BEAT * 2, 6, function(i) {
-		zone_begin();
+	timeline.during(avo_bar(33), avo_bar(36) - 0.03, function() {
+		spots_begin();
 
-		var new_x, new_y, dist;
+		if (!dead) {
+			AVO_PLAYER.visible = (time > avo_bar(33) + (AVO_SPOT_WAIT - 1) / AVO_FPS);
+		}
 
-		do {
-			new_x = random_range(120, 680);
-			new_y = random_range(120, 488);
-			dist = point_distance(new_x, new_y, zone_x, zone_y);
-		} until (dist > 125 && dist < 185);
+		//They swing slowly like in the wind
+		for (var i = 0; i < array_length(pellets); i++) {
+			var pellet = pellets[i];
+			pellet.x += pellet.hspd;
+			pellet.y += pellet.vspd;
+			pellet.turn += pellet.pace;
 
-		zone_x = new_x;
-		zone_y = new_y;
-
-		avo_draw(AVO_DEPTH_BACK - 1, 54, function() {
-			var part = min(clock / 46, 1);
-			var ready = (clock >= 46);
-			var color = (ready) ? c_white : #40FF90;
-			gpu_set_blendmode(bm_add);
-			draw_circle_color(zone_x, zone_y, AVO_ZONE_RADIUS * part, #104828, #209060, false);
-			gpu_set_blendmode(bm_normal);
-
-			//The thick line closes exactly when it gets solid
-			for (var dir = 0; dir < 360; dir += 6) {
-				var width = (dir < 360 * part) ? 6 : 2;
-				draw_line_width_color(zone_x + lengthdir_x(AVO_ZONE_RADIUS, dir), zone_y + lengthdir_y(AVO_ZONE_RADIUS, dir), zone_x + lengthdir_x(AVO_ZONE_RADIUS, dir + 6.5), zone_y + lengthdir_y(AVO_ZONE_RADIUS, dir + 6.5), width, color, color);
+			with (pellet.cherry) {
+				x = pellet.x + pellet.wide * dsin(pellet.turn) + pellet.wide * 0.4 * dsin(pellet.turn * 2.3 + 80);
+				y = pellet.y + pellet.wide * dcos(pellet.turn * 0.8 + 40) + pellet.wide * 0.4 * dsin(pellet.turn * 1.9);
 			}
-		}, {zone_x: zone_x, zone_y: zone_y}, function() {
-			if (clock == 46) {
-				avo_flash(9, #FF3040);
-				avo_shake(7, 10);
-
-				if (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, zone_x, zone_y) > AVO_ZONE_RADIUS + 4) {
-					kill_player();
-				}
-			}
-		});
+		}
 	});
-	#endregion
 
-	#region Cherries that get in the way
-	timeline.beats(avo_bar(33, 0.5), AVO_BEAT / 2, 22, function(i) {
-		zone_begin();
+	//The camera goes to the player and the first pellets appear around the view
+	timeline.at(avo_bar(33) + 11 / AVO_FPS, function() {
+		spots_begin();
 
-		var side = choose(-1, 1);
-		var start_x = AVO_INTRO_X + side * 350;
-		var start_y = random_range(60, 548);
-		var dir = (i % 2 == 0) ? avo_aim(start_x, start_y) : ((side == 1) ? 180 : 0) + random_range(-20, 20);
-		avo_cherry(start_x, start_y, dir, 4.5, {scale: 0.8, color: (i % 2 == 0) ? #FF8040 : #FFD040, glow: 2, fade: 5});
+		if (!dead) {
+			avo_zoom(AVO_SPOT_ZOOM);
+		}
+
+		pellets_add(36);
 	});
-	#endregion
+
+	//More of them later, also where the player has already been
+	timeline.beats(avo_bar(33, 1), AVO_BEAT / 2, 21, function() {
+		spots_begin();
+
+		if (!dead) {
+			avo_zoom(AVO_SPOT_ZOOM);
+		}
+
+		pellets_add(3);
+	});
+
+	timeline.at(avo_bar(33) + AVO_SPOT_WAIT / AVO_FPS, function() {
+		spots_begin();
+		spot_choose(round(AVO_BEAT * 4 * AVO_FPS) - AVO_SPOT_WAIT);
+	});
+
+	//The lightning needs a moment, so it hits exactly on the bar
+	timeline.beats(avo_bar(34) - 0.08, AVO_BEAT * 4, 3, function() {
+		spots_begin();
+		spot_check();
+	});
+
+	timeline.beats(avo_bar(34), AVO_BEAT * 4, 2, function() {
+		spots_begin();
+		avo_shake(4, 8);
+		spot_choose(round(AVO_BEAT * 4 * AVO_FPS));
+	});
 }
 #endregion
 
