@@ -631,6 +631,7 @@
     {"id":{"name":"sprAvoBubble","path":"sprites/sprAvoBubble/sprAvoBubble.yy",},},
     {"id":{"name":"sprAvoBubbleViolet","path":"sprites/sprAvoBubbleViolet/sprAvoBubbleViolet.yy",},},
     {"id":{"name":"sprAvoCherry","path":"sprites/sprAvoCherry/sprAvoCherry.yy",},},
+    {"id":{"name":"sprAvoCherryBig","path":"sprites/sprAvoCherryBig/sprAvoCherryBig.yy",},},
     {"id":{"name":"sprAvoMiku","path":"sprites/sprAvoMiku/sprAvoMiku.yy",},},
     {"id":{"name":"sprAvoPellet","path":"sprites/sprAvoPellet/sprAvoPellet.yy",},},
     {"id":{"name":"sprAvoStar","path":"sprites/sprAvoStar/sprAvoStar.yy",},},

@@ -3,6 +3,7 @@
 #region 0:53.4 - 0:57.3 Platform in the middle with a big cherry above it, everything happens on the words of the song
 #macro AVO_PRE_Y 340 //Top of the platform
 #macro AVO_PRE_HALF 144 //Half of its width
+#macro AVO_PRE_PIECE 12 //The platform is made of pieces this wide, the yellow cherries break them
 #macro AVO_PRE_START 2669 //Frame when the platform appears, it's still behind the black squares
 //Frames tapped in the rhythm of the song, see the comments at the attacks
 #macro AVO_PRE_BOOM 2691 //The half of the circle has its full size on 2703
@@ -26,6 +27,8 @@ function avo_part_pre(timeline) {
 	pre_circle = array_create(48, noone); //The first one is on the right, then they go around through the top
 	pre_grown = [];
 	pre_stuck = []; //Yellow cherries on the platform
+	pre_pieces = [];
+	pre_light = noone;
 
 	pre_begin = function() {
 		if (!avo_scene(29, 2, "halo")) {
@@ -34,13 +37,17 @@ function avo_part_pre(timeline) {
 
 		avo_squares(1, 1, 9);
 		instance_destroy(objAvoCherry);
-		avo_platform(AVO_INTRO_X - AVO_PRE_HALF, AVO_INTRO_X + AVO_PRE_HALF, AVO_PRE_Y, #90C8FF, true);
+
+		for (var x1 = AVO_INTRO_X - AVO_PRE_HALF; x1 < AVO_INTRO_X + AVO_PRE_HALF; x1 += AVO_PRE_PIECE) {
+			array_push(pre_pieces, avo_platform(x1, x1 + AVO_PRE_PIECE, AVO_PRE_Y, #90C8FF, true));
+		}
+
 		avo_camera_fix(AVO_INTRO_X, AVO_PRE_CAMERA_Y, AVO_PRE_ZOOM);
 
 		//Close to one of the edges, there is only a moment to get off the platform
 		avo_move_player(AVO_INTRO_X + choose(-1, 1) * (AVO_PRE_HALF - 30), AVO_PRE_Y - 9);
 		pre_ball = avo_cherry(AVO_INTRO_X, 130, 0, 0, {scale: 2.4, color: #FF6060, glow: 2, fade: 8});
-		avo_light( #90C8FF, [AVO_INTRO_X - AVO_PRE_HALF, AVO_PRE_Y, AVO_INTRO_X + AVO_PRE_HALF, AVO_PRE_Y + 12], [5, 9, 14, 18], 0.5);
+		pre_light = avo_light( #90C8FF, [AVO_INTRO_X - AVO_PRE_HALF, AVO_PRE_Y, AVO_INTRO_X + AVO_PRE_HALF, AVO_PRE_Y + 12], [5, 9, 14, 18], 0.5);
 	};
 
 	//3 red ones and 3 blue ones in turns, in the middle of the left and the right side they are red
@@ -52,7 +59,53 @@ function avo_part_pre(timeline) {
 	pre_drop = function(x) {
 		var cherry = avo_cherry(x, AVO_PRE_Y - 138, 0, 0, {scale: 0.65, color: c_yellow, glow: 2});
 		avo_fly_to(cherry, x, AVO_PRE_Y - 7, 11);
+		cherry.pre_landed = false;
 		array_push(pre_stuck, cherry);
+	};
+
+	///The pieces of the platform under a place break off and fall down, there is nothing to stand on anymore
+	pre_break = function(x) {
+		for (var i = array_length(pre_pieces) - 1; i >= 0; i--) {
+			var middle = AVO_INTRO_X;
+
+			if (instance_exists(pre_pieces[i])) {
+				middle = pre_pieces[i].x + AVO_PRE_PIECE / 2;
+
+				if (abs(middle - x) > 8) {
+					continue;
+				}
+
+				instance_destroy(pre_pieces[i]);
+
+				repeat (3) {
+					avo_draw(layer_get_depth(AVO_BLOCK_LAYER) - 12, 32, function() {
+						vspd += 0.35;
+						piece_x += hspd;
+						piece_y += vspd;
+						draw_set_color(merge_color( #90C8FF, c_white, 0.4));
+						draw_set_alpha(1 - clock / 32);
+						draw_primitive_begin(pr_trianglefan);
+
+						for (var i = 0; i < 4; i++) {
+							draw_vertex(piece_x + lengthdir_x(piece_size, 90 * i + turn * clock), piece_y + lengthdir_y(piece_size, 90 * i + turn * clock));
+						}
+
+						draw_primitive_end();
+					}, {piece_x: middle + random_range(-4, 4), piece_y: AVO_PRE_Y + random_range(2, 10), piece_size: random_range(2.5, 5), hspd: random_range(-1.6, 1.6), vspd: random_range(-2.5, 0.5), turn: random_range(-14, 14)});
+				}
+			}
+
+			array_delete(pre_pieces, i, 1);
+		}
+
+		//The light gets smaller together with it
+		if (instance_exists(pre_light)) {
+			if (array_length(pre_pieces) == 0) {
+				pre_light.area = undefined;
+			} else {
+				pre_light.area = [pre_pieces[0].x, AVO_PRE_Y, pre_pieces[array_length(pre_pieces) - 1].x + AVO_PRE_PIECE, AVO_PRE_Y + 12];
+			}
+		}
 	};
 	#endregion
 
@@ -164,6 +217,16 @@ function avo_part_pre(timeline) {
 		if (avo_camera_left()) {
 			avo_strike( #FF6060);
 		}
+
+		//Yellow cherries that have just landed
+		for (var i = 0; i < array_length(pre_stuck); i++) {
+			var cherry = pre_stuck[i];
+
+			if (instance_exists(cherry) && !cherry.pre_landed && cherry.move_steps <= 0) {
+				cherry.pre_landed = true;
+				pre_break(cherry.x);
+			}
+		}
 	});
 
 	timeline.every(avo_frame(AVO_PRE_YELLOW[0] - 4), avo_frame(AVO_PRE_LAND), 0.08, function(i) {
@@ -177,7 +240,7 @@ function avo_part_pre(timeline) {
 	});
 	#endregion
 
-	#region Yellow cherries fall on the platform from its edges to the middle, then from the middle to the edges
+	#region Yellow cherries fall on the platform from its edges to the middle, then from the middle to the edges, and break it
 	for (var i = 0; i < 5; i++) {
 		timeline.at(avo_frame(AVO_PRE_YELLOW[i]), function(i) {
 			pre_begin();
@@ -201,7 +264,7 @@ function avo_part_pre(timeline) {
 	}
 	#endregion
 
-	#region All of them jump up, the ones in the middle the highest. They land together and break up, then the platform is free
+	#region All of them jump up, the ones in the middle the highest. They land together and break up. The platform is gone, the player falls
 	timeline.at(avo_frame(AVO_PRE_HOP), function() {
 		pre_begin();
 

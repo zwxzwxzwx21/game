@@ -13,6 +13,10 @@
 #macro AVO_GUARD_SHOT 51 //Speed of the cherries that it shoots, they slow down right away
 #macro AVO_GUARD_COLORS [ #40FF60, #4098FF] //The green ones make the circle first, then the blue ones fill it
 #macro AVO_GUARD_SHOT_COLORS [ #C0FFC8, #C0DCFF]
+#macro AVO_CORE_START 0.045 //Size of the cherry in the middle, its sprite is 20 times as big as the normal one
+#macro AVO_CORE_SMALL 0.18 //When the whole circle is inside of it
+#macro AVO_CORE_FULL (AVO_MOON_BIG / 210) //On the last flash it's as big as the red ring
+#macro AVO_SWAP_STEPS 11 //The circles in the corners change places in this many steps
 #macro AVO_GUARD_RUSH 4 //They start this many steps before the beat, so the circle is there exactly on it
 
 function avo_part_hollow(timeline) {
@@ -22,6 +26,20 @@ function avo_part_hollow(timeline) {
 	guard_from = 0; //How many of the circles have already sent their part of it
 	guard_angle = 0; //It turns slowly
 	hollow_shapes = [];
+	guard_stopped = false; //In the second part the circle doesn't follow the player anymore
+	guard_x = AVO_INTRO_X;
+	guard_y = AVO_INTRO_Y;
+	core = noone; //The cherry that eats the circle
+	core_goal = 0; //Its size
+	core_flash = 0;
+	core_step = -1;
+
+	//Which corner every circle goes to from the corners 0-3 (right upper, left upper, left lower, right lower), 4 times
+	hollow_swaps = [[1, 2, 3, 0], [1, 3, 0, 2], [3, 0, 1, 2], [2, 0, 3, 1]];
+
+	hollow_corner = function(corner) {
+		return [AVO_INTRO_X + dcos(45 + 90 * corner) * 410, AVO_INTRO_Y - dsin(45 + 90 * corner) * 274];
+	};
 
 	hollow_make = function(index) {
 		if (array_length(hollow) > index) {
@@ -34,7 +52,8 @@ function avo_part_hollow(timeline) {
 		}
 
 		//In the corners, against the clock from the right upper one
-		hollow[index] = {x: AVO_INTRO_X + dcos(45 + 90 * index) * 410, y: AVO_INTRO_Y - dsin(45 + 90 * index) * 274, cherries: []};
+		var corner = hollow_corner(index);
+		hollow[index] = {x: corner[0], y: corner[1], cherries: []};
 
 		var circle = hollow[index];
 		circle.cherries = avo_ring(circle.x, circle.y, 14, 10, 0, 0, 0, {scale: 0.85, color: #FF9030, glow: 2, fade: 6});
@@ -59,6 +78,9 @@ function avo_part_hollow(timeline) {
 			cherry.ring_half = i % 2; //0 is green, 1 is blue
 			cherry.ring_place = -1; //Which place on the circle it has, -1 is none
 			cherry.ring_sort = 0;
+			cherry.ring_enter = false; //Is it flying into the middle
+			cherry.ring_wait = 0;
+			cherry.ring_speed = 0;
 			cherry.ring_spread = random_range(-170, 170); //So they don't come in one line
 			array_push(guard, cherry);
 		}
@@ -134,7 +156,8 @@ function avo_part_hollow(timeline) {
 		hollow_shapes = array_shuffle([avo_points_polygon(3, 9), avo_points_polygon(4, 7), avo_points_polygon(5, 6), avo_points_star(5, 3), avo_points_heart(28)]);
 
 		if (started_here) {
-			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
+			//Not where the big cherry is going to be
+			avo_move_player((time > avo_bar(46, 1)) ? 622 : AVO_INTRO_X, AVO_INTRO_Y);
 		}
 	};
 
@@ -169,8 +192,14 @@ function avo_part_hollow(timeline) {
 		}
 
 		//The green and blue ones follow the player. When it's their time, they rush to their places on the circle
-		avo_orbit_move(guard, AVO_PLAYER.x, AVO_PLAYER.y);
-		guard_angle += 1.2;
+		if (!guard_stopped) {
+			guard_x = AVO_PLAYER.x;
+			guard_y = AVO_PLAYER.y;
+		}
+
+		var turn = (guard_stopped) ? 0 : 1.2;
+		avo_orbit_move(guard, guard_x, guard_y);
+		guard_angle += turn;
 
 		for (var i = 0; i < array_length(guard); i++) {
 			with (guard[i]) {
@@ -179,7 +208,7 @@ function avo_part_hollow(timeline) {
 				if (ring_place >= 0) {
 					orbit_turn = 0;
 					orbit_turn_goal = 0;
-					orbit_angle += 1.2 + angle_difference(other.guard_angle + 360 / AVO_GUARD_COUNT * ring_place, orbit_angle + 1.2) * 0.4;
+					orbit_angle += turn + angle_difference(other.guard_angle + 360 / AVO_GUARD_COUNT * ring_place, orbit_angle + turn) * 0.4;
 				} else {
 					orbit_angle += ring_spread * 0.15;
 					ring_spread *= 0.85;
@@ -265,14 +294,162 @@ function avo_part_hollow(timeline) {
 	});
 	#endregion
 
-	#region Bar 46: nothing new yet, the circles stay for the second part of the attack
+	#region Bar 46, tapped as 1 - 3 - 1 - 2 - 2 and then 8 beats (frames 4249 - 4334)
+	guard_stop = function() {
+		if (guard_stopped) {
+			return;
+		}
+
+		guard_stopped = true;
+
+		//The song was started after that
+		if (array_length(guard) == 0) {
+			guard_x = AVO_INTRO_X;
+			guard_y = AVO_INTRO_Y;
+		}
+	};
+
+	///The cherry in the middle of the stopped circle. It can't kill until the whole circle is inside
+	core_make = function() {
+		if (instance_exists(core)) {
+			return;
+		}
+
+		guard_stop();
+		core_goal = (array_length(guard) > 0) ? AVO_CORE_START : AVO_CORE_SMALL;
+		core = avo_cherry(guard_x, guard_y, 0, 0, {sprite: sprAvoCherryBig, scale: 0.015, color: AVO_GUARD_COLORS[0], glow: 1.5, trail: 0, harmless: true, dim: 0.6});
+		core.depth += 1; //The small cherries are always seen in front of it
+	};
+
+	//1 - 3 - 1: circles out of all four corners again. On the last one the circle around the player stops
+	var shots = [0, 0.25, 0.375, 0.5, 0.75];
+
+	for (var i = 0; i < 5; i++) {
+		timeline.at(avo_bar(46, shots[i]), function(i) {
+			hollow_begin();
+			hollow_make(3);
+
+			for (var j = 0; j < 4; j++) {
+				hollow_pulse(j);
+			}
+
+			hollow_shoot();
+
+			if (i == 4) {
+				guard_stop();
+			}
+		}, i);
+	}
+
+	//2 - 2: its left half flies into the middle, then the right one, a quarter on every beat
+	timeline.beats(avo_bar(46, 1), AVO_SLOT, 4, function(i) {
+		hollow_begin();
+		core_make();
+
+		for (var j = 0; j < array_length(guard); j++) {
+			with (guard[j]) {
+				var angle = ((orbit_angle % 360) + 360) % 360;
+
+				if (!ring_enter && angle div 90 == (i + 1) % 4) {
+					ring_enter = true;
+					ring_wait = (angle % 90) / 30; //One after another
+					orbit_steps = 0;
+				}
+			}
+		}
+	});
+
+	timeline.during(avo_bar(46, 1), avo_bar(47) - 0.03, function(progress) {
+		hollow_begin();
+		core_make();
+
+		for (var i = array_length(guard) - 1; i >= 0; i--) {
+			var cherry = guard[i];
+
+			if (!cherry.ring_enter || --cherry.ring_wait > 0) {
+				continue;
+			}
+
+			cherry.ring_speed += 5;
+			cherry.orbit_radius -= cherry.ring_speed;
+
+			//It's inside, the one in the middle grows a bit
+			if (cherry.orbit_radius < 12) {
+				instance_destroy(cherry);
+				array_delete(guard, i, 1);
+				core_goal += (AVO_CORE_SMALL - AVO_CORE_START) / AVO_GUARD_COUNT;
+				core.image_xscale += 0.006;
+			}
+		}
+
+		core_flash = max(core_flash - 0.14, 0);
+		core.image_xscale += (core_goal - core.image_xscale) * 0.35;
+		core.image_yscale = core.image_xscale;
+		core.image_blend = merge_color(merge_color(AVO_GUARD_COLORS[0], #5078FF, progress), c_white, 0.8 * core_flash);
+	});
+
+	//8 beats: on every second one the big cherry flashes with the red ring and grows, and the circles in the corners change places.
+	//It goes to the middle of the room, the next flash is the huge circle of the next attack
+	timeline.during(avo_bar(46, 2), avo_bar(47) - 0.03, function() {
+		hollow_begin();
+		hollow_make(3);
+		core_make();
+
+		var beats = (time - avo_bar(46, 2)) / (AVO_BEAT / 2);
+		var step = clamp(floor(beats), 0, 3);
+
+		if (step != core_step) {
+			core_step = step;
+			core_flash = 1;
+			core_goal = lerp(AVO_CORE_SMALL, AVO_CORE_FULL, (step + 1) / 4);
+			core.harmless = false;
+		}
+
+		var way = clamp(beats / 3, 0, 1);
+		way = way * way * (3 - 2 * way);
+		core.x = lerp(guard_x, AVO_INTRO_X, way);
+		core.y = lerp(guard_y, AVO_INTRO_Y, way);
+		avo_orbit_move(guard, core.x, core.y);
+
+		var part = clamp((beats - step) * (AVO_BEAT / 2) * AVO_FPS / AVO_SWAP_STEPS, 0, 1);
+		part = part * part * (3 - 2 * part);
+
+		for (var i = 0; i < 4; i++) {
+			var corner = i;
+
+			for (var j = 0; j < step; j++) {
+				corner = hollow_swaps[j][corner];
+			}
+
+			var from = hollow_corner(corner);
+			var to = hollow_corner(hollow_swaps[step][corner]);
+			var circle = hollow[i];
+			var old_x = circle.x;
+			var old_y = circle.y;
+			circle.x = lerp(from[0], to[0], part);
+			circle.y = lerp(from[1], to[1], part);
+			avo_orbit_move(circle.cherries, circle.x, circle.y);
+
+			//They are so fast that they could jump over the player between two steps
+			var moved = point_distance(old_x, old_y, circle.x, circle.y);
+
+			if (moved > 20 && instance_exists(objPlayer)) {
+				var along = clamp(dot_product(objPlayer.x - old_x, objPlayer.y - old_y, circle.x - old_x, circle.y - old_y) / sqr(moved), 0, 1);
+
+				if (point_distance(objPlayer.x, objPlayer.y, lerp(old_x, circle.x, along), lerp(old_y, circle.y, along)) < AVO_HOLLOW_RADIUS) {
+					kill_player();
+				}
+			}
+		}
+	});
+
 	//Red line where the huge circle is going to appear, whoever stays inside dies
 	timeline.at(avo_bar(46, 2), function() {
 		hollow_begin();
 
 		avo_draw(AVO_DEPTH_FRONT, 48, function() {
-			draw_set_color(#FF4060);
-			draw_set_alpha(0.35 + 0.35 * dsin(clock * 31));
+			draw_set_color(merge_color( #FF4060, c_white, 0.6 * objAvoController.core_flash));
+			draw_set_alpha(0.25 + 0.75 * objAvoController.core_flash);
 
 			for (var dir = 0; dir < 360; dir += 12) {
 				draw_line_width(AVO_INTRO_X + lengthdir_x(AVO_MOON_BIG, dir), AVO_INTRO_Y + lengthdir_y(AVO_MOON_BIG, dir), AVO_INTRO_X + lengthdir_x(AVO_MOON_BIG, dir + 7), AVO_INTRO_Y + lengthdir_y(AVO_MOON_BIG, dir + 7), 4);
