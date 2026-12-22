@@ -5,15 +5,16 @@
 #macro AVO_HOLLOW_X 336 //How far their middles are from the middle of the room
 #macro AVO_HOLLOW_Y 240
 #macro AVO_HOLLOW_FAST 11 //Speed of the first circles that they shoot
-#macro AVO_HOLLOW_SHOTS 5 //Cherries in every one of them
+#macro AVO_HOLLOW_SHOTS 6 //Cherries in every one of them, one flies straight at the player
 #macro AVO_HOLLOW_SHAPE 11 //Speed of the big shapes that come out of them
+#macro AVO_HOLLOW_BEATS [4203, 4208, 4214, 4220] //Frames of these shapes, tapped in the game
 #macro AVO_GUARD_RADIUS 115 //Circle around the player
 #macro AVO_GUARD_NEAR 72 //Before it's a circle they fly around the player this far from them
 #macro AVO_GUARD_FAR 215
 #macro AVO_GUARD_COUNT 56
 #macro AVO_GUARD_SCALE 0.62
 #macro AVO_GUARD_SHOT 51 //Speed of the cherries that it shoots, they slow down right away
-#macro AVO_GUARD_SHOT_PLACES [0, 2, 5, 7, 9, 12] //Which cherries of every quarter shoot, there are 14 of them
+#macro AVO_GUARD_SHOT_PLACES [0, 3, 6, 9, 12] //Which cherries of every quarter shoot, there are 14 of them
 #macro AVO_GUARD_SHOT_COLORS [ #40FF60, #4098FF]
 #macro AVO_CORE_COLOR #B0B0C8
 #macro AVO_CORE_START 0.045 //Size of the cherry in the middle, its sprite is 20 times as big as the normal one
@@ -180,7 +181,7 @@ function avo_part_hollow(timeline) {
 	hollow_shoot = function() {
 		for (var i = 0; i < array_length(hollow); i++) {
 			if (point_distance(hollow[i].x, hollow[i].y, AVO_PLAYER.x, AVO_PLAYER.y) >= 100) {
-				avo_ring(hollow[i].x, hollow[i].y, AVO_HOLLOW_SHOTS, 0, random(360), AVO_HOLLOW_FAST, 0, {scale: 0.7, color: #FF9030, glow: 2});
+				avo_ring(hollow[i].x, hollow[i].y, AVO_HOLLOW_SHOTS, 0, avo_aim(hollow[i].x, hollow[i].y), AVO_HOLLOW_FAST, 0, {scale: 0.7, color: #FF9030, glow: 2});
 			}
 		}
 	};
@@ -265,17 +266,17 @@ function avo_part_hollow(timeline) {
 	});
 
 	//4 beats: a big shape comes out of every circle, the circles stay
-	timeline.beats(avo_bar(45, 2), AVO_SLOT, 4, function(i) {
-		hollow_begin();
+	for (var i = 0; i < 4; i++) {
+		timeline.at(avo_frame(AVO_HOLLOW_BEATS[i]), function(i) {
+			hollow_begin();
+			hollow_make(3);
 
-		for (var j = 0; j < 4; j++) {
-			hollow_make(j);
-		}
-
-		var index = [0, 2, 1, 3][i];
-		hollow_pulse(index);
-		avo_shape_burst(hollow_shapes[i], hollow[index].x, hollow[index].y, 12, random(360), AVO_HOLLOW_SHAPE, 60, {scale: 0.85, color: #FF6A28, glow: 2});
-	});
+			var index = [0, 2, 1, 3][i];
+			hollow_pulse(index);
+			//They start as big as the circle, so they are seen right on the beat
+			avo_shape_burst(hollow_shapes[i], hollow[index].x, hollow[index].y, AVO_HOLLOW_RADIUS, random(360), AVO_HOLLOW_SHAPE, 60, {scale: 0.85, color: #FF6A28, glow: 2});
+		}, i);
+	}
 
 	//4 fast beats: one quarter of the circle after another shoots outwards. They slow down quickly and then bounce around
 	timeline.beats(avo_bar(45, 3), AVO_SLOT / 2, 4, function(i) {
@@ -298,7 +299,7 @@ function avo_part_hollow(timeline) {
 
 			//When the player is next to a wall, a part of the circle is behind it. Those cherries start at the wall and bounce back into the room.
 			//They can't kill right next to the player
-			var shot = avo_cherry(clamp(from.x, 32, 768), clamp(from.y, 32, 576), from.orbit_angle + random_range(-14, 14), AVO_GUARD_SHOT, {scale: 0.75, color: AVO_GUARD_SHOT_COLORS[place % 2], outline: #102040, glow: 2, drag: 4, speed_min: random_range(2.2, 3.8), bounces: -1, area: [32, 32, 768, 576]});
+			var shot = avo_cherry(clamp(from.x, 32, 768), clamp(from.y, 32, 576), from.orbit_angle + random_range(-14, 14), AVO_GUARD_SHOT, {scale: 0.75, color: AVO_GUARD_SHOT_COLORS[place % 2], outline: #102040, glow: 2, drag: 4, speed_min: random_range(1.2, 2.3), bounces: -1, area: [32, 32, 768, 576]});
 			shot.safe_x = AVO_PLAYER.x;
 			shot.safe_y = AVO_PLAYER.y;
 			shot.safe_radius = 60;
