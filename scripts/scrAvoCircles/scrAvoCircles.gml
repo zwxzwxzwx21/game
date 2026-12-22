@@ -398,7 +398,8 @@ function avo_part_hollow(timeline) {
 		if (swept != undefined && swept.side != mono_side && instance_exists(objPlayer)) {
 			var dist = point_distance(guard_x, guard_y, objPlayer.x, objPlayer.y);
 
-			if (dist < min(swept.from, 80) && dist > swept.to) {
+			//A bit more on both sides, because the player also moves between two steps
+			if (dist < min(swept.from, 80) + 10 && dist > swept.to - 10) {
 				kill_player();
 			}
 		}
