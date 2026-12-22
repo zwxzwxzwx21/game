@@ -49,6 +49,77 @@ if (style == "carousel") {
 
 	draw_primitive_end();
 	gpu_set_blendmode(bm_normal);
+} else if (style == "evil") {
+	//Dark room, light around the circle and small lights that fall into it
+	var cold = (evil_color % 2 == 0);
+	draw_rectangle_color(0, 0, room_width, room_height, #0A0818, #0A0818, #1A0E30, #1A0E30, false);
+	gpu_set_blendmode(bm_add);
+	draw_set_circle_precision(64);
+	draw_circle_color(AVO_INTRO_X, AVO_INTRO_Y, 330 + 25 * pulse, merge_color(c_black, light_now, (0.45 + 0.2 * pulse) * alpha), c_black, false);
+	draw_set_circle_precision(12);
+
+	for (var i = 0; i < 70; i++) {
+		var part = frac(spots[i][0] + clock * (0.003 + 0.004 * spots[i][2]));
+		var spot_dir = spots[i][1] * 360 + 50 * part;
+		var spot_len = lerp(520, AVO_CAROUSEL_RADIUS, part);
+		draw_circle_color(AVO_INTRO_X + lengthdir_x(spot_len, spot_dir), AVO_INTRO_Y + lengthdir_y(spot_len, spot_dir), 3 + 5 * spots[i][2], merge_color(c_black, light_now, 0.8 * part * alpha), c_black, false);
+	}
+
+	gpu_set_blendmode(bm_normal);
+	draw_set_circle_precision(24);
+
+	//The half of the player is cold and the one of the evil player is violet, both change on every beat
+	for (var half = 0; half < 2; half++) {
+		var edge = (half == 0) ? ((cold) ? #2C9CB4 : #3672C4) : ((cold) ? #7C48B8 : #9A4AA4);
+		var middle = (half == 0) ? ((cold) ? #0C3C58 : #142A66) : ((cold) ? #2C1258 : #3C1050);
+		draw_primitive_begin(pr_trianglefan);
+		draw_vertex_color(AVO_INTRO_X, AVO_INTRO_Y, middle, alpha);
+
+		for (var i = 0; i <= 18; i++) {
+			var dir = angle + 180 * half + 10 * i;
+			draw_vertex_color(AVO_INTRO_X + lengthdir_x(AVO_CAROUSEL_RADIUS, dir), AVO_INTRO_Y + lengthdir_y(AVO_CAROUSEL_RADIUS, dir), edge, alpha);
+		}
+
+		draw_primitive_end();
+	}
+
+	//Bent arms like in a whirl, they turn against the line
+	gpu_set_blendmode(bm_add);
+
+	for (var i = 0; i < 6; i++) {
+		draw_primitive_begin(pr_trianglestrip);
+
+		for (var j = 0; j <= 12; j++) {
+			var arm_len = AVO_CAROUSEL_RADIUS * j / 12;
+			var arm_dir = 60 * i - clock * 0.8 + 9 * j;
+			var arm_light = merge_color(c_black, c_white, (0.06 + 0.12 * pulse) * alpha * j / 12);
+			draw_vertex_color(AVO_INTRO_X + lengthdir_x(arm_len, arm_dir), AVO_INTRO_Y + lengthdir_y(arm_len, arm_dir), arm_light, 1);
+			draw_vertex_color(AVO_INTRO_X + lengthdir_x(arm_len, arm_dir + 24), AVO_INTRO_Y + lengthdir_y(arm_len, arm_dir + 24), arm_light, 1);
+		}
+
+		draw_primitive_end();
+	}
+
+	gpu_set_blendmode(bm_normal);
+} else if (style == "stripes") {
+	//Wide slanted stripes. Not too dark and not too bright, black and white shapes have to be visible on both of them
+	var stripe_tone = 232 + 14 * dsin(clock * 1.5);
+	var dark_stripe = make_color_hsv(stripe_tone, 150, 72 + 26 * pulse);
+	var light_stripe = make_color_hsv(stripe_tone, 135, 104 + 34 * pulse);
+	draw_rectangle_color(0, 0, room_width, room_height, dark_stripe, dark_stripe, dark_stripe, dark_stripe, false);
+	draw_primitive_begin(pr_trianglelist);
+
+	for (var i = -4; i < 6; i++) {
+		var stripe_x = i * 180 + (clock * 1.6) % 180;
+		draw_vertex_color(stripe_x + 304, 0, light_stripe, alpha);
+		draw_vertex_color(stripe_x + 394, 0, light_stripe, alpha);
+		draw_vertex_color(stripe_x, room_height, light_stripe, alpha);
+		draw_vertex_color(stripe_x + 394, 0, light_stripe, alpha);
+		draw_vertex_color(stripe_x + 90, room_height, light_stripe, alpha);
+		draw_vertex_color(stripe_x, room_height, light_stripe, alpha);
+	}
+
+	draw_primitive_end();
 } else if (style == "checker") {
 	var size = AVO_BOX_GAP * 2;
 	var start = offset - floor(offset / (size * 2)) * size * 2 - size * 2;

@@ -3,13 +3,17 @@
 //The rhythm of the attack: 9 sixteenths from beat 0 to beat 2, then eighths on 2.5, 3 and 3.5, attack 14 starts on beat 4
 
 #macro AVO_V13 global.avo_v13
-global.avo_v13 = 0; //0 is the player traces in scrAvoDrop
+global.avo_v13 = 0; //0 is the real one, in scrAvoDrop
 global.avo_lab = false; //Only attack 13 is played, again and again
-global.avo_v13_names = ["player traces", "corner fans", "lasers", "pinball", "upside down", "spiral", "cage", "shape bombs", "teleport", "mirror", "windmill"];
+global.avo_v13_names = ["black and white shapes", "corner fans", "lasers", "pinball", "upside down", "spiral", "cage", "player traces", "teleport", "windmill"];
 #macro AVO_V13_COUNT array_length(global.avo_v13_names)
 #macro AVO_LAB_FROM avo_bar(19, 2) //Where the song starts when only attack 13 is played, 2 beats before it
 #macro AVO_LAB_COLORS global.avo_lab_colors
 global.avo_lab_colors = [ #40E0FF, #FF50E0, #FFA030]; //One for every eighth
+
+#macro AVO_TRACE_COUNT 10 //Version 7: cherries in every blown up trace of the player
+#macro AVO_TRACE_SPEED 3.4
+#macro AVO_TRACE_WARN 34 //The circle around a trace starts this much bigger
 
 ///Plays the chosen version again after it ends, called by objAvoDebug
 function avo_lab_step() {
@@ -225,37 +229,55 @@ function avo_part_lab(timeline) {
 			break;
 		#endregion
 
-		#region 7: Shape bombs. See-through shapes appear around the player, on the eighths they blow up in threes
+		#region 7: Player traces. On every sixteenth a cherry stays where the player is, on the eighths they blow up in threes
 		case 7:
-			lab_sixteenths(timeline, function(i) {
-				lab_begin();
-				var shapes = [avo_points_polygon(3, 4), avo_points_polygon(4, 3), avo_points_star(5, 2), avo_points_circle(12)];
-				var points = shapes[i % 4];
+			trace_begin = function() {
+				if (!lab_begin()) {
+					return;
+				}
+
+				//A circle around every trace closes on it until it blows up
+				avo_draw(AVO_DEPTH_BACK, -1, function() {
+					var marks = objAvoController.lab_list;
+					draw_set_circle_precision(32);
+
+					for (var i = 0; i < array_length(marks); i++) {
+						var mark = marks[i];
+
+						if (!mark.done) {
+							var left = clamp((mark.blow - objAvoController.time) / (mark.blow - mark.made), 0, 1);
+							draw_set_alpha(0.3 + 0.6 * (1 - left));
+							draw_set_color(merge_color(c_white, mark.color, 1 - left));
+							draw_circle(mark.x, mark.y, 8 + AVO_TRACE_WARN * left, true);
+							draw_circle(mark.x, mark.y, 9 + AVO_TRACE_WARN * left, true);
+						}
+					}
+
+					draw_set_alpha(1);
+					draw_set_color(c_white);
+				});
+			};
+
+			//3 traces blow up together, each group has its own color
+			timeline.beats(avo_bar(20), AVO_SLOT, 9, function(i) {
+				trace_begin();
 				var group = min(i div 3, 2);
-				var place_x, place_y;
-
-				do {
-					place_x = random_range(120, 680);
-					place_y = random_range(120, 490);
-				} until (point_distance(place_x, place_y, AVO_PLAYER.x, AVO_PLAYER.y) > 110);
-
-				var angle = random(360);
-				var cherries = avo_shape(points, place_x, place_y, 38, angle, 0, 0, {color: AVO_LAB_COLORS[group], scale: 0.7, harmless: true, dim: 0.4});
-				array_push(lab_list, {x: place_x, y: place_y, points: points, angle: angle, group: group, cherries: cherries});
+				var color = AVO_LAB_COLORS[group];
+				var place = avo_target();
+				var cherry = avo_cherry(place.x, place.y, 0, 0, {color: color, scale: 0.8, harmless: true, dim: 0.6, glow: 1.5, trail: 0});
+				array_push(lab_list, {x: place.x, y: place.y, made: time, blow: avo_bar(20, 2.5 + 0.5 * group), group: group, color: color, cherry: cherry, done: false});
 			});
 
-			lab_eighths(timeline, function(i) {
-				lab_begin();
+			timeline.beats(avo_bar(20, 2.5), AVO_BEAT / 2, 3, function(i) {
+				trace_begin();
 
 				for (var j = 0; j < array_length(lab_list); j++) {
-					var bomb = lab_list[j];
+					var mark = lab_list[j];
 
-					if (bomb.group == i) {
-						for (var k = 0; k < array_length(bomb.cherries); k++) {
-							instance_destroy(bomb.cherries[k]);
-						}
-
-						avo_shape_burst(bomb.points, bomb.x, bomb.y, 38, bomb.angle, 4, 0, {color: AVO_LAB_COLORS[i], scale: 0.75, glow: 2});
+					if (mark.group == i && !mark.done) {
+						mark.done = true;
+						instance_destroy(mark.cherry);
+						avo_ring(mark.x, mark.y, AVO_TRACE_COUNT, 4, random(360), AVO_TRACE_SPEED, 0, {color: mark.color, scale: 0.8, glow: 2});
 					}
 				}
 			});
@@ -329,36 +351,8 @@ function avo_part_lab(timeline) {
 			break;
 		#endregion
 
-		#region 9: Mirror. A red copy of the player on the other side of the room shoots at it
+		#region 9: Windmill. 4 long arms jump forward on every sixteenth, they have a hole that moves out on the eighths
 		case 9:
-			lab_sixteenths(timeline, function(i) {
-				if (lab_begin()) {
-					avo_draw(AVO_DEPTH_BACK, -1, function() {
-						if (!objAvoController.dead && instance_exists(AVO_PLAYER)) {
-							var mirror_x = room_width - AVO_PLAYER.x;
-							var mirror_y = room_height - AVO_PLAYER.y;
-							gpu_set_blendmode(bm_add);
-							draw_circle_color(mirror_x, mirror_y, 30, #802030, c_black, false);
-							gpu_set_blendmode(bm_normal);
-							draw_sprite_ext(AVO_PLAYER.sprite_index, AVO_PLAYER.image_index, mirror_x, mirror_y, -AVO_PLAYER.xscale, -AVO_PLAYER.image_yscale, 0, #FF6070, 0.9);
-						}
-					});
-				}
-
-				var mirror_x = room_width - AVO_PLAYER.x;
-				var mirror_y = room_height - AVO_PLAYER.y;
-				avo_cherry(mirror_x, mirror_y, avo_aim(mirror_x, mirror_y), 6.5, {color: #FF5070, scale: 0.75, glow: 2, fade: 3});
-			});
-
-			lab_eighths(timeline, function(i) {
-				lab_begin();
-				avo_ring(room_width - AVO_PLAYER.x, room_height - AVO_PLAYER.y, 14, 8, random(360), 3.8, 0, {color: c_white, scale: 0.8, glow: 2, fade: 3});
-			});
-			break;
-		#endregion
-
-		#region 10: Windmill. 4 long arms jump forward on every sixteenth, they have a hole that moves out on the eighths
-		case 10:
 			lab_sixteenths(timeline, function(i) {
 				if (lab_begin()) {
 					lab_angle = 45;

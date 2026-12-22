@@ -1,170 +1,242 @@
 ///Attacks from 0:37 to 0:53, the list of them is at the top of scrAvoAttacks
 
-#region 0:37.0 - 0:46.2 Traces of the player blow up, then only the moving circle is safe
-#macro AVO_SAFE_RADIUS 105 //Of the moving circle
-#macro AVO_TRACE_COUNT 10 //Cherries in every blown up trace of the player
-#macro AVO_TRACE_SPEED 3.4
-#macro AVO_TRACE_WARN 34 //The circle around a trace starts this much bigger
+#region 0:37.0 - 0:38.8 Big black and white shapes blow up, only the right color of the player helps
+#macro AVO_SHAPES_SIZE 114
+#macro AVO_SHAPES_SPEED 4
 
-function avo_part_check(timeline) {
+function avo_part_shapes(timeline) {
+	//The other versions of this attack to try out are in scrAvoLab
+	if (AVO_V13 != 0) {
+		avo_part_lab(timeline);
+		return;
+	}
+
 	#region Setup
-	check_ring = [];
-	check_x = AVO_INTRO_X;
-	check_y = AVO_INTRO_Y;
-	check_from = [AVO_INTRO_X, AVO_INTRO_Y]; //It moves between these two places
-	check_to = [AVO_INTRO_X, AVO_INTRO_Y];
+	shapes_list = [];
 
-	check_begin = function() {
-		if (!avo_scene(21, -1, "stars")) {
-			return;
-		}
+	shapes_begin = function() {
+		var side = mono_side ?? 1; //The same color as in the attack before
 
-		avo_flash(14);
-		avo_shake(8, 15);
-
-		if (started_here) {
-			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
-		}
-
-		check_ring = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 30, AVO_MONO_RADIUS, 0, 0, 0, {scale: 0.8, glow: 2.5, fade: 23});
-		avo_orbit(check_ring, AVO_INTRO_X, AVO_INTRO_Y, 0);
-		avo_orbit_turn(check_ring, 1.5);
-
-		//The circle is filled with light, so it's clear that it's the place to be
-		avo_draw(AVO_DEPTH_BACK, -1, function() {
-			var size = (array_length(objAvoController.check_ring) > 0 && instance_exists(objAvoController.check_ring[0])) ? objAvoController.check_ring[0].orbit_radius : 0;
-			gpu_set_blendmode(bm_add);
-			draw_circle_color(objAvoController.check_x, objAvoController.check_y, size, #101828, #4070B0, false);
-			gpu_set_blendmode(bm_normal);
-		});
-	};
-	#endregion
-
-	#region 4 beats: on every fast beat a cherry stays where the player is, on the slow beats they blow up
-	trace_marks = [];
-
-	trace_begin = function() {
-		if (!avo_scene(20, -1, "stars")) {
+		if (!avo_scene(20, -1, "stripes")) {
 			return;
 		}
 
 		avo_flash(14);
 		avo_evaporate();
-		trace_marks = [];
+		shapes_list = [];
 
 		if (started_here) {
 			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
 		}
 
-		//A circle around every trace closes on it until it blows up
-		avo_draw(AVO_DEPTH_BACK, -1, function() {
-			var marks = objAvoController.trace_marks;
-			draw_set_circle_precision(32);
+		if (!dead) {
+			avo_mono(side);
+		}
+	};
+	#endregion
 
-			for (var i = 0; i < array_length(marks); i++) {
-				var mark = marks[i];
+	//4 of them appear at once, 2 white and 2 black
+	timeline.beats(avo_bar(20), AVO_SLOT * 3, 3, function(i) {
+		shapes_begin();
+		var shapes = array_shuffle([avo_points_polygon(3, 10), avo_points_polygon(4, 8), avo_points_star(5, 4), avo_points_circle(36)]);
+		var sides = array_shuffle([0, 0, 1, 1]);
 
-				if (!mark.done) {
-					var left = clamp((mark.blow - objAvoController.time) / (mark.blow - mark.made), 0, 1);
-					draw_set_alpha(0.3 + 0.6 * (1 - left));
-					draw_set_color(merge_color(c_white, mark.color, 1 - left));
-					draw_circle(mark.x, mark.y, 8 + AVO_TRACE_WARN * left, true);
-					draw_circle(mark.x, mark.y, 9 + AVO_TRACE_WARN * left, true);
+		//One in every quarter of the room, a part of it can be outside
+		for (var j = 0; j < 4; j++) {
+			var place_x = 200 + 400 * (j % 2) + random_range(-130, 130);
+			var place_y = 152 + 304 * (j div 2) + random_range(-95, 95);
+			var angle = random(360);
+			var cherries = avo_shape(shapes[j], place_x, place_y, AVO_SHAPES_SIZE, angle, 0, 0, {
+				color: (sides[j] == 1) ? c_white : c_black, outline: (sides[j] == 1) ? #202020 : #F0F0F0,
+				scale: 0.75, harmless: true, dim: 0.8, trail: 0, area: [-300, -300, 1100, 908]
+			});
+			array_push(shapes_list, {x: place_x, y: place_y, points: shapes[j], angle: angle, side: sides[j], group: i, cherries: cherries});
+		}
+	});
+
+	//The ones that wait blink on every sixteenth
+	timeline.beats(avo_bar(20), AVO_SLOT, 8, function() {
+		shapes_begin();
+
+		for (var j = 0; j < array_length(shapes_list); j++) {
+			for (var k = 0; k < array_length(shapes_list[j].cherries); k++) {
+				with (shapes_list[j].cherries[k]) {
+					dim = 0.8;
 				}
 			}
+		}
+	});
 
-			draw_set_alpha(1);
-			draw_set_color(c_white);
+	timeline.during(avo_bar(20), avo_bar(20, 3), function() {
+		for (var j = 0; j < array_length(shapes_list); j++) {
+			for (var k = 0; k < array_length(shapes_list[j].cherries); k++) {
+				with (shapes_list[j].cherries[k]) {
+					dim = max(dim - 0.1, 0.4);
+				}
+			}
+		}
+	});
+
+	//They blow up on beats 2, 2.5 and 3
+	timeline.beats(avo_bar(20, 2), AVO_BEAT / 2, 3, function(i) {
+		shapes_begin();
+
+		with (objAvoBackground) {
+			pulse = 1;
+		}
+
+		for (var j = 0; j < array_length(shapes_list); j++) {
+			var bomb = shapes_list[j];
+
+			if (bomb.group == i) {
+				for (var k = 0; k < array_length(bomb.cherries); k++) {
+					instance_destroy(bomb.cherries[k]);
+				}
+
+				avo_shape_burst(bomb.points, bomb.x, bomb.y, AVO_SHAPES_SIZE, bomb.angle, AVO_SHAPES_SPEED, 0, {side: bomb.side, scale: 0.75});
+			}
+		}
+	});
+
+	//The next attack has no colors, so nothing can stay
+	timeline.at(avo_bar(21) - 0.03, function() {
+		avo_evaporate();
+	});
+}
+#endregion
+
+#region 0:38.8 - 0:46.2 The circle from "two players" turns twice as fast and the evil player on the other side of the line shoots
+#macro AVO_EVIL_TURN (AVO_CAROUSEL_TURN * 2) //Degrees per step
+#macro AVO_EVIL_SPEED 9 //Of its shots
+#macro AVO_EVIL_SPREAD 30 //Degrees to both sides
+#macro AVO_EVIL_ROT 3 //Seconds until a cherry behind a player is rotten
+#macro AVO_EVIL_BEHIND 36 //Pixels between a player and the cherry that appears behind it
+
+function avo_part_evil(timeline) {
+	#region Setup
+	evil_traps = []; //Places of the cherries behind the player, the ones of the evil player are on the other side
+
+	evil_begin = function() {
+		if (!avo_scene(21, -1, "evil")) {
+			return;
+		}
+
+		avo_flash(14);
+		avo_shake(8, 15);
+		avo_evaporate();
+		evil_traps = [];
+		avo_move_player(AVO_INTRO_X - 100, AVO_INTRO_Y);
+		carousel_make(AVO_EVIL_TURN, {main: #181028, moving: #D8F4FF, lights: [ #30E8FF, #9060FF]}); //Dark, not white like in "two players"
+
+		avo_draw(AVO_DEPTH_BACK, -1, function() {
+			if (!objAvoController.dead && instance_exists(AVO_PLAYER)) {
+				var evil_x = room_width - AVO_PLAYER.x;
+				var evil_y = room_height - AVO_PLAYER.y;
+				gpu_set_blendmode(bm_add);
+				//Its light grows until it shoots on the next beat
+				draw_circle_color(evil_x, evil_y, 28 + 18 * frac((objAvoController.time - AVO_FIRST_BEAT) / AVO_BEAT), #C02040, c_black, false);
+				gpu_set_blendmode(bm_normal);
+
+				//White outline around a red player, it has to be visible on every background
+				gpu_set_fog(true, c_white, 0, 0);
+
+				for (var i = 0; i < 360; i += 45) {
+					draw_sprite_ext(AVO_PLAYER.sprite_index, AVO_PLAYER.image_index, evil_x + lengthdir_x(2, i), evil_y + lengthdir_y(2, i), -AVO_PLAYER.xscale, -AVO_PLAYER.image_yscale, 0, c_white, 1);
+				}
+
+				gpu_set_fog(true, #E01030, 0, 0);
+				draw_sprite_ext(AVO_PLAYER.sprite_index, AVO_PLAYER.image_index, evil_x, evil_y, -AVO_PLAYER.xscale, -AVO_PLAYER.image_yscale, 0, c_white, 1);
+				gpu_set_fog(false, c_white, 0, 0);
+			}
 		});
 	};
 
-	//The other versions to try out are in scrAvoLab
-	if (AVO_V13 != 0) {
-		avo_part_lab(timeline);
-	} else {
-		//3 traces blow up together, each group has its own color
-		timeline.beats(avo_bar(20), AVO_SLOT, 9, function(i) {
-			trace_begin();
-			var group = min(i div 3, 2);
-			var color = [ #40E0FF, #FF50E0, #FFA030][group];
-			var place = avo_target();
-			var cherry = avo_cherry(place.x, place.y, 0, 0, {color: color, scale: 0.8, harmless: true, dim: 0.6, glow: 1.5, trail: 0});
-			array_push(trace_marks, {x: place.x, y: place.y, made: time, blow: avo_bar(20, 2.5 + 0.5 * group), group: group, color: color, cherry: cherry, done: false});
-		});
+	evil_shoot = function() {
+		var evil_x = room_width - AVO_PLAYER.x;
+		var evil_y = room_height - AVO_PLAYER.y;
+		var dir = avo_aim(evil_x, evil_y);
+		var count = irandom_range(3, 5);
 
-		timeline.beats(avo_bar(20, 2.5), AVO_BEAT / 2, 3, function(i) {
-			trace_begin();
+		//Every shot has its own part of the spread, so there is always a way between them
+		for (var i = 0; i < count; i++) {
+			var off = lerp(-AVO_EVIL_SPREAD, AVO_EVIL_SPREAD, (i + random_range(0.2, 0.8)) / count);
+			avo_cherry(evil_x, evil_y, dir + off, AVO_EVIL_SPEED, {color: #FF5070, outline: c_black, scale: 0.375, glow: 2.5, fade: 3});
+		}
 
-			for (var j = 0; j < array_length(trace_marks); j++) {
-				var mark = trace_marks[j];
+		avo_shake(2, 5);
+	};
 
-				if (mark.group == i && !mark.done) {
-					mark.done = true;
-					instance_destroy(mark.cherry);
-					avo_ring(mark.x, mark.y, AVO_TRACE_COUNT, 4, random(360), AVO_TRACE_SPEED, 0, {color: mark.color, scale: 0.8, glow: 2});
-				}
+	//A cherry stays behind both players, they get to them again when the circle turns
+	evil_trap = function() {
+		var dir = point_direction(AVO_INTRO_X, AVO_INTRO_Y, AVO_PLAYER.x, AVO_PLAYER.y) - 90;
+		var far = AVO_EVIL_BEHIND;
+		var trap_x, trap_y, near;
+
+		//Further when one is already there, so two of them never look like one
+		do {
+			trap_x = AVO_PLAYER.x + lengthdir_x(far, dir);
+			trap_y = AVO_PLAYER.y + lengthdir_y(far, dir);
+			near = false;
+
+			for (var i = 0; i < array_length(evil_traps); i++) {
+				var trap = evil_traps[i];
+				near = near || point_distance(trap_x, trap_y, trap[0], trap[1]) < 30 || point_distance(trap_x, trap_y, room_width - trap[0], room_height - trap[1]) < 30;
 			}
-		});
-	}
+
+			far += 10;
+		} until (!near || far > 150);
+
+		array_push(evil_traps, [trap_x, trap_y]);
+
+		//The same sprite as the red ones of the first attacks, its images go from a fresh one to a rotten one
+		var opts = {sprite: sprAvoBubble, frame: 1, tint: #FF2030, scale: 0.9, glow: 2, fade: 14, trail: 0};
+		avo_cherry(trap_x, trap_y, 0, 0, opts).born = time;
+		avo_cherry(room_width - trap_x, room_height - trap_y, 0, 0, opts).born = time;
+	};
 	#endregion
-
-	#region The circle goes to another place every 2 beats, back to the middle at the end
-	timeline.beats(avo_bar(21), AVO_BEAT * 2, 8, function(i) {
-		check_begin();
-
-		if (i == 0) {
-			avo_orbit_radius(check_ring, AVO_SAFE_RADIUS, 20);
-		}
-
-		check_from = check_to;
-
-		if (i == 7) {
-			check_to = [AVO_INTRO_X, AVO_INTRO_Y];
-		} else {
-			var goal_x, goal_y, dist;
-
-			//Not too far, the player has to keep up. The last one can't be far from the middle
-			do {
-				goal_x = random_range(150, 650);
-				goal_y = random_range(150, 458);
-				dist = point_distance(goal_x, goal_y, check_from[0], check_from[1]);
-			} until (dist > 55 && dist < 90 && (i < 3 || point_distance(goal_x, goal_y, AVO_INTRO_X, AVO_INTRO_Y) < 90 * (7 - i)));
-
-			check_to = [goal_x, goal_y];
-		}
-
-		avo_shake(3, 8);
-	});
 
 	timeline.during(avo_bar(21), avo_bar(25) - 0.03, function() {
-		check_begin();
+		evil_begin();
+		carousel_step();
 
-		var part = frac((time - avo_bar(21)) / (AVO_BEAT * 2));
-		part = part * part * (3 - 2 * part);
-		check_x = lerp(check_from[0], check_to[0], part);
-		check_y = lerp(check_from[1], check_to[1], part);
-		avo_orbit_move(check_ring, check_x, check_y);
-
-		for (var i = 0; i < array_length(check_ring); i++) {
-			with (check_ring[i]) {
-				image_blend = make_color_hsv((other.time * 130 + i * 8.5) % 256, 190, 255);
+		with (objAvoCherry) {
+			if (sprite_index == sprAvoBubble && vanish == 0) {
+				image_index = min(1 + 5 * (other.time - born) / AVO_EVIL_ROT, 6);
 			}
 		}
 	});
-	#endregion
 
-	#region Cherries that fly through the circle
-	timeline.beats(avo_bar(21, 1), AVO_BEAT, 14, function(i) {
-		check_begin();
+	timeline.beats(avo_bar(21), AVO_BEAT, 16, function() {
+		evil_begin();
 
-		//From a random edge of the room. Later there are more of them
-		var dir = random(360);
-		var start_x = clamp(check_x + lengthdir_x(700, dir), 44, 756);
-		var start_y = clamp(check_y + lengthdir_y(700, dir), 44, 564);
-		avo_fan(start_x, start_y, (i < 7) ? 3 : 4, point_direction(start_x, start_y, check_x, check_y), (i < 7) ? 22 : 34, 4.5, {scale: 0.75, color: c_white, glow: 2});
-		avo_shake(3, 6);
+		with (objAvoBackground) {
+			evil_color++;
+			pulse = 1;
+		}
 	});
-	#endregion
+
+	timeline.beats(avo_bar(21), AVO_BEAT / 2, 32, function() {
+		evil_begin();
+		carousel_blink();
+	});
+
+	//On every beat. Not on the first one, the player has just been moved to another place
+	timeline.beats(avo_bar(21, 1), AVO_BEAT, 7, function() {
+		evil_begin();
+		evil_shoot();
+	});
+
+	//Then on every second one, there are already a lot of cherries in the circle
+	timeline.beats(avo_bar(23), AVO_BEAT * 2, 4, function() {
+		evil_begin();
+		evil_shoot();
+	});
+
+	//Two times on every beat
+	timeline.beats(avo_bar(21, 0.5), AVO_BEAT / 2, 29, function() {
+		evil_begin();
+		evil_trap();
+	});
 }
 #endregion
 

@@ -387,10 +387,30 @@ function avo_part_carousel(timeline) {
 	#region Setup
 	carousel_line = [];
 	carousel_lights = []; //Every 6th cherry of the circle
+	carousel_look = undefined;
 	carousel_light = 0; //Goes up with every change of their color
 	carousel_angle = 90;
 	carousel_corner = irandom(3);
 	carousel_bombs = [];
+
+	//The circle with the line, also used by a version of attack 13 (scrAvoLab)
+	//"look" has its colors: of the cherries, of the 3 that go along the line and of the lights
+	carousel_make = function(turn, look) {
+		carousel_look = look;
+
+		//The middle is a part of the line
+		var opts = {scale: 0.6, fade: 20, color: look.main, outline: look.moving};
+		var circle = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 96, AVO_CAROUSEL_RADIUS, 0, 0, 0, opts);
+		carousel_lights = array_filter(circle, function(cherry, index) {
+			return (index % 6 == 0);
+		});
+
+		carousel_line = avo_line(AVO_INTRO_X, AVO_INTRO_Y - AVO_CAROUSEL_RADIUS + 12, AVO_INTRO_X, AVO_INTRO_Y + AVO_CAROUSEL_RADIUS - 12, 29, 0, 0, 0, opts);
+		avo_orbit(circle, AVO_INTRO_X, AVO_INTRO_Y, 0);
+		avo_orbit(carousel_line, AVO_INTRO_X, AVO_INTRO_Y, 0);
+		avo_orbit_turn(circle, turn);
+		avo_orbit_turn(carousel_line, turn);
+	};
 
 	carousel_begin = function() {
 		if (!avo_new_part(9)) {
@@ -406,26 +426,14 @@ function avo_part_carousel(timeline) {
 		AVO_PLAYER.jump_total = -1;
 		avo_twin(true);
 
-		//The middle is a part of the line
-		var opts = {scale: 0.6, fade: 20, color: AVO_CAROUSEL_WHITE, outline: c_black};
-		var circle = avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 96, AVO_CAROUSEL_RADIUS, 0, 0, 0, opts);
-		carousel_lights = array_filter(circle, function(cherry, index) {
-			return (index % 6 == 0);
-		});
-
-		carousel_line = avo_line(AVO_INTRO_X, AVO_INTRO_Y - AVO_CAROUSEL_RADIUS + 12, AVO_INTRO_X, AVO_INTRO_Y + AVO_CAROUSEL_RADIUS - 12, 29, 0, 0, 0, opts);
-		avo_orbit(circle, AVO_INTRO_X, AVO_INTRO_Y, 0);
-		avo_orbit(carousel_line, AVO_INTRO_X, AVO_INTRO_Y, 0);
-		avo_orbit_turn(circle, AVO_CAROUSEL_TURN);
-		avo_orbit_turn(carousel_line, AVO_CAROUSEL_TURN);
+		carousel_make(AVO_CAROUSEL_TURN, {main: AVO_CAROUSEL_WHITE, moving: c_black, lights: [ #30FF50, #4070FF, #FF3030, #FF60D0, #FFF030]});
 	};
 
 	//All lights get another color at once, the rest of the circle stays white
 	carousel_blink = function() {
-		static colors = [ #30FF50, #4070FF, #FF3030, #FF60D0, #FFF030];
 		carousel_light++;
 
-		var color = colors[carousel_light % 5];
+		var color = carousel_look.lights[carousel_light % array_length(carousel_look.lights)];
 
 		for (var i = 0; i < array_length(carousel_lights); i++) {
 			with (carousel_lights[i]) {
@@ -452,8 +460,28 @@ function avo_part_carousel(timeline) {
 		for (var i = 0; i < array_length(carousel_line); i++) {
 			with (carousel_line[i]) {
 				var black = (i >= first && i < first + 3);
-				image_blend = (black) ? c_black : AVO_CAROUSEL_WHITE;
-				outline = (black) ? c_white : c_black;
+				image_blend = (black) ? other.carousel_look.moving : other.carousel_look.main;
+				outline = (black) ? other.carousel_look.main : other.carousel_look.moving;
+			}
+		}
+	};
+
+	//The background turns with the line and the lights get darker again
+	carousel_step = function() {
+		if (instance_exists(carousel_line[0])) {
+			carousel_angle = carousel_line[0].orbit_angle;
+		}
+
+		with (objAvoBackground) {
+			angle = other.carousel_angle;
+		}
+
+		carousel_sweep_line();
+
+		//The lights are the brightest right after they change
+		for (var i = 0; i < array_length(carousel_lights); i++) {
+			with (carousel_lights[i]) {
+				glow = max(glow - 0.15, 3);
 			}
 		}
 	};
@@ -492,22 +520,7 @@ function avo_part_carousel(timeline) {
 	timeline.during(avo_bar(9), avo_bar(13) - 0.03, function() {
 		carousel_begin();
 
-		if (instance_exists(carousel_line[0])) {
-			carousel_angle = carousel_line[0].orbit_angle;
-		}
-
-		with (objAvoBackground) {
-			angle = other.carousel_angle;
-		}
-
-		carousel_sweep_line();
-
-		//The lights are the brightest right after they change
-		for (var i = 0; i < array_length(carousel_lights); i++) {
-			with (carousel_lights[i]) {
-				glow = max(glow - 0.15, 3);
-			}
-		}
+		carousel_step();
 	});
 
 	#region Lights of the circle: two slow changes and four fast ones in every bar

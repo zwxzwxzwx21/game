@@ -14,7 +14,7 @@
 //	bar 18	0:33.28		rainbow				bar 61	1:52.67		chasing a crystal
 //	bar 19	0:35.13		black and white		bar 65	2:00.05		arcade machine
 //	scrAvoDrop								bar 69	2:07.44		break
-//	bar 20	0:36.97		player traces		bar 70	2:09.28		big cherries
+//	bar 20	0:36.97		shapes, evil player	bar 70	2:09.28		big cherries
 //	bar 25	0:46.20		ball in 3D			bar 77	2:22.20		split screen
 //	bar 27	0:49.90		cube in 3D			bar 81	2:29.59		ending
 //	scrAvoCircles
@@ -40,7 +40,8 @@ function avo_build_timeline(timeline) {
 	avo_part_mono(timeline);
 
 	//scrAvoDrop
-	avo_part_check(timeline);
+	avo_part_shapes(timeline);
+	avo_part_evil(timeline);
 	avo_part_solids(timeline);
 
 	//scrAvoChorus

@@ -52,6 +52,7 @@ for (var i = 0; i < 38; i++) {
 	};
 }
 
+evil_color = 0; //For "evil", goes up on every beat
 offset = 0; //For "checker"
 boxes = 0; //How visible the big squares of cherries of "checker" are
 boxes_now = 0;
