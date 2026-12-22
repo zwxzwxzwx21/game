@@ -37,7 +37,7 @@ function avo_part_shapes(timeline) {
 
 	///Points of a triangle (3), a square (4), a star (5) or a circle (0). Bigger ones get more cherries, but also bigger gaps
 	shapes_points = function(kind, size) {
-		var gap = 17 + size * 0.17;
+		var gap = 13 + size * 0.13;
 
 		switch (kind) {
 			case 0: return avo_points_circle(round(2 * pi * size / gap));
@@ -47,12 +47,8 @@ function avo_part_shapes(timeline) {
 	};
 
 	///Every cherry of the shapes that wait gets this visible
-	shapes_light = function(amount, group = -1) {
+	shapes_light = function(amount) {
 		for (var i = 0; i < array_length(shapes_list); i++) {
-			if (group != -1 && shapes_list[i].group != group) {
-				continue;
-			}
-
 			for (var j = 0; j < array_length(shapes_list[i].cherries); j++) {
 				with (shapes_list[i].cherries[j]) {
 					dim = amount;
@@ -99,9 +95,9 @@ function avo_part_shapes(timeline) {
 	#endregion
 
 	#region Next 2 beats: a random half of them blows up, then the other half
-	//The half that is next lights up a moment before
-	timeline.beats(avo_bar(20, 1.75), AVO_BEAT / 2, 2, function(i) {
+	timeline.beats(avo_bar(20, 2), AVO_BEAT / 2, 2, function(i) {
 		shapes_begin();
+		avo_shake(5, 8);
 
 		if (i == 0) {
 			shapes_list = array_shuffle(shapes_list);
@@ -110,13 +106,6 @@ function avo_part_shapes(timeline) {
 				shapes_list[j].group = j % 2;
 			}
 		}
-
-		shapes_light(0.95, i);
-	});
-
-	timeline.beats(avo_bar(20, 2), AVO_BEAT / 2, 2, function(i) {
-		shapes_begin();
-		avo_shake(5, 8);
 
 		with (objAvoBackground) {
 			pulse = 1;
@@ -195,6 +184,7 @@ function avo_part_shapes(timeline) {
 #macro AVO_EVIL_SPEED 5.5 //Of its shots
 #macro AVO_EVIL_SPREAD 30 //Degrees to both sides
 #macro AVO_EVIL_ROT 3 //Seconds until a cherry behind a player is rotten
+#macro AVO_EVIL_ZOOM 1.25 //The whole circle still fits on the screen
 #macro AVO_EVIL_WAIT 25 //Steps until a cherry that a player leaves is solid and can kill
 
 function avo_part_evil(timeline) {
@@ -207,7 +197,7 @@ function avo_part_evil(timeline) {
 		avo_flash(14);
 		avo_shake(8, 15);
 		avo_evaporate();
-		cam_zoom = 1; //The attack before ends close to the player and in white
+		avo_camera_fix(AVO_INTRO_X, AVO_INTRO_Y, AVO_EVIL_ZOOM);
 		avo_move_player(AVO_INTRO_X - 100, AVO_INTRO_Y);
 		carousel_make(AVO_EVIL_TURN, {main: #181028, moving: #D8F4FF, lights: [ #30E8FF, #9060FF]}); //Dark, not white like in "two players"
 
@@ -314,7 +304,8 @@ function avo_part_evil(timeline) {
 #macro AVO_CUBE_SIZE 155 //Half of its edge
 #macro AVO_CUBE_WAIT 0.9 //Seconds to get into the right wall before it can kill
 #macro AVO_CUBE_FROM -65 //The wall that stays safe starts this far from the front, in degrees, and ends on the other side
-#macro AVO_CUBE_TO 58
+#macro AVO_CUBE_TO_MIN 56 //It turns a bit slower or faster every time, so at the end that wall looks wider (min) or narrower (max)
+#macro AVO_CUBE_TO_MAX 70
 #macro AVO_CUBE_END (avo_bar(29) - 0.5)
 
 function avo_part_solids(timeline) {
@@ -325,7 +316,7 @@ function avo_part_solids(timeline) {
 	cube_roll = 0; //Which way the cube turns, 0 is up
 	cube_roll_speed = 0;
 	cube_twist = 0;
-	cube_waves = [0, 0]; //How uneven it turns
+	cube_to = 0; //Where the safe wall ends
 
 	ball_begin = function() {
 		if (!avo_scene(25, -1, "tunnel")) {
@@ -390,8 +381,7 @@ function avo_part_solids(timeline) {
 		cube_roll_speed = choose(-0.15, 0.15);
 		cube_twist = choose(-1, 1) * random_range(9, 17);
 
-		//Sometimes it turns a bit slower and sometimes faster, every time in other moments
-		cube_waves = [choose(-1, 1) * random_range(0.02, 0.04), choose(-1, 1) * random_range(0.008, 0.018)];
+		cube_to = random_range(AVO_CUBE_TO_MIN, AVO_CUBE_TO_MAX);
 	};
 	#endregion
 
@@ -426,9 +416,8 @@ function avo_part_solids(timeline) {
 		//Slower in the first 30 steps
 		var part = (progress < 0.19) ? progress * progress / 0.38 : progress - 0.095;
 		part /= 0.905;
-		part += cube_waves[0] * dsin(360 * part) + cube_waves[1] * dsin(720 * part);
 		shape_3d.safe = (time < avo_bar(27) + AVO_CUBE_WAIT);
-		shape_3d.set(cube_twist * dsin(360 * part), lerp(AVO_CUBE_FROM, AVO_CUBE_TO, part), cube_roll + cube_roll_speed * 160 * progress);
+		shape_3d.set(cube_twist * dsin(360 * part), lerp(AVO_CUBE_FROM, cube_to, part), cube_roll + cube_roll_speed * 160 * progress);
 
 		//Its edges can't be gone through, but somebody could have left before they were solid
 		if (!shape_3d.safe && !shape_3d.contains(AVO_PLAYER.x, AVO_PLAYER.y)) {
