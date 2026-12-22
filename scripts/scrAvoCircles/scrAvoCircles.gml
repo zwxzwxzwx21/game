@@ -5,7 +5,7 @@
 #macro AVO_HOLLOW_X 336 //How far their middles are from the middle of the room
 #macro AVO_HOLLOW_Y 240
 #macro AVO_HOLLOW_FAST 11 //Speed of the first circles that they shoot
-#macro AVO_HOLLOW_SHOTS 6 //Cherries in every one of them, one flies straight at the player
+#macro AVO_HOLLOW_SHOTS 9 //Cherries in every one of them, one flies straight at the player
 #macro AVO_HOLLOW_SHAPE 11 //Speed of the big shapes that come out of them
 #macro AVO_HOLLOW_BEATS [4203, 4208, 4214, 4220] //Frames of these shapes, tapped in the game
 #macro AVO_GUARD_RADIUS 115 //Circle around the player
