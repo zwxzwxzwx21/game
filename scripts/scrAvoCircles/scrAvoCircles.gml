@@ -13,8 +13,8 @@
 #macro AVO_GUARD_FAR 215
 #macro AVO_GUARD_COUNT 56
 #macro AVO_GUARD_SCALE 0.62
-#macro AVO_GUARD_SHOT 51 //Speed of the cherries that it shoots, they slow down right away
-#macro AVO_GUARD_SHOT_PLACES [0, 3, 6, 9, 12] //Which cherries of every quarter shoot, there are 14 of them
+#macro AVO_GUARD_SHOT 43 //Speed of the cherries that it shoots, they slow down right away
+#macro AVO_GUARD_SHOT_SLOW 1.75 //To this speed, all of them the same, so they stay a square
 #macro AVO_GUARD_SHOT_COLORS [ #40FF60, #4098FF]
 #macro AVO_CORE_COLOR #B0B0C8
 #macro AVO_CORE_START 0.045 //Size of the cherry in the middle, its sprite is 20 times as big as the normal one
@@ -278,28 +278,26 @@ function avo_part_hollow(timeline) {
 		}, i);
 	}
 
-	//4 fast beats: one quarter of the circle after another shoots outwards. They slow down quickly and then bounce around
+	//4 fast beats: the circle shoots 4 cherries outwards, a square that starts with one going straight up. On every beat it's turned
+	//a bit more, so all 16 go in different directions. They slow down quickly and then bounce around
 	timeline.beats(avo_bar(45, 3), AVO_SLOT / 2, 4, function(i) {
 		hollow_begin();
 
-		for (var j = 0; j < array_length(guard); j++) {
-			var from = guard[j];
+		for (var j = 0; j < 4; j++) {
+			var dir = 90 + 22.5 * i + 90 * j;
 
-			if (from.ring_place < 0 || from.ring_place div (AVO_GUARD_COUNT / 4) != i) {
-				continue;
-			}
-
-			from.image_xscale = 1;
-
-			var place = array_get_index(AVO_GUARD_SHOT_PLACES, from.ring_place % (AVO_GUARD_COUNT / 4));
-
-			if (place < 0) {
-				continue;
+			//The circle gets thicker where it shoots
+			for (var k = 0; k < array_length(guard); k++) {
+				if (abs(angle_difference(guard[k].orbit_angle, dir)) < 12) {
+					guard[k].image_xscale = 1.1;
+				}
 			}
 
 			//When the player is next to a wall, a part of the circle is behind it. Those cherries start at the wall and bounce back into the room.
 			//They can't kill right next to the player
-			var shot = avo_cherry(clamp(from.x, 32, 768), clamp(from.y, 32, 576), from.orbit_angle + random_range(-14, 14), AVO_GUARD_SHOT, {scale: 0.75, color: AVO_GUARD_SHOT_COLORS[place % 2], outline: #102040, glow: 2, drag: 4, speed_min: random_range(1.2, 2.3), bounces: -1, area: [32, 32, 768, 576]});
+			var from_x = clamp(guard_x + lengthdir_x(AVO_GUARD_RADIUS, dir), 32, 768);
+			var from_y = clamp(guard_y + lengthdir_y(AVO_GUARD_RADIUS, dir), 32, 576);
+			var shot = avo_cherry(from_x, from_y, dir, AVO_GUARD_SHOT, {scale: 0.75, color: AVO_GUARD_SHOT_COLORS[i % 2], outline: #102040, glow: 2, drag: 4, speed_min: AVO_GUARD_SHOT_SLOW, bounces: -1, area: [32, 32, 768, 576]});
 			shot.safe_x = AVO_PLAYER.x;
 			shot.safe_y = AVO_PLAYER.y;
 			shot.safe_radius = 60;
