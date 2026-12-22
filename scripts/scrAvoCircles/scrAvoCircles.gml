@@ -10,6 +10,7 @@
 #macro AVO_GUARD_FAR 215
 #macro AVO_GUARD_COUNT 56
 #macro AVO_GUARD_SCALE 0.62
+#macro AVO_GUARD_SHOT 34 //Speed of the cherries that it shoots, they slow down right away
 
 function avo_part_hollow(timeline) {
 	#region Setup
@@ -252,7 +253,7 @@ function avo_part_hollow(timeline) {
 
 			//Every second one shoots, not outside of the walls
 			if (from.ring_place % 2 == 0 && point_in_rectangle(from.x, from.y, 44, 44, 756, 564)) {
-				avo_cherry(from.x, from.y, from.orbit_angle + random_range(-14, 14), 17, {scale: 0.75, color: #FFF080, outline: #503000, glow: 2, drag: 4, speed_min: random_range(1.1, 1.9), bounces: -1, area: [32, 32, 768, 576]});
+				avo_cherry(from.x, from.y, from.orbit_angle + random_range(-14, 14), AVO_GUARD_SHOT, {scale: 0.75, color: #FFF080, outline: #503000, glow: 2, drag: 4, speed_min: random_range(1.1, 1.9), bounces: -1, area: [32, 32, 768, 576]});
 			}
 		}
 
