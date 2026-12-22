@@ -23,6 +23,8 @@ global.controls_debug = { //Debug controls
 	freeze: vk_f6,
 	frame: vk_f7,
 	start: vk_f8,
+	attack_next: 221, //]
+	attack_back: 219, //[
 	lab_next: ord("N"), //Versions of attack 13, see scrAvoLab
 	lab_back: ord("B"),
 	lab_end: vk_f11

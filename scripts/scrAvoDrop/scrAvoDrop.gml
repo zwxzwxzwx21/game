@@ -304,8 +304,8 @@ function avo_part_evil(timeline) {
 #macro AVO_CUBE_SIZE 155 //Half of its edge
 #macro AVO_CUBE_WAIT 0.9 //Seconds to get into the right wall before it can kill
 #macro AVO_CUBE_FROM -65 //The wall that stays safe starts this far from the front, in degrees, and ends on the other side
-#macro AVO_CUBE_TO_MIN 56 //It turns a bit slower or faster every time, so at the end that wall looks wider (min) or narrower (max)
-#macro AVO_CUBE_TO_MAX 70
+#macro AVO_CUBE_TO_MIN 66 //It turns a bit slower or faster every time, so at the end that wall looks wider (min) or narrower (max)
+#macro AVO_CUBE_TO_MAX 75
 #macro AVO_CUBE_END (avo_bar(29) - 0.5)
 
 function avo_part_solids(timeline) {

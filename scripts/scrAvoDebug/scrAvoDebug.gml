@@ -6,6 +6,7 @@
 //	L		writes down the frame, tap it in the rhythm of the song. The frames of every try are in avo_timing.txt
 //			in the folder with the saves, and in the next try they flash on the screen when the song gets there
 //	F8		type where to start: 740 is a frame, 14.8 or 1:23.1 is a time. Enter confirms, F8 cancels
+//	] / [	starts from the next or the last attack
 //	N / B	the next or the last version of attack 13, only that attack is played again and again (scrAvoLab).
 //	F11		the whole song again, with the chosen version of attack 13
 
@@ -80,6 +81,13 @@ function avo_attack_index(time) {
 	}
 
 	return index;
+}
+
+///Second of the song where the next (1) or the last (-1) attack starts, after the last one is the first one again
+function avo_attack_jump(time, change) {
+	var count = array_length(global.avo_attacks);
+	var index = (avo_attack_index(time) + change + count) % count;
+	return (index == 0) ? 0 : avo_bar(global.avo_attacks[index][0]) - 0.01; //0 is with the moment before the song
 }
 
 ///"6: big shapes"

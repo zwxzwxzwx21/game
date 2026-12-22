@@ -2,6 +2,7 @@
 //The controller can't be read while it's frozen
 if (instance_exists(objAvoController)) {
 	time = objAvoController.time;
+	attack_time = (objAvoController.dead) ? objAvoController.loop_from : time;
 }
 
 var right = display_get_gui_width() - 12;
@@ -14,7 +15,7 @@ draw_text_outline(right, 4, avo_format_time(time), c_black);
 draw_set_font(fntMenu3);
 draw_text_outline(right, 32, (global.debug_god_mode ? "GOD MODE   " : "") + ((global.avo_speed != 1) ? $"SPEED {round(global.avo_speed * 100)}%   " : "") + $"Frame {avo_time_to_frame(time)}", c_black);
 
-global.avo_debug_text = [ $"Frame {avo_time_to_frame(time)}", $"Attack {avo_attack_name((instance_exists(objAvoController) && objAvoController.dead) ? objAvoController.loop_from : time)}"];
+global.avo_debug_text = [ $"Frame {avo_time_to_frame(time)}", $"Attack {avo_attack_name(attack_time)}"];
 draw_text_outline(right, 52, global.avo_debug_text[1], c_black);
 
 if (typing) {

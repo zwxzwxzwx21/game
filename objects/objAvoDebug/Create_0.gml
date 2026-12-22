@@ -5,6 +5,7 @@ if (array_length(global.avo_taps) > 0) {
 }
 
 time = 0;
+attack_time = 0; //After a death it stays in the attack that is repeated
 screen = -1; //Copy of the last frame, it's shown while the game is frozen
 toggle_freeze = false;
 next_frame = false;
