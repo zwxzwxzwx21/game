@@ -67,7 +67,7 @@ if (orbiting) {
 		orbit_steps--;
 
 		//A circle that has grown out of the screen is over
-		if (growing && orbit_steps == 0 && (x < 0 || x > room_width || y < 0 || y > room_height)) {
+		if (growing && !orbit_keep && orbit_steps == 0 && (x < 0 || x > room_width || y < 0 || y > room_height)) {
 			instance_destroy();
 			exit;
 		}

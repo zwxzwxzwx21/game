@@ -439,8 +439,8 @@ function avo_part_shell(timeline) {
 #macro AVO_SPOT_FAR 59 //...and nothing further. There are 92 steps for every spot
 #macro AVO_SPOT_WAIT 14 //Steps before the first arrow, the player is still appearing
 #macro AVO_SPOT_ZOOM 3.5
-#macro AVO_PELLETS 46 //The most of them in the room
-#macro AVO_PELLET_GAP 68 //They are never closer to each other
+#macro AVO_PELLETS 62 //The most of them in the room
+#macro AVO_PELLET_GAP 58 //They are never closer to each other
 
 //The first 10 are on the platforms on the left, the next 8 on the right ones, the last 4 between them
 #macro AVO_SPOTS global.avo_spots
@@ -612,7 +612,7 @@ function avo_part_spots(timeline) {
 				var dir = random(360);
 				array_push(pellets, {
 					x: place_x, y: place_y, hspd: lengthdir_x(drift, dir), vspd: lengthdir_y(drift, dir), wide: random_range(5, 11), turn: random(360), pace: random_range(1.3, 2.1),
-					cherry: avo_cherry(place_x, place_y, 0, 0, {sprite: sprAvoPellet, frame: (pink) ? 1 : 0, tint: (pink) ? #FF7088 : #30E8E8, scale: 0.55, glow: 2.4, fade: 20, trail: 0})
+					cherry: avo_cherry(place_x, place_y, 0, 0, {sprite: sprAvoPellet, frame: (pink) ? 1 : 0, tint: (pink) ? #FF7088 : #30E8E8, scale: 0.42, glow: 2.4, fade: 20, trail: 0})
 				});
 				count--;
 			}
@@ -628,6 +628,10 @@ function avo_part_spots(timeline) {
 
 		if (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, spot[0], spot[1]) > AVO_SPOT_RADIUS + 6) {
 			avo_strike( #40FFF0);
+
+			if (instance_exists(strike)) {
+				strike.keep = true; //The next attack can't remove it before it hits
+			}
 		}
 	};
 
@@ -725,7 +729,7 @@ function avo_part_spots(timeline) {
 			avo_zoom(AVO_SPOT_ZOOM);
 		}
 
-		pellets_add(36);
+		pellets_add(48);
 	});
 
 	//More of them later, also where the player has already been
@@ -736,7 +740,7 @@ function avo_part_spots(timeline) {
 			avo_zoom(AVO_SPOT_ZOOM);
 		}
 
-		pellets_add(3);
+		pellets_add(4);
 	});
 
 	timeline.at(avo_bar(33) + AVO_SPOT_WAIT / AVO_FPS, function() {
@@ -744,8 +748,8 @@ function avo_part_spots(timeline) {
 		spot_choose(round(AVO_BEAT * 4 * AVO_FPS) - AVO_SPOT_WAIT);
 	});
 
-	//The lightning needs a moment, so it hits exactly on the bar
-	timeline.beats(avo_bar(34) - 0.08, AVO_BEAT * 4, 3, function() {
+	//The lightning needs a moment, so it hits right before the bar
+	timeline.beats(avo_bar(34) - 0.12, AVO_BEAT * 4, 3, function() {
 		spots_begin();
 		spot_check();
 	});

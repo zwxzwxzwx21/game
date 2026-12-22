@@ -2,13 +2,19 @@
 
 #region 1:23.1 - 1:26.8 Four hollow circles and one around the player
 #macro AVO_HOLLOW_RADIUS 46
+#macro AVO_HOLLOW_FAST 11 //Speed of the first circles that they shoot
+#macro AVO_HOLLOW_SHAPE 5.5 //Speed of the big shapes that come out of them
 #macro AVO_GUARD_RADIUS 105 //Circle around the player
+#macro AVO_GUARD_RANGE 18 //Before it's a circle they fly around the player, up to this much closer or further
 #macro AVO_GUARD_COUNT 28
 
 function avo_part_hollow(timeline) {
 	#region Setup
 	hollow = []; //{angle, size, x, y, cherries} of every circle
 	guard = []; //The circle around the player
+	guard_from = 0; //How many of the circles have already sent their part of it
+	guard_angle = 0; //It turns slowly
+	hollow_shapes = [];
 
 	hollow_make = function(index) {
 		if (array_length(hollow) > index) {
@@ -28,6 +34,27 @@ function avo_part_hollow(timeline) {
 		avo_orbit(circle.cherries, circle.x, circle.y, 2, AVO_HOLLOW_RADIUS, 12);
 	};
 
+	///One of the circles sends its yellow cherries, every one flies around the player in its own way
+	guard_send = function() {
+		if (guard_from >= 4) {
+			return;
+		}
+
+		hollow_make(guard_from);
+		var from = hollow[guard_from];
+
+		for (var i = guard_from; i < AVO_GUARD_COUNT; i += 4) {
+			var cherry = avo_cherry(from.x, from.y, 0, 0, {scale: 0.75, color: c_yellow, glow: 2, harmless: true, dim: 0.6});
+			avo_orbit([cherry], AVO_PLAYER.x, AVO_PLAYER.y, choose(-1, 1) * random_range(6, 12), AVO_GUARD_RADIUS + random_range(-1, 1) * AVO_GUARD_RANGE, 9);
+			cherry.orbit_keep = true; //The player can be next to a wall
+			cherry.ring_place = i;
+			cherry.ring_ready = false;
+			array_push(guard, cherry);
+		}
+
+		guard_from++;
+	};
+
 	//They move on an ellipse that goes through the corners, so never through the middle
 	hollow_place = function(circle) {
 		circle.x = AVO_INTRO_X + dcos(circle.angle) * 410 * circle.size;
@@ -41,9 +68,19 @@ function avo_part_hollow(timeline) {
 
 		avo_flash(10);
 		avo_vanish(objAvoCherry, 10);
+		hollow_shapes = array_shuffle([avo_points_polygon(3, 9), avo_points_polygon(4, 7), avo_points_polygon(5, 6), avo_points_star(5, 3), avo_points_heart(28)]);
 
 		if (started_here) {
 			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
+		}
+	};
+
+	///The circle gets bigger for a moment
+	hollow_pulse = function(index) {
+		for (var i = 0; i < array_length(hollow[index].cherries); i++) {
+			with (hollow[index].cherries[i]) {
+				image_xscale = 1.35;
+			}
 		}
 	};
 
@@ -88,62 +125,102 @@ function avo_part_hollow(timeline) {
 			}
 		}
 
-		//The circle around the player follows until it's shot
+		for (var i = 0; i < array_length(hollow); i++) {
+			for (var j = 0; j < array_length(hollow[i].cherries); j++) {
+				with (hollow[i].cherries[j]) {
+					image_xscale = approach(image_xscale, 0.85, 0.05);
+				}
+			}
+		}
+
+		//The yellow ones follow the player. When it's their time, they rush to their places on the circle
 		avo_orbit_move(guard, AVO_PLAYER.x, AVO_PLAYER.y);
+		guard_angle += 1.2;
+
+		for (var i = 0; i < array_length(guard); i++) {
+			with (guard[i]) {
+				if (ring_ready) {
+					orbit_turn = 0;
+					orbit_turn_goal = 0;
+					orbit_angle += 1.2 + angle_difference(other.guard_angle + 360 / AVO_GUARD_COUNT * ring_place, orbit_angle + 1.2) * 0.5;
+				}
+			}
+		}
 	});
 
-	#region Bar 45: circles in the corners, their cherries make a circle around the player that explodes in quarters
+	#region Bar 45, everything is on the rhythm that was tapped in the game (frames 4156 - 4234)
+	//4 beats: a circle in every corner. Every one sends yellow cherries to the player right before the next beat
 	timeline.beats(avo_bar(45), AVO_SLOT, 4, function(i) {
 		hollow_begin();
 		hollow_make(i);
 		avo_shake(4, 5);
 	});
 
-	timeline.beats(avo_bar(45, 1), AVO_SLOT, 4, function(i) {
+	timeline.beats(avo_bar(45, 0.125), AVO_SLOT, 4, function() {
+		hollow_begin();
+		guard_send();
+	});
+
+	//3 fast beats: very fast circles out of all of them
+	timeline.beats(avo_bar(45, 1), AVO_SLOT / 2, 3, function() {
+		hollow_begin();
+
+		for (var i = 0; i < 4; i++) {
+			hollow_make(i);
+			hollow_pulse(i);
+		}
+
+		hollow_shoot(14, AVO_HOLLOW_FAST, AVO_HOLLOW_FAST, {scale: 0.7, color: #FF9030, glow: 2});
+		avo_shake(5, 4);
+	});
+
+	//2 beats: first two of every four yellow cherries make a circle with gaps, then the rest fills it
+	timeline.beats(avo_bar(45, 1.5), AVO_SLOT, 2, function(i) {
+		hollow_begin();
+
+		repeat (4) {
+			guard_send();
+		}
+
+		for (var j = 0; j < array_length(guard); j++) {
+			var cherry = guard[j];
+
+			if ((cherry.ring_place div 2) % 2 == i) {
+				cherry.ring_ready = true;
+				cherry.dim = 0.85;
+				avo_orbit_radius([cherry], AVO_GUARD_RADIUS, 4);
+			}
+		}
+
+		avo_shake(6, 6);
+	});
+
+	//4 beats: a big shape comes out of every circle, the circles stay
+	timeline.beats(avo_bar(45, 2), AVO_SLOT, 4, function(i) {
 		hollow_begin();
 
 		for (var j = 0; j < 4; j++) {
 			hollow_make(j);
 		}
 
-		//Each time every circle sends a part of the one around the player
-		for (var j = i; j < AVO_GUARD_COUNT; j += 4) {
-			var from = hollow[j % 4];
-			var angle = 360 / AVO_GUARD_COUNT * j;
-			var cherry = avo_cherry(from.x, from.y, 0, 0, {scale: 0.75, color: c_yellow, glow: 2, harmless: true, dim: 0.6});
-			avo_orbit([cherry], AVO_PLAYER.x, AVO_PLAYER.y, 0, AVO_GUARD_RADIUS, 12);
-			cherry.orbit_goal_angle = angle;
-			array_push(guard, cherry);
-		}
+		var index = [0, 2, 1, 3][i];
+		hollow_pulse(index);
+		avo_shape_burst(hollow_shapes[i], hollow[index].x, hollow[index].y, 12, random(360), AVO_HOLLOW_SHAPE, 60, {scale: 0.85, color: #FF6A28, glow: 2});
+		avo_shake(6, 6);
 	});
 
-	//They take their places on the circle smoothly
-	timeline.during(avo_bar(45, 1), avo_bar(45, 2.4), function() {
-		for (var i = 0; i < array_length(guard); i++) {
-			with (guard[i]) {
-				orbit_angle += angle_difference(orbit_goal_angle, orbit_angle) * 0.25;
-			}
-		}
-	});
-
-	timeline.beats(avo_bar(45, 2), AVO_BEAT / 4, 2, function() {
-		hollow_begin();
-		hollow_shoot(7, 4, 4, {scale: 0.65, color: #FF9030});
-		avo_shake(4, 6);
-	});
-
-	timeline.beats(avo_bar(45, 2.5), AVO_SLOT, 4, function(i) {
+	//4 fast beats: every fourth yellow cherry leaves another one in its place, these are slow and bounce
+	timeline.beats(avo_bar(45, 3), AVO_SLOT / 2, 4, function(i) {
 		hollow_begin();
 
-		//One quarter of it, a bit of randomness in speed, they bounce once
 		for (var j = 0; j < array_length(guard); j++) {
-			if (floor(guard[j].orbit_goal_angle / 90) == i) {
-				guard[j].harmless = false;
-				avo_orbit_release([guard[j]], 4, 7, {bounces: 1, area: [32, 32, 768, 576]});
+			//Not outside of the walls
+			if (guard[j].ring_place % 4 == i && point_in_rectangle(guard[j].x, guard[j].y, 44, 44, 756, 564)) {
+				avo_cherry(guard[j].x, guard[j].y, random(360), random_range(1.1, 1.9), {scale: 0.75, color: #FFF080, outline: #503000, glow: 2, bounces: -1, area: [32, 32, 768, 576]});
 			}
 		}
 
-		avo_shake(5, 6);
+		avo_shake(4, 4);
 	});
 
 	//The circles change places with the furthest ones

@@ -35,6 +35,7 @@ outline = undefined;
 tint = undefined; //Color of the glow and the trail when the sprite already has its own colors
 
 orbiting = false; //The rest of it is set by avo_orbit
+orbit_keep = false; //Stays even when it circles outside of the screen
 
 move_steps = 0; //The rest of it is set by avo_fly_to
 move_x = 0;
