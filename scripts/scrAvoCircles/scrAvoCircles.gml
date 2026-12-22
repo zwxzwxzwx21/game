@@ -10,7 +10,7 @@
 #macro AVO_GUARD_FAR 215
 #macro AVO_GUARD_COUNT 56
 #macro AVO_GUARD_SCALE 0.62
-#macro AVO_GUARD_SHOT 34 //Speed of the cherries that it shoots, they slow down right away
+#macro AVO_GUARD_SHOT 51 //Speed of the cherries that it shoots, they slow down right away
 
 function avo_part_hollow(timeline) {
 	#region Setup
