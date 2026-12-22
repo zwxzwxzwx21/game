@@ -3,7 +3,7 @@
 #region 1:23.1 - 1:26.8 Four hollow circles and one around the player
 #macro AVO_HOLLOW_RADIUS 46
 #macro AVO_HOLLOW_FAST 11 //Speed of the first circles that they shoot
-#macro AVO_HOLLOW_SHOTS 6 //Cherries in every one of them
+#macro AVO_HOLLOW_SHOTS 5 //Cherries in every one of them
 #macro AVO_HOLLOW_SHAPE 11 //Speed of the big shapes that come out of them
 #macro AVO_GUARD_RADIUS 115 //Circle around the player
 #macro AVO_GUARD_NEAR 72 //Before it's a circle they fly around the player this far from them
@@ -79,7 +79,6 @@ function avo_part_hollow(timeline) {
 			cherry.ring_place = -1; //Which place on the circle it has, -1 is none
 			cherry.ring_sort = 0;
 			cherry.ring_enter = false; //Is it flying into the middle
-			cherry.ring_wait = 0;
 			cherry.ring_speed = 0;
 			cherry.ring_spread = random_range(-170, 170); //So they don't come in one line
 			array_push(guard, cherry);
@@ -153,7 +152,7 @@ function avo_part_hollow(timeline) {
 
 		avo_flash(10);
 		avo_vanish(objAvoCherry, 10);
-		hollow_shapes = array_shuffle([avo_points_polygon(3, 9), avo_points_polygon(4, 7), avo_points_polygon(5, 6), avo_points_star(5, 3), avo_points_heart(28)]);
+		hollow_shapes = array_shuffle([avo_points_polygon(3, 8), avo_points_polygon(4, 6), avo_points_polygon(5, 5), avo_points_star(5, [3, 2]), avo_points_heart(26)]);
 
 		if (started_here) {
 			//Not where the big cherry is going to be
@@ -284,6 +283,11 @@ function avo_part_hollow(timeline) {
 
 			from.image_xscale = 1;
 
+			//Only every second one shoots
+			if (from.ring_place % 2 != 0) {
+				continue;
+			}
+
 			//When the player is next to a wall, a part of the circle is behind it. Those cherries start at the wall and bounce back into the room.
 			//They can't kill right next to the player
 			var shot = avo_cherry(clamp(from.x, 32, 768), clamp(from.y, 32, 576), from.orbit_angle + random_range(-14, 14), AVO_GUARD_SHOT, {scale: 0.75, color: AVO_GUARD_SHOT_COLORS[from.ring_half], outline: #102040, glow: 2, drag: 4, speed_min: random_range(2.2, 3.8), bounces: -1, area: [32, 32, 768, 576]});
@@ -309,7 +313,7 @@ function avo_part_hollow(timeline) {
 		}
 	};
 
-	///The cherry in the middle of the stopped circle. It can't kill until the whole circle is inside
+	///The cherry in the middle of the stopped circle, it never kills
 	core_make = function() {
 		if (instance_exists(core)) {
 			return;
@@ -318,7 +322,7 @@ function avo_part_hollow(timeline) {
 		guard_stop();
 		core_goal = (array_length(guard) > 0) ? AVO_CORE_START : AVO_CORE_SMALL;
 		core = avo_cherry(guard_x, guard_y, 0, 0, {sprite: sprAvoCherryBig, scale: 0.015, color: AVO_GUARD_COLORS[0], glow: 1.5, trail: 0, harmless: true, dim: 0.6});
-		core.depth += 1; //The small cherries are always seen in front of it
+		core.depth = layer_get_depth("Player") + 5; //The player and the small cherries are always seen in front of it
 	};
 
 	//1 - 3 - 1: circles out of all four corners again. On the last one the circle around the player stops
@@ -341,18 +345,15 @@ function avo_part_hollow(timeline) {
 		}, i);
 	}
 
-	//2 - 2: its left half flies into the middle, then the right one, a quarter on every beat
-	timeline.beats(avo_bar(46, 1), AVO_SLOT, 4, function(i) {
+	//2 - 2: its whole left half flies into the middle and is there on the next beat, then the right one does the same
+	timeline.beats(avo_bar(46, 1), AVO_SLOT * 2, 2, function(i) {
 		hollow_begin();
 		core_make();
 
 		for (var j = 0; j < array_length(guard); j++) {
 			with (guard[j]) {
-				var angle = ((orbit_angle % 360) + 360) % 360;
-
-				if (!ring_enter && angle div 90 == (i + 1) % 4) {
+				if (!ring_enter && (i == 1 || dcos(orbit_angle) < 0)) {
 					ring_enter = true;
-					ring_wait = (angle % 90) / 30; //One after another
 					orbit_steps = 0;
 				}
 			}
@@ -366,11 +367,11 @@ function avo_part_hollow(timeline) {
 		for (var i = array_length(guard) - 1; i >= 0; i--) {
 			var cherry = guard[i];
 
-			if (!cherry.ring_enter || --cherry.ring_wait > 0) {
+			if (!cherry.ring_enter) {
 				continue;
 			}
 
-			cherry.ring_speed += 5;
+			cherry.ring_speed += 6;
 			cherry.orbit_radius -= cherry.ring_speed;
 
 			//It's inside, the one in the middle grows a bit
@@ -402,7 +403,6 @@ function avo_part_hollow(timeline) {
 			core_step = step;
 			core_flash = 1;
 			core_goal = lerp(AVO_CORE_SMALL, AVO_CORE_FULL, (step + 1) / 4);
-			core.harmless = false;
 		}
 
 		var way = clamp(beats / 3, 0, 1);
