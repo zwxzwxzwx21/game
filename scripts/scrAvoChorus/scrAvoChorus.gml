@@ -825,16 +825,34 @@ function avo_part_spots(timeline) {
 }
 #endregion
 
-#region 1:06.5 - 1:08.4 Rain, the slow part of it makes GO!
+#region 1:06.5 - 1:08.4 Rain, the slow part of it makes 1 2 3 upside down at the bottom, then GO! jumps out in the middle
+#macro AVO_RAIN_W 78 //Size of a digit
+#macro AVO_RAIN_H 144
+#macro AVO_RAIN_SPACE 140 //Between the middles of digits
+#macro AVO_RAIN_Y 484
+#macro AVO_RAIN_FLY 10 //Steps the cherries need to get to the digit, they can't kill before that
+#macro AVO_RAIN_GO_Y 250
+#macro AVO_RAIN_GO_SCALE 1.5
+
 function avo_part_rain(timeline) {
 	#region Setup
 	rain_slow = [];
 	rain_used = [];
+	rain_look = undefined; //[x, y, zoom] where the camera jumps
 	rain_letters = [
 		[[1, 0, 0, 0], [0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0.5], [1, 0.5, 0.55, 0.5]],
 		[[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]],
 		[[0.5, 0, 0.5, 0.7], [0.5, 1, 0.5, 1]]
 	];
+
+	//The digits of attack 9 turned around
+	rain_digits = [];
+
+	for (var i = 0; i < 3; i++) {
+		rain_digits[i] = array_map(numbers_digits[i], function(line) {
+			return [1 - line[0], 1 - line[1], 1 - line[2], 1 - line[3]];
+		});
+	}
 
 	rain_begin = function() {
 		if (avo_scene(36, -1, "stars")) {
@@ -845,6 +863,41 @@ function avo_part_rain(timeline) {
 			}
 		}
 	};
+
+	rain_go = function() {
+		var letters = [];
+
+		for (var i = 0; i < 3; i++) {
+			var places = avo_places_lines(rain_letters[i], AVO_INTRO_X + (i - 1) * 145, AVO_RAIN_GO_Y, 96, 146, 24);
+
+			for (var j = 0; j < array_length(places); j++) {
+				var letter = avo_cherry(places[j][0], places[j][1], 90 + choose(-1, 1) * random_range(5, 10), 0, {scale: 0, color: [ #40FF80, #FFF050, #40FF80][i], harmless: true, dim: 0.95, glow: 1.8, area: [-100, -200, 900, 700]});
+				array_push(letters, letter);
+			}
+		}
+
+		//They grow suddenly, then fly up faster and faster and disappear. It goes on in the next attack
+		avo_draw(0, 70, function() {}, {letters: letters, keep: true}, function() {
+			var part = min(clock / 6, 1);
+			var size = AVO_RAIN_GO_SCALE * (part + 0.35 * dsin(part * 180));
+
+			for (var i = 0; i < array_length(letters); i++) {
+				with (letters[i]) {
+					image_xscale = size;
+					image_yscale = size;
+
+					if (other.clock > 12) {
+						speed += 0.3;
+						dim -= 0.95 / 45;
+
+						if (dim <= 0) {
+							instance_destroy();
+						}
+					}
+				}
+			}
+		});
+	};
 	#endregion
 
 	//Fast ones that kill
@@ -853,19 +906,53 @@ function avo_part_rain(timeline) {
 		avo_cherry(random_range(45, 755), 36, 270, random_range(13, 16), {scale: 0.75, color: #80C0FF});
 	});
 
-	//Slow ones that are still falling when they are needed for the letters
-	timeline.during(avo_bar(36, 1), avo_bar(36, 2.5), function() {
+	//Slow ones that are still falling when they are needed for the digits
+	timeline.during(avo_bar(36, 0.25), avo_bar(36, 2.5), function() {
 		rain_begin();
 
 		repeat (3) {
-			array_push(rain_slow, avo_cherry(random_range(45, 755), 36, 270, random_range(2, 8), {scale: 0.75, drag: 18, speed_min: 0.5, harmless: true, color: merge_color(#4060FF, #A0D0FF, random(1))}));
+			array_push(rain_slow, avo_cherry(random_range(45, 755), 36, 270, random_range(2, 18), {scale: 0.75, drag: 18, speed_min: 0.5, harmless: true, dim: 0.5, color: merge_color( #4060FF, #A0D0FF, random(1))}));
 		}
 	});
 
-	timeline.beats(avo_bar(36, 2.5), AVO_BEAT / 2, 3, function(i) {
+	//1 is on the right. They are ready on the tapped beats (frames 3372, 3384 and 3395)
+	timeline.beats(avo_bar(36, 2) - AVO_RAIN_FLY / AVO_FPS, AVO_BEAT / 2, 3, function(i) {
 		rain_begin();
-		rain_used = array_concat(rain_used, avo_write(rain_slow, rain_letters[i], AVO_INTRO_X + (i - 1) * 130, 190, 84, 130, 13, [c_red, c_yellow, c_lime][i], 5));
+		rain_used = array_concat(rain_used, avo_write(rain_slow, rain_digits[i], AVO_INTRO_X + (1 - i) * AVO_RAIN_SPACE, AVO_RAIN_Y, AVO_RAIN_W, AVO_RAIN_H, 13, c_red, AVO_RAIN_FLY));
+	});
+
+	timeline.beats(avo_bar(36, 2), AVO_BEAT / 2, 3, function(i) {
+		rain_begin();
+		rain_look = [AVO_INTRO_X + (1 - i) * AVO_RAIN_SPACE * 1.4, AVO_RAIN_Y, 1.35];
 		avo_shake(7, 10);
+	});
+
+	//The fourth beat (frame 3408)
+	timeline.at(avo_bar(36, 3.5), function() {
+		rain_begin();
+		rain_go();
+		rain_look = [AVO_INTRO_X, AVO_RAIN_GO_Y, 1.5];
+		avo_shake(10, 12);
+	});
+
+	//The camera jumps to every one of them in a few steps, but the player always stays on the screen
+	timeline.during(avo_bar(36, 2), avo_bar(37) - 0.02, function() {
+		if (rain_look == undefined || dead || part_now != 36) {
+			return;
+		}
+
+		if (cam_fixed == undefined) {
+			cam_fixed = [cam_x, cam_y];
+		}
+
+		var half_w = room_width / rain_look[2] / 2;
+		var half_h = room_height / rain_look[2] / 2;
+		var goal_x = clamp(clamp(rain_look[0], AVO_PLAYER.x - half_w + 50, AVO_PLAYER.x + half_w - 50), half_w, room_width - half_w);
+		var goal_y = clamp(clamp(rain_look[1], AVO_PLAYER.y - half_h + 50, AVO_PLAYER.y + half_h - 50), half_h, room_height - half_h);
+		cam_fixed[0] = lerp(cam_fixed[0], goal_x, 0.45);
+		cam_fixed[1] = lerp(cam_fixed[1], goal_y, 0.45);
+		cam_goal = rain_look[2];
+		cam_zoom = lerp(cam_zoom, cam_goal, 0.35);
 	});
 }
 #endregion
