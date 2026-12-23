@@ -743,7 +743,7 @@ function avo_part_giants(timeline) {
 }
 #endregion
 
-#region 1:37.9 - 1:49.0 The player is in a circle that moves with the keys and gets smaller
+#region 1:37.9 - 1:52.7 The player is in a circle that moves with the keys and gets smaller, at the end the screen gets white
 #macro AVO_LOCK_COUNT 44
 
 function avo_part_lock(timeline) {
@@ -755,6 +755,7 @@ function avo_part_lock(timeline) {
 	lock_dy = 0;
 	lock_radius = 175;
 	lock_goal = 175;
+	lock_white = 0;
 
 	lock_begin = function() {
 		if (!avo_scene(53, -1, "tunnel")) {
@@ -778,11 +779,22 @@ function avo_part_lock(timeline) {
 		lock_radius = lock_goal + 120;
 		lock_ring = avo_ring(lock_x, lock_y, AVO_LOCK_COUNT, lock_radius, 0, 0, 0, {scale: 0.9, color: #FF60C0, glow: 2, fade: 20});
 		avo_orbit(lock_ring, lock_x, lock_y, 1);
+
+		//White light over everything, it gets stronger with the last beats
+		lock_white = 0;
+
+		avo_draw(AVO_DEPTH_FRONT - 10, -1, function() {
+			white = lerp(white, objAvoController.lock_white, 0.1);
+			gpu_set_blendmode(bm_add);
+			draw_set_alpha(white);
+			draw_rectangle(-100, -100, room_width + 100, room_height + 100, false);
+			gpu_set_blendmode(bm_normal);
+		}, {white: 0});
 	};
 	#endregion
 
 	#region The circle
-	timeline.during(avo_bar(53), avo_bar(58, 3) - 0.03, function() {
+	timeline.during(avo_bar(53), avo_bar(60, 2) - 0.03, function() {
 		lock_begin();
 
 		//It goes where the player goes but further: to the sides with the arrows, up with every jump, down when falling
@@ -817,7 +829,7 @@ function avo_part_lock(timeline) {
 	#endregion
 
 	#region Every cherry of the circle lets a small one go, most of them fly outwards
-	timeline.beats(avo_bar(53, 2), AVO_BEAT * 2, 9, function(i) {
+	timeline.beats(avo_bar(53, 2), AVO_BEAT * 2, 11, function(i) {
 		lock_begin();
 
 		for (var j = i % 2; j < array_length(lock_ring); j += 2) {
@@ -830,32 +842,38 @@ function avo_part_lock(timeline) {
 		avo_shake(6, 12);
 	});
 
-	//Something aimed in between
-	timeline.beats(avo_bar(54), AVO_BEAT * 2, 8, function() {
+	//Something aimed in between, these bounce off the walls
+	timeline.beats(avo_bar(54), AVO_BEAT * 2, 9, function() {
 		lock_begin();
 
 		if (array_length(lock_ring) > 0) {
 			with (lock_ring[irandom(array_length(lock_ring) - 1)]) {
-				avo_fan(x, y, 2, avo_aim(x, y), 24, 2.6, {scale: 0.65, color: #FFE040, glow: 2});
+				avo_fan(x, y, 2, avo_aim(x, y), 24, 2.6, {scale: 0.65, color: #FFE040, glow: 2, bounces: -1, area: [32, 32, 768, 576], life: 260});
 			}
 		}
 	});
 	#endregion
 
-	#region Last 3 beats: smaller, even smaller, and then it dissolves
-	timeline.beats(avo_bar(58, 1), AVO_BEAT, 2, function(i) {
+	#region The camera comes closer 3 times and the circle gets smaller with it, then it dissolves in the white
+	timeline.beats(avo_bar(59), AVO_BEAT * 2, 4, function(i) {
 		lock_begin();
-		lock_goal = (i == 0) ? 82 : 60;
+		lock_white = [0.15, 0.32, 0.5, 1][i];
+		avo_zoom([1.5, 2, 2.7, 3.4][i]);
 		avo_shake(8, 12);
-	});
 
-	timeline.at(avo_bar(58, 3), function() {
-		lock_begin();
+		//Harmless light around the player
+		avo_ring(AVO_PLAYER.x, AVO_PLAYER.y, 20, 10, random(18), 5, 0, {scale: 0.5, color: c_white, harmless: true, dim: 0.8, life: 25, glow: 3});
 
-		for (var i = 0; i < array_length(lock_ring); i++) {
-			with (lock_ring[i]) {
+		if (i < 3) {
+			lock_goal = [84, 70, 58][i];
+			return;
+		}
+
+		avo_vanish(objAvoCherry, 20);
+
+		for (var j = 0; j < array_length(lock_ring); j++) {
+			with (lock_ring[j]) {
 				orbiting = false;
-				harmless = true;
 				image_blend = c_white;
 				direction = random(360);
 				speed = random_range(1, 4);
@@ -863,49 +881,7 @@ function avo_part_lock(timeline) {
 				avo_vanish(id, 45);
 			}
 		}
-
-		avo_shake(10, 20);
 	});
 	#endregion
-}
-#endregion
-
-#region 1:49.0 - 1:52.7 The camera comes closer 3 times and everything gets white
-function avo_part_whiten(timeline) {
-	whiten_begin = function() {
-		if (!avo_scene(59, 2, "stars")) {
-			return;
-		}
-
-		avo_vanish(objAvoCherry, 20);
-
-		if (started_here) {
-			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
-		}
-
-		avo_draw(AVO_DEPTH_FRONT - 10, -1, function() {
-			white = lerp(white, objAvoController.whiten_goal, 0.1);
-			gpu_set_blendmode(bm_add);
-			draw_set_alpha(white);
-			draw_rectangle(-100, -100, room_width + 100, room_height + 100, false);
-			gpu_set_blendmode(bm_normal);
-		}, {white: 0});
-	};
-
-	whiten_goal = 0;
-
-	timeline.at(avo_bar(59), function() {
-		whiten_begin();
-	});
-
-	timeline.beats(avo_bar(59), AVO_BEAT * 2, 4, function(i) {
-		whiten_begin();
-		whiten_goal = [0.15, 0.35, 0.6, 1][i];
-		avo_zoom([1.4, 1.9, 2.6, 3.4][i]);
-		avo_shake(5, 10);
-
-		//Harmless light around the player
-		avo_ring(AVO_PLAYER.x, AVO_PLAYER.y, 20, 10, random(18), 5, 0, {scale: 0.5, color: c_white, harmless: true, dim: 0.8, life: 25, glow: 3});
-	});
 }
 #endregion

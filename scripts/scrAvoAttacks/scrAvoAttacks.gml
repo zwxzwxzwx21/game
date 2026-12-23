@@ -22,7 +22,7 @@
 //	bar 47	1:26.82		huge circle
 //	bar 51	1:34.20		rows of big cherries
 //	bar 53	1:37.90		shrinking circle
-//	bar 59	1:48.97		transition
+//	bar 59	1:48.97		the same circle, the screen gets white
 
 ///Called once by objAvoController. Time is in seconds of the song, below 0 is before it starts
 function avo_build_timeline(timeline) {
@@ -56,7 +56,6 @@ function avo_build_timeline(timeline) {
 	avo_part_moon(timeline);
 	avo_part_giants(timeline);
 	avo_part_lock(timeline);
-	avo_part_whiten(timeline);
 
 	//scrAvoFinal
 	avo_part_chase(timeline);
