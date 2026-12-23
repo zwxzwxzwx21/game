@@ -6,10 +6,10 @@
 //	bar 1	0:01.90		3 parts				bar 31	0:57.28		circle around the player
 //	scrAvoVerse								bar 33	1:00.97		Miku, get to the spots
 //	bar 4	0:07.44		small shapes		bar 36	1:06.51		rain, GO!
-//	bar 5	0:09.28		verse 1				bar 37	1:08.36		flower
-//	bar 9	0:16.67		carousel			bar 39	1:12.05		walls
-//	bar 13	0:24.05		rectangles			bar 41	1:15.74		waves
-//	bar 16	0:29.59		1 2 3				bar 43	1:19.44		beams
+//	bar 5	0:09.28		verse 1				bar 37	1:08.36		equalizer
+//	bar 9	0:16.67		carousel			bar 39	1:12.05		slashes
+//	bar 13	0:24.05		rectangles			bar 41	1:15.74		snakes
+//	bar 16	0:29.59		1 2 3				bar 43	1:19.44		stopped time
 //	bar 17	0:31.44		rainbow circle		scrAvoFinal
 //	bar 18	0:33.28		rainbow				bar 61	1:52.67		chasing a crystal
 //	bar 19	0:35.13		black and white		bar 65	2:00.05		arcade machine

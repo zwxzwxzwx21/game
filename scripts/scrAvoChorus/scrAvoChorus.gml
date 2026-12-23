@@ -957,16 +957,24 @@ function avo_part_rain(timeline) {
 }
 #endregion
 
-#region 1:08.4 - 1:23.1 Chorus: flower, walls, waves and beams, 2 bars of each
-#macro AVO_WALL_SPEED 6
-#macro AVO_WALL_GAP 62 //Half of the gap
+#region 1:08.4 - 1:23.1 Chorus: equalizer, slashes of the evil player, snakes and stopped time, 2 bars of each
+//Beats tapped in the game, in quarters of a beat from the start of every attack
+global.avo_slots_bars = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+global.avo_slots_slash = [0, 2, 3, 5, 7, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 30];
+global.avo_slots_snake = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+global.avo_slots_stop = [0, 2, 3, 5, 7, 9, 10, 11, 12, 14, 15];
+global.avo_slots_go = [16, 17, 19, 21, 23, 25, 26, 28, 30];
+
+#macro AVO_BARS_COUNT 23 //Columns of the equalizer, one for every block
+#macro AVO_BARS_STACK 13 //Cherries in a column, separately at the top and at the bottom
+#macro AVO_SLASH_WAIT 5 //A line cuts on the first tapped beat after this many quarters of a beat
+#macro AVO_SNAKE_PLAN 3 //This many next steps of a snake are shown
+#macro AVO_GRID 32
+#macro AVO_GRID_W 23
+#macro AVO_GRID_H 17
 
 function avo_part_chorus(timeline) {
 	#region Setup
-	flower_angle = random(360);
-	flower_index = 0;
-	wall_y = AVO_INTRO_Y;
-
 	chorus_begin = function(part, style) {
 		if (!avo_scene(part, -1, style)) {
 			return;
@@ -977,103 +985,559 @@ function avo_part_chorus(timeline) {
 			avo_fly_away(rain_used, 30);
 			avo_vanish(rain_slow, 15);
 		} else {
-			avo_vanish(objAvoCherry, 25);
+			avo_vanish(objAvoCherry, 12);
 		}
 
 		if (started_here) {
-			avo_move_player((part == 39) ? 200 : AVO_INTRO_X, 480);
+			avo_move_player(AVO_INTRO_X, AVO_INTRO_Y);
 		}
+	};
+
+	//Second of the song for a quarter of a beat of an attack
+	chorus_time = function(bar, slot) {
+		return avo_bar(bar) + slot * AVO_SLOT;
 	};
 	#endregion
 
-	#region Flower from the middle, it turns the other way in the second bar
-	timeline.every(avo_bar(37), avo_bar(39) - 0.1, 0.07, function(i) {
-		chorus_begin(37, "tunnel");
+	#region Equalizer: columns at the top and at the bottom jump on every beat, the way between them is a wave
+	bars_top = [];
+	bars_bottom = [];
+	bars_noise = [];
+	bars_seen = -1;
+	bars_phase = 0; //Another wave on every try
+	bars_side = 1;
 
-		//A short break before it turns around
-		if (time > avo_bar(37, 3.5) && time < avo_bar(38)) {
+	bars_begin = function() {
+		if (part_now == 37) {
 			return;
 		}
 
-		var turn = (time < avo_bar(38)) ? 1 : -1;
-		flower_angle += 13 * turn;
-		flower_index++;
+		chorus_begin(37, "night");
+		bars_seen = -1;
+		bars_phase = random(360);
+		bars_side = choose(-1, 1);
 
-		//Not right on the player
-		if (point_distance(AVO_PLAYER.x, AVO_PLAYER.y, AVO_INTRO_X, AVO_INTRO_Y) > 60) {
-			avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 4, 6, flower_angle, 3.6, 0, {scale: 0.7, curve: 0.35 * turn, life: 130, color: avo_rainbow(flower_index / 6)});
+		for (var i = 0; i < AVO_BARS_COUNT; i++) {
+			bars_noise[i] = [0, 0, 0, 0]; //At the top before and now, at the bottom before and now
+			bars_top[i] = [];
+			bars_bottom[i] = [];
 		}
-	});
+	};
 
-	timeline.beats(avo_bar(37), AVO_BEAT, 8, function() {
-		chorus_begin(37, "tunnel");
-		avo_shake(5, 8);
-	});
-	#endregion
+	///Two more cherries in every column. All of them at once would stop the game for a moment
+	bars_grow = function() {
+		for (var i = 0; i < AVO_BARS_COUNT; i++) {
+			var count = array_length(bars_top[i]);
 
-	#region Walls with a gap from the right side
-	timeline.beats(avo_bar(39), AVO_BEAT, 6, function(i) {
-		chorus_begin(39, "stars");
-		wall_y = clamp(wall_y + choose(-1, 1) * random_range(35, 70), 120, 488);
+			for (var j = count; j < min(count + 2, AVO_BARS_STACK); j++) {
+				var opts = {scale: 1.2, trail: 0, glow: (j == 0) ? 1.8 : 0};
+				bars_top[i][j] = avo_cherry(48 + 32 * i, -60, 0, 0, opts);
+				bars_bottom[i][j] = avo_cherry(48 + 32 * i, 668, 0, 0, opts);
+			}
+		}
+	};
 
-		for (var pos = 42; pos <= 566; pos += 20) {
-			if (abs(pos - wall_y) > AVO_WALL_GAP) {
-				avo_cherry(768, pos, 180, AVO_WALL_SPEED, {scale: 0.9, color: avo_rainbow(i), glow: 2});
+	///Middle of the way at a column
+	bars_middle = function(column) {
+		var slot = (time - avo_bar(37)) / AVO_SLOT;
+		var steps = floor(slot) + min(frac(slot) * 2, 1);
+
+		//The wave goes to one side, in the second bar it comes back
+		var phase = bars_phase + bars_side * ((steps < 16) ? steps * 17 : 16 * 17 - (steps - 16) * 19);
+		var height = 78 * clamp((slot - 3) / 8, 0, 1) + 14 * clamp((slot - 16) / 4, 0, 1);
+		return AVO_INTRO_Y + height * dsin(column * 25 - phase) + height * 0.22 * dsin(column * 70 + phase * 2);
+	};
+
+	timeline.during(avo_bar(37), avo_bar(39) - 0.03, function() {
+		bars_begin();
+		bars_grow();
+
+		var slot = (time - avo_bar(37)) / AVO_SLOT;
+		var now = floor(slot);
+		var on_beat = array_contains(global.avo_slots_bars, now);
+
+		//Every column gets another height, like in a real equalizer
+		if (now != bars_seen) {
+			bars_seen = now;
+
+			for (var i = 0; i < AVO_BARS_COUNT; i++) {
+				var noise = bars_noise[i];
+				bars_noise[i] = [noise[1], random(26), noise[3], random(26)];
+			}
+
+			if (on_beat) {
+				avo_shake((now % 4 == 0) ? 5 : 2, 5);
 			}
 		}
 
-		avo_shake(5, 8);
-	});
-	#endregion
+		//They close at the start, open for a moment in the middle and hide in the walls at the end
+		var half = lerp(300, 88, clamp(slot / 7, 0, 1)) - 12 * clamp((slot - 16) / 6, 0, 1);
+		half += 45 * dsin(180 * clamp((slot - 12.5) / 4, 0, 1)) + 90 * sqr(max(slot - 30, 0));
 
-	#region Waves that jump out of the floor and the ceiling in turns
-	timeline.beats(avo_bar(41), AVO_BEAT, 7, function(i) {
-		chorus_begin(41, "night");
+		var move = min(frac(slot) * 2, 1);
+		var pump = (on_beat) ? 9 * sqr(1 - frac(slot)) : 0;
 
-		var up = (i % 2 == 0);
+		for (var i = 0; i < AVO_BARS_COUNT; i++) {
+			var middle = bars_middle(i);
+			var top = middle - half + pump - lerp(bars_noise[i][0], bars_noise[i][1], move);
+			var bottom = middle + half - pump + lerp(bars_noise[i][2], bars_noise[i][3], move);
+			var hue = i * 11 + time * 70;
 
-		for (var j = 0; j < 12; j++) {
-			var spot = 32 + 736 / 12 * (j + random(1));
-			avo_cherry(spot, (up) ? 590 : 18, ((up) ? 90 : 270) + random_range(-12, 12), random_range(8, 14), {scale: 0.85, grav: 0.2, grav_dir: (up) ? 270 : 90, area: [-20, -20, 820, 628], color: (up) ? #40D0FF : #FF70D0, glow: 2, life: 120});
-		}
+			for (var j = 0; j < array_length(bars_top[i]); j++) {
+				var color = make_color_hsv((hue + j * 7) % 256, 190, max(255 - j * 14, 90));
 
-		avo_shake(6, 10);
-	});
-	#endregion
+				if (instance_exists(bars_top[i][j])) {
+					bars_top[i][j].y = top - 14 - 25 * j;
+					bars_top[i][j].visible = (bars_top[i][j].y > 26);
+					bars_top[i][j].image_blend = (j == 0) ? merge_color(color, c_white, 0.2 + pump * 0.06) : color;
+				}
 
-	#region Beams on every beat, one of them always goes through the player
-	timeline.beats(avo_bar(43), AVO_BEAT, 6, function(i) {
-		chorus_begin(43, "tunnel");
-
-		var color = avo_rainbow(i);
-
-		if (i < 4) {
-			//Columns and rows in turns
-			for (var j = 0; j < 4; j++) {
-				if (i % 2 == 0) {
-					avo_beam((j == 0) ? AVO_PLAYER.x : random_range(50, 750), 32, 270, 544, 22, 10, color, 14);
-				} else {
-					avo_beam(32, (j == 0) ? AVO_PLAYER.y : random_range(50, 560), 0, 736, 22, 10, color, 14);
+				if (instance_exists(bars_bottom[i][j])) {
+					bars_bottom[i][j].y = bottom + 14 + 25 * j;
+					bars_bottom[i][j].visible = (bars_bottom[i][j].y < 582);
+					bars_bottom[i][j].image_blend = (j == 0) ? merge_color(color, c_white, 0.2 + pump * 0.06) : color;
 				}
 			}
-		} else {
-			//Two crossed ones on the player, they are shown 2 beats earlier
-			var angle = random(90);
-
-			for (var j = 0; j < 2; j++) {
-				avo_beam(AVO_PLAYER.x - lengthdir_x(900, angle + 90 * j), AVO_PLAYER.y - lengthdir_y(900, angle + 90 * j), angle + 90 * j, 1800, 45, 10, color, 14);
-			}
 		}
 	});
+	#endregion
 
-	timeline.beats(avo_bar(43, 1), AVO_BEAT, 7, function() {
-		chorus_begin(43, "tunnel");
-		avo_shake(8, 8);
-	});
+	#region Slashes: the evil player dashes through the player and leaves a line, a moment later it cuts
+	slash_angle = 0;
 
-	timeline.beats(avo_bar(43), AVO_BEAT / 2, 14, function() {
-		chorus_begin(43, "tunnel");
-		avo_cherry(random_range(45, 755), 36, random_range(250, 290), random_range(2, 3.5), {scale: 0.7, color: c_white});
+	///Distance from a point in the room to its walls
+	slash_ray = function(x, y, dir) {
+		var step_x = dcos(dir);
+		var step_y = -dsin(dir);
+		var len_x = (abs(step_x) < 0.001) ? infinity : (((step_x > 0) ? 768 : 32) - x) / step_x;
+		var len_y = (abs(step_y) < 0.001) ? infinity : (((step_y > 0) ? 576 : 32) - y) / step_y;
+		return min(len_x, len_y);
+	};
+
+	slash_make = function(wait) {
+		slash_angle += choose(-1, 1) * random_range(35, 80);
+
+		var dir = slash_angle + choose(0, 180);
+		var target_x = clamp(AVO_PLAYER.x, 40, 760);
+		var target_y = clamp(AVO_PLAYER.y, 40, 568);
+		var back = slash_ray(target_x, target_y, dir + 180);
+		var len = back + slash_ray(target_x, target_y, dir);
+		var from_x = target_x + lengthdir_x(back, dir + 180);
+		var from_y = target_y + lengthdir_y(back, dir + 180);
+		avo_beam(from_x, from_y, dir, len, wait, 9, #FF2848, 12);
+
+		//The evil player on the way, it only shows where the line is
+		avo_draw(AVO_DEPTH_FRONT - 2, wait + 12, function() {
+			if (clock < 18) {
+				for (var i = 5; i >= 0; i--) {
+					var part = clamp((clock - i * 0.8) / 7, 0, 1);
+
+					if (part <= 0 || (part >= 1 && i > 0)) {
+						continue;
+					}
+
+					var evil_x = from_x + lengthdir_x(len * part, dir);
+					var evil_y = from_y + lengthdir_y(len * part, dir);
+					var flip = (dcos(dir) < 0) ? -1 : 1;
+					draw_set_alpha((1 - i / 6) * min((18 - clock) / 8, 1));
+					gpu_set_fog(true, (i == 0) ? c_white : #FF2040, 0, 0);
+					draw_sprite_ext(sprPlayerRun, 0, evil_x, evil_y, 1.9, 1.9 * flip, dir, c_white, draw_get_alpha());
+					gpu_set_fog(true, #A00828, 0, 0);
+					draw_sprite_ext(sprPlayerRun, 0, evil_x, evil_y, 1.6, 1.6 * flip, dir, c_white, draw_get_alpha());
+					gpu_set_fog(false, c_white, 0, 0);
+				}
+			}
+
+			//The cut: a white line that gets thin from its ends
+			if (clock >= wait) {
+				var left = 1 - (clock - wait) / 12;
+				var mid_x = from_x + lengthdir_x(len / 2, dir);
+				var mid_y = from_y + lengthdir_y(len / 2, dir);
+				var size = 26 * left * left;
+				var side_x = lengthdir_x(size, dir + 90);
+				var side_y = lengthdir_y(size, dir + 90);
+				gpu_set_blendmode(bm_add);
+				draw_set_alpha(0.8);
+				draw_triangle_color(from_x, from_y, mid_x + side_x, mid_y + side_y, mid_x - side_x, mid_y - side_y, #FF2040, c_white, c_white, false);
+				draw_triangle_color(from_x + lengthdir_x(len, dir), from_y + lengthdir_y(len, dir), mid_x + side_x, mid_y + side_y, mid_x - side_x, mid_y - side_y, #FF2040, c_white, c_white, false);
+				gpu_set_blendmode(bm_normal);
+			}
+		}, {from_x: from_x, from_y: from_y, dir: dir, len: len, wait: wait}, function() {
+			if (clock != wait) {
+				return;
+			}
+
+			//Small cherries fall out of the cut on both sides
+			avo_shake(6, 8);
+			var side = choose(-1, 1);
+
+			for (var pos = random_range(20, 90); pos < len; pos += 95) {
+				var cherry_x = from_x + lengthdir_x(pos, dir);
+				var cherry_y = from_y + lengthdir_y(pos, dir);
+
+				//Not right on the player
+				if (point_distance(cherry_x, cherry_y, AVO_PLAYER.x, AVO_PLAYER.y) > 50) {
+					avo_cherry(cherry_x, cherry_y, dir + 90 * side, 2.8, {scale: 0.5, color: (side > 0) ? #FF5068 : #FFC0C8, glow: 2});
+				}
+
+				side = -side;
+			}
+		});
+	};
+
+	for (var i = 0; i < array_length(global.avo_slots_slash); i++) {
+		var slot = global.avo_slots_slash[i];
+		var cut = -1;
+
+		for (var j = i; j < array_length(global.avo_slots_slash) && cut < 0; j++) {
+			if (global.avo_slots_slash[j] >= slot + AVO_SLASH_WAIT) {
+				cut = global.avo_slots_slash[j];
+			}
+		}
+
+		timeline.at(chorus_time(39, slot), function(wait) {
+			chorus_begin(39, "dusk");
+
+			if (wait > 0) {
+				slash_make(wait);
+			}
+		}, (cut < 0) ? 0 : round((cut - slot) * AVO_SLOT * AVO_FPS));
+	}
+	#endregion
+
+	#region Snakes: they go one field further on every beat, like in the old game
+	snakes = [];
+	snake_beat = 0;
+
+	snake_begin = function() {
+		if (part_now == 41) {
+			return;
+		}
+
+		chorus_begin(41, "");
+		snakes = [];
+
+		//Screen of an old game
+		avo_draw(AVO_DEPTH_BACK, -1, function() {
+			objAvoController.snake_beat = max(objAvoController.snake_beat - 0.09, 0);
+			var pulse = objAvoController.snake_beat;
+			draw_set_alpha(min(clock / 10, 1));
+
+			for (var i = 0; i < AVO_GRID_W; i++) {
+				for (var j = 0; j < AVO_GRID_H; j++) {
+					draw_set_color(((i + j) % 2 == 0) ? merge_color( #0C2A1C, #14523A, pulse) : merge_color( #0A2018, #0F3C2C, pulse));
+					draw_rectangle(32 + i * AVO_GRID, 32 + j * AVO_GRID, 63 + i * AVO_GRID, 63 + j * AVO_GRID, false);
+				}
+			}
+
+			//Next fields of every snake
+			for (var i = 0; i < array_length(objAvoController.snakes); i++) {
+				var snake = objAvoController.snakes[i];
+
+				for (var j = 1; j <= AVO_SNAKE_PLAN && !snake.over; j++) {
+					var cell = snake.way[snake.head + j];
+					draw_set_alpha(0.55 - 0.13 * j);
+					draw_set_color(snake.color);
+					draw_rectangle(36 + cell[0] * AVO_GRID, 36 + cell[1] * AVO_GRID, 59 + cell[0] * AVO_GRID, 59 + cell[1] * AVO_GRID, false);
+				}
+			}
+		});
+
+		//Eyes
+		avo_draw(layer_get_depth(AVO_LAYER) - 1, -1, function() {
+			for (var i = 0; i < array_length(objAvoController.snakes); i++) {
+				var snake = objAvoController.snakes[i];
+
+				if (snake.over || !instance_exists(snake.cherries[0])) {
+					continue;
+				}
+
+				for (var j = -1; j <= 1; j += 2) {
+					var eye_x = snake.cherries[0].x + lengthdir_x(5, snake.look) + lengthdir_x(6 * j, snake.look + 90);
+					var eye_y = snake.cherries[0].y + lengthdir_y(5, snake.look) + lengthdir_y(6 * j, snake.look + 90);
+					draw_set_color(c_white);
+					draw_circle(eye_x, eye_y, 4, false);
+					draw_set_color(c_black);
+					draw_circle(eye_x + lengthdir_x(1.5, snake.look), eye_y + lengthdir_y(1.5, snake.look), 2, false);
+				}
+			}
+		});
+	};
+
+	///A new snake comes out of a wall, not next to the player
+	snake_make = function(side, color) {
+		var dir = side * 90;
+		var step_x = round(dcos(dir));
+		var step_y = -round(dsin(dir));
+		var column = (step_x > 0) ? 0 : ((step_x < 0) ? AVO_GRID_W - 1 : irandom_range(3, AVO_GRID_W - 4));
+		var row = (step_y > 0) ? 0 : ((step_y < 0) ? AVO_GRID_H - 1 : irandom_range(3, AVO_GRID_H - 4));
+
+		if (step_x == 0) {
+			column = (AVO_PLAYER.x < 400) ? irandom_range(14, 20) : irandom_range(2, 8);
+		} else {
+			row = (AVO_PLAYER.y < 304) ? irandom_range(10, 14) : irandom_range(2, 6);
+		}
+
+		var snake = {way: [], head: 0, cherries: [], color: color, dir: dir, look: dir, run: 0, off_x: 0, off_y: 0, over: false};
+
+		for (var i = -10; i < AVO_SNAKE_PLAN; i++) {
+			array_push(snake.way, [column + step_x * i, row + step_y * i]);
+		}
+
+		snake.head = 9;
+
+		for (var i = 0; i < 6; i++) {
+			snake_grow(snake);
+		}
+
+		array_push(snakes, snake);
+	};
+
+	snake_grow = function(snake) {
+		var count = array_length(snake.cherries);
+		var cell = snake.way[max(snake.head - count, 0)];
+		array_push(snake.cherries, avo_cherry(48 + cell[0] * AVO_GRID, 48 + cell[1] * AVO_GRID, 0, 0, {scale: (count == 0) ? 1.3 : 1.05, color: merge_color(snake.color, c_black, min(count * 0.05, 0.4)), glow: (count == 0) ? 2 : 1.3, trail: 0}));
+	};
+
+	///Chooses the field after the last planned one
+	snake_plan = function(snake) {
+		var last = snake.way[array_length(snake.way) - 1];
+
+		//It goes to a place near the player, every few steps to another one
+		if (array_length(snake.way) % 6 == 0) {
+			snake.off_x = irandom_range(-4, 4);
+			snake.off_y = irandom_range(-3, 3);
+		}
+
+		var goal_x = clamp((AVO_PLAYER.x - 32) div AVO_GRID + snake.off_x, 0, AVO_GRID_W - 1);
+		var goal_y = clamp((AVO_PLAYER.y - 32) div AVO_GRID + snake.off_y, 0, AVO_GRID_H - 1);
+		var best = infinity;
+		var best_dir = snake.dir;
+
+		for (var turn = -90; turn <= 90; turn += 90) {
+			var dir = snake.dir + turn;
+			var next_x = last[0] + round(dcos(dir));
+			var next_y = last[1] - round(dsin(dir));
+
+			if (next_x < 0 || next_x >= AVO_GRID_W || next_y < 0 || next_y >= AVO_GRID_H) {
+				continue;
+			}
+
+			//At least 2 fields in one direction
+			var value = abs(next_x - goal_x) + abs(next_y - goal_y) + random(1) + ((turn != 0 && snake.run < 2) ? 50 : 0);
+
+			//Not into its own body
+			for (var i = 1; i < 12 && i <= array_length(snake.way); i++) {
+				var old = snake.way[array_length(snake.way) - i];
+
+				if (old[0] == next_x && old[1] == next_y) {
+					value += 100;
+				}
+			}
+
+			if (value < best) {
+				best = value;
+				best_dir = dir;
+			}
+		}
+
+		snake.run = (best_dir == snake.dir) ? snake.run + 1 : 1;
+		snake.dir = best_dir;
+		array_push(snake.way, [last[0] + round(dcos(best_dir)), last[1] - round(dsin(best_dir))]);
+	};
+
+	for (var i = 0; i < array_length(global.avo_slots_snake); i++) {
+		timeline.at(chorus_time(41, global.avo_slots_snake[i]), function(slot) {
+			snake_begin();
+			snake_beat = 1;
+
+			//The first two at the start and one more on both of the next halves
+			if (array_length(snakes) == 0) {
+				snake_make(0, #40F0A0);
+				snake_make(2, #FF60B0);
+			} else if (slot >= 8 && array_length(snakes) == 2) {
+				snake_make(choose(1, 3), #FFC040);
+			} else if (slot >= 16 && array_length(snakes) == 3) {
+				snake_make(choose(1, 3), #50B0FF);
+			}
+
+			//The last beat, all of them break up
+			if (slot == 30) {
+				for (var j = 0; j < array_length(snakes); j++) {
+					snakes[j].over = true;
+
+					for (var k = 0; k < array_length(snakes[j].cherries); k++) {
+						with (snakes[j].cherries[k]) {
+							move_steps = 0;
+							direction = random(360);
+							speed = random_range(3, 6);
+							avo_vanish(id, 20);
+						}
+					}
+				}
+
+				avo_flash(8);
+				avo_shake(10, 16);
+				return;
+			}
+
+			for (var j = 0; j < array_length(snakes); j++) {
+				var snake = snakes[j];
+				snake_plan(snake);
+				snake.head++;
+
+				if (slot % 4 == 0) {
+					snake_grow(snake);
+				}
+
+				var cell = snake.way[snake.head];
+				var before = snake.way[snake.head - 1];
+				snake.look = point_direction(before[0], before[1], cell[0], cell[1]);
+
+				for (var k = 0; k < array_length(snake.cherries); k++) {
+					cell = snake.way[max(snake.head - k, 0)];
+					avo_fly_to(snake.cherries[k], 48 + cell[0] * AVO_GRID, 48 + cell[1] * AVO_GRID, 5);
+				}
+			}
+
+			avo_shake((slot % 4 == 0) ? 4 : 1.5, 5);
+		}, global.avo_slots_snake[i]);
+	}
+	#endregion
+
+	#region Stopped time: cherries fly at the player and stop in the air, then every group starts again
+	stop_groups = [];
+	stop_angle = 0;
+	stop_hand = 0; //The hand of the clock goes further on every beat
+	stop_over = 0; //How much of the color is back
+
+	stop_begin = function() {
+		if (part_now == 43) {
+			return;
+		}
+
+		chorus_begin(43, "");
+		stop_groups = [];
+		stop_hand = 0;
+		stop_over = 0;
+
+		avo_draw(AVO_DEPTH_BACK, -1, function() {
+			var back = objAvoController.stop_over;
+			hand = lerp(hand, objAvoController.stop_hand, 0.35);
+			draw_set_alpha(1);
+			var edge = merge_color( #1A1A1E, #2A0E4C, back);
+			var middle = merge_color( #4A4A52, #8A3C9C, back);
+			draw_rectangle_color(0, 0, room_width, room_height, edge, edge, edge, edge, false);
+			draw_set_circle_precision(64);
+			draw_circle_color(AVO_INTRO_X, AVO_INTRO_Y, 420, middle, edge, false);
+
+			//Clock
+			var line = merge_color( #8C8C98, #FFC860, back);
+			draw_set_alpha(0.45);
+
+			for (var i = 0; i < 4; i++) {
+				draw_circle_color(AVO_INTRO_X, AVO_INTRO_Y, 236 + i, line, line, true);
+			}
+
+			draw_set_circle_precision(24);
+
+			for (var i = 0; i < 12; i++) {
+				var from = (i % 3 == 0) ? 192 : 212;
+				draw_line_width_color(AVO_INTRO_X + lengthdir_x(from, 30 * i), AVO_INTRO_Y + lengthdir_y(from, 30 * i), AVO_INTRO_X + lengthdir_x(228, 30 * i), AVO_INTRO_Y + lengthdir_y(228, 30 * i), (i % 3 == 0) ? 7 : 4, line, line);
+			}
+
+			draw_line_width_color(AVO_INTRO_X, AVO_INTRO_Y, AVO_INTRO_X + lengthdir_x(180, 90 - hand * 30), AVO_INTRO_Y + lengthdir_y(180, 90 - hand * 30), 6, line, line);
+			draw_line_width_color(AVO_INTRO_X, AVO_INTRO_Y, AVO_INTRO_X + lengthdir_x(110, 60 - hand * 2.5), AVO_INTRO_Y + lengthdir_y(110, 60 - hand * 2.5), 9, line, line);
+			draw_circle_color(AVO_INTRO_X, AVO_INTRO_Y, 11, line, line, false);
+		}, {hand: 0});
+
+		//A circle that turns all the colors around when the time stops
+		avo_draw(AVO_DEPTH_FRONT - 12, 26, function() {
+			var size = 620 * dsin(180 * min(clock / 26, 1));
+			gpu_set_blendmode_ext(bm_inv_dest_color, bm_zero);
+			draw_set_circle_precision(64);
+			draw_circle_color(circle_x, circle_y, size, c_white, c_white, false);
+			draw_set_circle_precision(24);
+			gpu_set_blendmode(bm_normal);
+		}, {circle_x: AVO_PLAYER.x, circle_y: AVO_PLAYER.y});
+	};
+
+	///Calls a function for every cherry that starts on a beat: one group or two on every second beat
+	stop_each = function(index, func) {
+		var first = floor(index * 1.5);
+
+		for (var i = first; i <= first + index % 2 && i < array_length(stop_groups); i++) {
+			for (var j = 0; j < array_length(stop_groups[i]); j++) {
+				if (instance_exists(stop_groups[i][j])) {
+					func(stop_groups[i][j]);
+				}
+			}
+		}
+	};
+
+	///The ones that start on the next beat get their color earlier
+	stop_mark = function(index) {
+		stop_each(index, function(cherry) {
+			cherry.image_blend = (stop_hand % 2 == 0) ? #FFC840 : #FF60D0;
+		});
+	};
+
+	for (var i = 0; i < array_length(global.avo_slots_stop); i++) {
+		timeline.at(chorus_time(43, global.avo_slots_stop[i]), function(index) {
+			stop_begin();
+			stop_hand++;
+			stop_angle += choose(-1, 1) * random_range(75, 150);
+
+			var group = [];
+			var far = random_range(105, 150);
+
+			for (var j = 0; j < 6; j++) {
+				var dir = stop_angle + (j - 2.5) * 15;
+				var goal_x = AVO_PLAYER.x + lengthdir_x(far, dir);
+				var goal_y = AVO_PLAYER.y + lengthdir_y(far, dir);
+
+				if (goal_x > 40 && goal_x < 760 && goal_y > 40 && goal_y < 568) {
+					var cherry = avo_cherry(goal_x + lengthdir_x(330, dir), goal_y + lengthdir_y(330, dir), dir + 180, 0, {scale: 0.7, color: #F4F4FF, glow: 2});
+					avo_fly_to(cherry, goal_x, goal_y, 14);
+					array_push(group, cherry);
+				}
+			}
+
+			stop_groups[index] = group;
+
+			if (index == array_length(global.avo_slots_stop) - 1) {
+				stop_mark(0);
+			}
+
+			avo_shake(3, 6);
+		}, i);
+	}
+
+	//The time goes on: on every beat some groups fly at the player
+	for (var i = 0; i < array_length(global.avo_slots_go); i++) {
+		timeline.at(chorus_time(43, global.avo_slots_go[i]), function(index) {
+			stop_begin();
+			stop_hand++;
+
+			stop_each(index, function(cherry) {
+				with (cherry) {
+					//The ones that are too close to react fly away from the player
+					var dist = point_distance(x, y, AVO_PLAYER.x, AVO_PLAYER.y);
+					direction = avo_aim(x, y) + ((dist < 95) ? 180 : 0);
+					speed = 1;
+					accel = 0.45;
+					speed_max = 7;
+				}
+			});
+
+			stop_mark(index + 1);
+			avo_shake(6, 8);
+		}, i);
+	}
+
+	timeline.during(avo_bar(44), avo_bar(45) - 0.03, function(progress) {
+		stop_begin();
+		stop_over = min(progress * 3, 1);
 	});
 	#endregion
 }
