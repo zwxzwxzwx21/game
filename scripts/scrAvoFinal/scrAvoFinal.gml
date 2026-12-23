@@ -5,15 +5,13 @@
 #macro AVO_CLOCK_Y 304
 #macro AVO_CLOCK_RADIUS 96
 #macro AVO_CHASE_OPEN 5796 //Frame when the way out of the second place opens
-#macro AVO_SPRING_X 112 //The first block of the second platform, the yellow circle comes out of its middle
+#macro AVO_SPRING_X 112 //The first block of the second platform, a yellow cherry jumps out of its middle
 #macro AVO_SPRING_Y 208
-#macro AVO_SPRING_RADIUS 23
-#macro AVO_ARM_TURN 9 //Steps after the player steps on that platform: the blocks start to turn, slide and hit the wall
-#macro AVO_ARM_SLIDE 17
-#macro AVO_ARM_HIT 21
-#macro AVO_SPRING_JOIN 24 //The circle is back in the block, a moment later one big cherry flies up...
-#macro AVO_SPRING_FLY 24
-#macro AVO_SPRING_BREAK 35 //...and breaks the spikes above
+#macro AVO_ARM_TURN 5 //Steps after the player steps on that platform: the blocks start to turn, slide and hit the wall
+#macro AVO_ARM_SLIDE 13
+#macro AVO_ARM_HIT 16
+#macro AVO_SPRING_FLY 15 //The cherry flies up...
+#macro AVO_SPRING_BREAK 25 //...and breaks the spikes above
 #macro AVO_SHAFT_X 288 //Middle of the way down between the platforms
 #macro AVO_SHAFT_HALF 21 //From its middle to the cherries on both sides
 
@@ -32,7 +30,8 @@ function avo_part_chase(timeline) {
 	chase_shaft = [];
 	chase_spikes = []; //All that are moving or out
 	chase_locks = []; //The two that close the way to the top platform
-	chase_ring = [];
+	chase_big = noone; //Yellow cherry that breaks the spikes
+	chase_push = -1; //Place of the wall that pushes the player to the way out
 	chase_step = -1; //Steps since the player stepped on the platform with the yellow circle
 	chase_arm = noone;
 	chase_trap = false;
@@ -65,7 +64,8 @@ function avo_part_chase(timeline) {
 		chase_shaft = [];
 		chase_spikes = [];
 		chase_locks = [];
-		chase_ring = [];
+		chase_big = noone;
+		chase_push = -1;
 		chase_step = -1;
 		chase_arm = noone;
 		chase_trap = false;
@@ -79,7 +79,7 @@ function avo_part_chase(timeline) {
 			chase_locks = [chase_spike(objSpikeUp, AVO_SPRING_X - 16, 64, 1), chase_spike(objSpikeDown, AVO_SPRING_X - 16, 32, 1)];
 		} else {
 			chase_step = 1000;
-			chase_block(32, 96, 1, 3);
+			chase_block(32, 32, 1, 5);
 		}
 
 		//Crystal that shows the way, it flies to its next place
@@ -189,24 +189,27 @@ function avo_part_chase(timeline) {
 		});
 	};
 
-	///Three more blocks behind the top platform turn around the first one, slide to the left and smash into the wall
+	///Five blocks behind the top platform turn around the first one, slide to the left and close the whole way next to the wall
 	chase_arm_begin = function() {
 		chase_arm = avo_draw(layer_get_depth(AVO_BLOCK_LAYER) + 3, -1, function() {
 			var shiver = (clock < AVO_ARM_TURN) ? random_range(-1.5, 1.5) : 0;
 
-			for (var i = 0; i < 3; i++) {
-				var mid_x = pivot_x + lengthdir_x(32 * i, arm_angle) + shiver;
-				var mid_y = pivot_y + lengthdir_y(32 * i, arm_angle) + shiver;
+			//Two of them are above the turning point, they come out while it turns
+			for (var i = -2; i < 3; i++) {
+				var from_pivot = (i < 0) ? 32 * i * grow : 32 * i;
+				var mid_x = pivot_x + lengthdir_x(from_pivot, arm_angle) + shiver;
+				var mid_y = pivot_y + lengthdir_y(from_pivot, arm_angle) + shiver;
 				draw_sprite_ext(sprBlock_GuyMetal, 0, mid_x - lengthdir_x(16, arm_angle) - lengthdir_x(16, arm_angle - 90), mid_y - lengthdir_y(16, arm_angle) - lengthdir_y(16, arm_angle - 90), 1, 1, arm_angle, c_white, 1);
 			}
-		}, {pivot_x: 112, pivot_y: 112, arm_angle: 0, over: false}, function() {
+		}, {pivot_x: 112, pivot_y: 112, arm_angle: 0, grow: 0, over: false}, function() {
 			if (clock < AVO_ARM_TURN || over) {
 				return;
 			}
 
 			var turn = clamp((clock - AVO_ARM_TURN) / (AVO_ARM_SLIDE - AVO_ARM_TURN), 0, 1);
 			var slide = clamp((clock - AVO_ARM_SLIDE) / (AVO_ARM_HIT - AVO_ARM_SLIDE), 0, 1);
-			arm_angle = -90 * turn * turn;
+			grow = turn * turn;
+			arm_angle = -90 * grow;
 			pivot_x = lerp(112, 48, slide * slide);
 
 			//Everything that it touches on its way gets crushed. The player is measured from the middle of the arm
@@ -215,7 +218,8 @@ function avo_part_chase(timeline) {
 			var along = off_x * dcos(arm_angle) - off_y * dsin(arm_angle);
 			var across = off_x * dsin(arm_angle) + off_y * dcos(arm_angle);
 
-			if (along > -21 && along < 90 && abs(across) < 21) {
+			//Whoever is already falling below them is safe
+			if (along > -21 - 64 * grow && along < 90 && abs(across) < 21 && AVO_PLAYER.y < 188) {
 				kill_player();
 			}
 
@@ -224,13 +228,17 @@ function avo_part_chase(timeline) {
 				visible = false;
 
 				with (objAvoController) {
-					chase_block(32, 96, 1, 3);
+					chase_block(32, 32, 1, 5);
+				}
+
+				if (!objAvoController.dead && AVO_PLAYER.x < 70 && AVO_PLAYER.y < 204) {
+					AVO_PLAYER.x = 70;
 				}
 
 				avo_shake(14, 18);
 
-				for (var i = 0; i < 16; i++) {
-					avo_cherry(36, random_range(96, 192), random_range(-60, 60), random_range(2, 6), {scale: random_range(0.2, 0.4), color: choose( #B0B0B0, #808080, c_white), harmless: true, dim: 0.8, grav: 0.2, life: 24, trail: 0});
+				for (var i = 0; i < 24; i++) {
+					avo_cherry(36, random_range(36, 192), random_range(-60, 60), random_range(2, 6), {scale: random_range(0.2, 0.4), color: choose( #B0B0B0, #808080, c_white), harmless: true, dim: 0.8, grav: 0.2, life: 24, trail: 0});
 				}
 			}
 		});
@@ -311,7 +319,11 @@ function avo_part_chase(timeline) {
 	timeline.at(avo_bar(61), function() {
 		chase_begin();
 		chase_rim = avo_ring(AVO_CLOCK_X, AVO_CLOCK_Y, 40, AVO_CLOCK_RADIUS + 8, 0, 0, 0, {scale: 0.5, color: #FFD0D0, glow: 1.6, fade: 12});
-		chase_hand = avo_line(AVO_CLOCK_X + 16, AVO_CLOCK_Y, AVO_CLOCK_X + AVO_CLOCK_RADIUS, AVO_CLOCK_Y, 8, 0, 0, 0, {scale: 0.65, color: #FF5050, glow: 2.2, fade: 12});
+		//It goes a bit past the middle too, so the player has to run around it. It's thinner there
+		var opts = {scale: 0.4, color: #FF5050, glow: 2.2, fade: 12};
+		chase_hand = avo_line(AVO_CLOCK_X - 9, AVO_CLOCK_Y, AVO_CLOCK_X + 1.5, AVO_CLOCK_Y, 2, 0, 0, 0, opts);
+		opts.scale = 0.65;
+		chase_hand = array_concat(chase_hand, avo_line(AVO_CLOCK_X + 12, AVO_CLOCK_Y, AVO_CLOCK_X + AVO_CLOCK_RADIUS, AVO_CLOCK_Y, 9, 0, 0, 0, opts));
 		avo_orbit(chase_hand, AVO_CLOCK_X, AVO_CLOCK_Y, 0);
 	});
 
@@ -324,7 +336,7 @@ function avo_part_chase(timeline) {
 
 		for (var i = 0; i < array_length(chase_hand); i++) {
 			with (chase_hand[i]) {
-				orbit_angle = angle;
+				orbit_angle = (i == 0) ? angle + 180 : angle; //The first one is behind the middle
 			}
 		}
 
@@ -366,7 +378,7 @@ function avo_part_chase(timeline) {
 	timeline.during(avo_bar(62), avo_frame(AVO_CHASE_OPEN), function() {
 		chase_begin();
 
-		if (array_length(chase_right) == 0 && ((AVO_PLAYER.x < 244 && AVO_PLAYER.y > 220 && AVO_PLAYER.y < 285) || time > avo_frame(5752))) {
+		if (array_length(chase_right) == 0 && ((AVO_PLAYER.x < 244 && AVO_PLAYER.y > 220 && AVO_PLAYER.y < 285) || time > avo_frame(5762))) {
 			chase_check(32, 215, 250, 290);
 			chase_right = avo_line(266, 234, 266, 280, 4, 0, 0, 0, {scale: 0.75, color: #C060FF, glow: 2, fade: 5});
 		}
@@ -397,12 +409,46 @@ function avo_part_chase(timeline) {
 		for (var i = 0; i < array_length(chase_gate); i++) {
 			avo_fly_to(chase_gate[i], 40 + 14 * i, 308, 4, true); //Can't kill on the way, so it's possible to jump out at once
 		}
+
+		//The wall on the right doesn't kill anymore, it pushes the player to the way out
+		chase_push = 266;
+
+		for (var i = 0; i < array_length(chase_right); i++) {
+			chase_right[i].harmless = true;
+			chase_right[i].dim = 0.95;
+			chase_right[i].color = #F0D0FF;
+		}
+	});
+
+	timeline.during(avo_frame(AVO_CHASE_OPEN), avo_frame(AVO_CHASE_OPEN + 32), function() {
+		chase_begin();
+
+		if (chase_push < 0) {
+			return;
+		}
+
+		chase_push = max(chase_push - 18, 118);
+
+		for (var i = 0; i < array_length(chase_right); i++) {
+			if (instance_exists(chase_right[i])) {
+				chase_right[i].x = chase_push;
+			}
+		}
+
+		//Up to the edge of the platform
+		if (!dead && AVO_PLAYER.x > chase_push - 14 && AVO_PLAYER.x < 266 && AVO_PLAYER.y > 222 && AVO_PLAYER.y < 290) {
+			AVO_PLAYER.x = chase_push - 14;
+		}
+	});
+
+	timeline.at(avo_frame(AVO_CHASE_OPEN + 33), function() {
+		chase_begin();
+		avo_vanish(chase_right, 10);
 	});
 
 	//Whoever hasn't jumped to the next platform is too late
 	timeline.at(avo_frame(5880), function() {
 		chase_begin();
-		avo_vanish(chase_right, 10);
 
 		if (chase_step < 0) {
 			avo_strike( #A0E0FF);
@@ -423,12 +469,9 @@ function avo_part_chase(timeline) {
 				chase_arm_begin();
 				avo_shake(3, 12);
 
-				//Behind the block, so only the part that sticks out can be seen
-				for (var i = 0; i < 16; i++) {
-					var cherry = avo_cherry(AVO_SPRING_X, AVO_SPRING_Y, 0, 0, {scale: 0.5, color: #FFE040, glow: 0, trail: 0});
-					cherry.depth = layer_get_depth(AVO_BLOCK_LAYER) + 8;
-					chase_ring[i] = cherry;
-				}
+				//It comes out of the block, for a moment it can't kill yet
+				chase_big = avo_cherry(AVO_SPRING_X, AVO_SPRING_Y, 0, 0, {scale: 1.1, color: #FFE040, harmless: true, dim: 0.95});
+				chase_big.depth = layer_get_depth(AVO_BLOCK_LAYER) + 4;
 
 				chase_goal(66, 235); //Down
 			}
@@ -438,32 +481,24 @@ function avo_part_chase(timeline) {
 
 		chase_step++;
 
-		//Out of the block and back
-		if (chase_step <= AVO_SPRING_JOIN) {
-			var part = (chase_step < 18) ? clamp((chase_step - 2) / 14, 0, 1) : 1 - (chase_step - 18) / (AVO_SPRING_JOIN - 18);
-			var size = AVO_SPRING_RADIUS * part * part * (3 - 2 * part);
-
-			for (var i = 0; i < array_length(chase_ring); i++) {
-				if (instance_exists(chase_ring[i])) {
-					chase_ring[i].x = AVO_SPRING_X + lengthdir_x(size, 22.5 * i + chase_step * 3);
-					chase_ring[i].y = AVO_SPRING_Y + lengthdir_y(size, 22.5 * i + chase_step * 3);
+		//The cherry jumps out of the block and then flies up through the next platform
+		if (instance_exists(chase_big)) {
+			if (chase_step < AVO_SPRING_FLY) {
+				chase_big.y = AVO_SPRING_Y - 34 * dsin(90 * min(chase_step / 9, 1));
+				chase_big.harmless = (chase_step < 11);
+			} else if (chase_step == AVO_SPRING_FLY) {
+				with (chase_big) {
+					direction = 90;
+					speed = 4;
+					accel = 1.2;
+					speed_max = 20;
+					area = [0, 20, 800, 608];
 				}
 			}
-
-			if (chase_step == AVO_SPRING_JOIN) {
-				for (var i = 0; i < array_length(chase_ring); i++) {
-					instance_destroy(chase_ring[i]);
-				}
-			}
-		}
-
-		if (chase_step == AVO_SPRING_FLY) {
-			var big = avo_cherry(AVO_SPRING_X, AVO_SPRING_Y, 90, 1, {scale: 1.1, color: #FFE040, accel: 1.15, speed_max: 20, area: [0, 20, 800, 608]});
-			big.depth = layer_get_depth(AVO_BLOCK_LAYER) + 4;
-			chase_goal(78, 110);
 		}
 
 		if (chase_step == AVO_SPRING_BREAK) {
+			chase_goal(78, 110);
 			avo_shake(9, 14);
 			avo_flash(12, #FFE080);
 			avo_effects().flash = 0.35; //Weak, the player has to see where they are
@@ -480,13 +515,6 @@ function avo_part_chase(timeline) {
 		//Not the way
 		if (chase_step > 5 && chase_step < 900 && AVO_PLAYER.x > ((chase_step < 20) ? 120 : 150) && AVO_PLAYER.x < 270 && AVO_PLAYER.y > 128 && AVO_PLAYER.y < 192) {
 			chase_trap_begin();
-
-			//The spikes are faster than the circle
-			for (var i = 0; i < array_length(chase_ring); i++) {
-				if (instance_exists(chase_ring[i])) {
-					chase_ring[i].harmless = true;
-				}
-			}
 		}
 
 		#region The top platform and the way down
@@ -504,7 +532,8 @@ function avo_part_chase(timeline) {
 
 		//Red cherries follow the player like the ones from the second attack
 		if (chase_top > 4 && chase_top % 2 == 0 && chase_fall == 0) {
-			avo_cherry(33, random_range(38, 90), 0, random_range(2.5, 3.1), {sprite: sprAvoBubble, frame: irandom_range(2, 5), scale: random_range(0.6, 0.95), area: [32, 20, 318, 100]});
+			var red = avo_cherry(33, random_range(38, 90), 0, random_range(2.5, 3.1), {sprite: sprAvoBubble, frame: irandom_range(2, 5), scale: random_range(0.6, 0.95), area: [32, 20, 318, 100]});
+			red.depth = layer_get_depth(AVO_BLOCK_LAYER) + 6; //From behind the blocks
 		}
 
 		if (chase_fall == 0 && !dead && AVO_PLAYER.x > 260 && AVO_PLAYER.y > 96) {
@@ -597,7 +626,6 @@ function avo_part_arcade(timeline) {
 	arcade_boss = [];
 	arcade_bomb = false; //Does the player have it
 	arcade_item = noone;
-	arcade_side = 1; //Where the first bone comes from
 
 	arcade_boss_shape = [
 		"  #     #  ",
@@ -694,40 +722,50 @@ function avo_part_arcade(timeline) {
 		});
 	};
 
-	//Place where 4 cherries come out in the shape of a cross, 3 times and always turned in another way
+	//Place where a cross comes out: 3 cherries close to each other in each of the 4 directions, always turned in another way
 	arcade_cross = function() {
 		var cross_x, cross_y;
 
 		do {
 			cross_x = random_range(AVO_ARCADE[0] + 40, 570);
-			cross_y = random_range(AVO_ARCADE[1] + 50, AVO_ARCADE[3] - 60);
+			cross_y = random_range(AVO_ARCADE[1] + 50, AVO_ARCADE[3] - 96 - 40); //All of it is at least 3 blocks above the floor
 		} until (point_distance(cross_x, cross_y, AVO_PLAYER.x, AVO_PLAYER.y) > 80);
 
-		avo_draw(AVO_DEPTH_FRONT, 60, function() {
+		var color = choose( #60E0FF, #FF70E0, #FFE050);
+		var angle = random(90);
+
+		avo_draw(AVO_DEPTH_FRONT, 30, function() {
 			gpu_set_blendmode(bm_add);
 			draw_circle_color(cross_x, cross_y, (26 + 5 * dsin(clock * 16)) * min(clock / 10, life / 10, 1), merge_color(c_black, color, 0.6), c_black, false);
 			gpu_set_blendmode(bm_normal);
-		}, {cross_x: cross_x, cross_y: cross_y, color: choose( #60E0FF, #FF70E0, #FFE050), count: 0}, function() {
-			//They wait for a whole beat and fly on the next 3 halves of it
-			if (count < 3 && clock >= 1 + count * AVO_BEAT * AVO_FPS / 2) {
-				count++;
-				avo_ring(cross_x, cross_y, 4, 13, random(90), 4.5, 0, {scale: 0.6, color: color, glow: 2, fade: 20, delay: 23, area: AVO_ARCADE});
-			}
-		});
+		}, {cross_x: cross_x, cross_y: cross_y, color: color});
+
+		//They wait for a whole beat and then fly together
+		for (var i = 0; i < 3; i++) {
+			avo_ring(cross_x, cross_y, 4, 13 + 12.5 * i, angle, 4.5, 0, {scale: 0.6, color: color, glow: 2, fade: 20, delay: 23, area: AVO_ARCADE});
+		}
 	};
 
-	//Column of cherries that slides over the floor of the screen like a bone, "side" is where it comes from: -1 left, 1 right
-	arcade_bone = function(side, count, top = false) {
-		var bone_x = (side < 0) ? AVO_ARCADE[0] + 10 : AVO_ARCADE[2] - 10;
-		var from = (top) ? AVO_ARCADE[1] + 8 : AVO_ARCADE[3] - 8;
-		var to = from + ((top) ? 14 : -14) * (count - 1);
+	//Tower of cherries that slides in from the right: so many of them from the floor up and from the top down
+	arcade_tower = function(bottom, top) {
+		var tower_x = AVO_ARCADE[2] - 10;
 		var opts = {scale: 0.75, color: #FF60A0, glow: 2, fade: 14, delay: 14, area: AVO_ARCADE};
-		var dir = (side < 0) ? 0 : 180;
-		avo_line(bone_x, from, bone_x, to, count, dir, 5, 0, opts);
 
-		//Its end is wider
-		avo_cherry(bone_x - 6, to, dir, 5, opts);
-		avo_cherry(bone_x + 6, to, dir, 5, opts);
+		for (var i = 0; i < 2; i++) {
+			var count = (i == 0) ? bottom : top;
+
+			if (count == 0) {
+				continue;
+			}
+
+			var from = (i == 0) ? AVO_ARCADE[3] - 8 : AVO_ARCADE[1] + 8;
+			var to = from + ((i == 0) ? -14 : 14) * (count - 1);
+			avo_line(tower_x, from, tower_x, to, count, 180, 5, 0, opts);
+
+			//Its end is wider
+			avo_cherry(tower_x - 6, to, 180, 5, opts);
+			avo_cherry(tower_x + 6, to, 180, 5, opts);
+		}
 	};
 	#endregion
 
@@ -755,34 +793,30 @@ function avo_part_arcade(timeline) {
 	});
 	#endregion
 
-	#region Bars 67 and 68: bones from both sides, jump over them
-	arcade_bones = [
-		//Beat, side, cherries, is there one from the top above it. The highest ones need both jumps
-		[0, 1, 3, false],
-		[1, -1, 3, false],
-		[2, 1, 6, true],
-		[3, -1, 4, false],
-		[3, 1, 3, false],
-		[4.5, 1, 7, true],
-		[5, -1, 3, false]
+	#region Bars 67 and 68: platforms, towers of cherries come from the right
+	arcade_towers = [
+		//Beat, cherries from the floor, cherries from the top
+		[0, 3, 0],
+		[1, 3, 0],
+		[2, 0, 23], //The way is only on the floor
+		[3, 5, 13], //Only above the platforms
+		[4, 3, 0],
+		[5, 7, 9],
+		[6, 3, 0]
 	];
 
-	for (var i = 0; i < array_length(arcade_bones); i++) {
-		timeline.at(avo_bar(67, arcade_bones[i][0]), function(index) {
+	timeline.at(avo_bar(67), function() {
+		arcade_begin();
+
+		for (var i = 0; i < 3; i++) {
+			avo_platform(135 + 150 * i, 225 + 150 * i, 410, #70FF70);
+		}
+	});
+
+	for (var i = 0; i < array_length(arcade_towers); i++) {
+		timeline.at(avo_bar(67, arcade_towers[i][0]), function(index) {
 			arcade_begin();
-
-			//Everything can be the other way around
-			if (index == 0) {
-				arcade_side = choose(-1, 1);
-			}
-
-			var bone = arcade_bones[index];
-			arcade_bone(bone[1] * arcade_side, bone[2]);
-
-			if (bone[3]) {
-				arcade_bone(bone[1] * arcade_side, 10, true);
-			}
-
+			arcade_tower(arcade_towers[index][1], arcade_towers[index][2]);
 			avo_shake(4, 8);
 		}, i);
 	}
@@ -1411,7 +1445,7 @@ function avo_part_ending(timeline) {
 			shape_y = random_range(70, 270); //Only in the upper half, the player starts at the bottom
 		} until (point_distance(shape_x, shape_y, AVO_PLAYER.x, AVO_PLAYER.y) > 220);
 
-		avo_shape_burst(ending_shapes[i], shape_x, shape_y, 24, random(360), random_range(16, 20), 0, {color: avo_rainbow(i), glow: 2});
+		avo_shape_burst(ending_shapes[i], shape_x, shape_y, 24, random(360), random_range(11, 15), 0, {color: avo_rainbow(i), glow: 2});
 		avo_shake(6 + i, 10);
 	});
 

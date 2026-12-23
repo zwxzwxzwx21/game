@@ -743,8 +743,9 @@ function avo_part_giants(timeline) {
 }
 #endregion
 
-#region 1:37.9 - 1:52.7 The player is in a circle that moves with the keys and gets smaller, at the end the screen gets white
+#region 1:37.9 - 1:52.7 The player is in a circle that moves with the keys, it gets smaller only on the last 3 beats while the screen gets white
 #macro AVO_LOCK_COUNT 44
+global.avo_lock_sizes = [175, 130, 92, 58]; //At first and then after every one of the last 3 beats
 
 function avo_part_lock(timeline) {
 	#region Setup
@@ -753,8 +754,8 @@ function avo_part_lock(timeline) {
 	lock_y = AVO_INTRO_Y;
 	lock_dx = 0; //How far the middle is from the player
 	lock_dy = 0;
-	lock_radius = 175;
-	lock_goal = 175;
+	lock_radius = global.avo_lock_sizes[0];
+	lock_goal = global.avo_lock_sizes[0];
 	lock_white = 0;
 
 	lock_begin = function() {
@@ -775,7 +776,7 @@ function avo_part_lock(timeline) {
 		lock_y = AVO_INTRO_Y;
 
 		//The same size at every start
-		lock_goal = lerp(175, 105, clamp((time - avo_bar(53)) / (AVO_BEAT * 20), 0, 1));
+		lock_goal = global.avo_lock_sizes[clamp(floor((time - avo_bar(59)) / (AVO_BEAT * 2)) + 1, 0, 3)];
 		lock_radius = lock_goal + 120;
 		lock_ring = avo_ring(lock_x, lock_y, AVO_LOCK_COUNT, lock_radius, 0, 0, 0, {scale: 0.9, color: #FF60C0, glow: 2, fade: 20});
 		avo_orbit(lock_ring, lock_x, lock_y, 1);
@@ -806,10 +807,6 @@ function avo_part_lock(timeline) {
 		lock_x = clamp(lerp(lock_x, AVO_PLAYER.x + lock_dx, 0.07), 32 + lock_radius * 0.85, 768 - lock_radius * 0.85);
 		lock_y = clamp(lerp(lock_y, AVO_PLAYER.y + lock_dy, 0.07), 32 + lock_radius * 0.85, 576 - lock_radius * 0.85);
 
-		if (time < avo_bar(58)) {
-			lock_goal -= 70 / (AVO_BEAT * 20 * 50);
-		}
-
 		lock_radius = lerp(lock_radius, lock_goal, 0.12);
 
 		//All of its cherries grow on every beat
@@ -833,6 +830,11 @@ function avo_part_lock(timeline) {
 		lock_begin();
 
 		for (var j = i % 2; j < array_length(lock_ring); j += 2) {
+			//Every tenth of them has a break, always another one
+			if ((j div 2 + i) % 10 == 9) {
+				continue;
+			}
+
 			with (lock_ring[j]) {
 				var inside = (j % 12 == i % 12);
 				avo_cherry(x, y, orbit_angle + ((inside) ? 180 + random_range(-45, 45) : random_range(-70, 70)), random_range(1.8, 3), {scale: 0.55, color: c_white, glow: 2});
@@ -865,7 +867,7 @@ function avo_part_lock(timeline) {
 		avo_ring(AVO_PLAYER.x, AVO_PLAYER.y, 20, 10, random(18), 5, 0, {scale: 0.5, color: c_white, harmless: true, dim: 0.8, life: 25, glow: 3});
 
 		if (i < 3) {
-			lock_goal = [84, 70, 58][i];
+			lock_goal = global.avo_lock_sizes[i + 1];
 			return;
 		}
 

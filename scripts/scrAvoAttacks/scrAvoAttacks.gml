@@ -21,7 +21,7 @@
 //	bar 45	1:23.13		hollow circles
 //	bar 47	1:26.82		huge circle
 //	bar 51	1:34.20		rows of big cherries
-//	bar 53	1:37.90		shrinking circle
+//	bar 53	1:37.90		rainbow circle
 //	bar 59	1:48.97		the same circle, the screen gets white
 
 ///Called once by objAvoController. Time is in seconds of the song, below 0 is before it starts

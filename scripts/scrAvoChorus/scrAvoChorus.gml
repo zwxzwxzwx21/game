@@ -903,14 +903,19 @@ function avo_part_rain(timeline) {
 	//Fast ones that kill
 	timeline.during(avo_bar(36), avo_bar(36, 2), function() {
 		rain_begin();
-		avo_cherry(random_range(45, 755), 36, 270, random_range(13, 16), {scale: 0.75, color: #80C0FF});
+
+		//4 of them in 5 steps
+		if (floor(time * AVO_FPS + 0.01) % 5 != 0) {
+			avo_cherry(random_range(45, 755), 36, 270, random_range(13, 16), {scale: 0.75, color: #80C0FF});
+		}
 	});
 
 	//Slow ones that are still falling when they are needed for the digits
 	timeline.during(avo_bar(36, 0.25), avo_bar(36, 2.5), function() {
 		rain_begin();
 
-		repeat (3) {
+		//12 of them in 5 steps
+		repeat ((floor(time * AVO_FPS + 0.01) % 5 < 2) ? 3 : 2) {
 			array_push(rain_slow, avo_cherry(random_range(45, 755), 36, 270, random_range(2, 18), {scale: 0.75, drag: 18, speed_min: 0.5, harmless: true, dim: 0.5, color: merge_color( #4060FF, #A0D0FF, random(1))}));
 		}
 	});
@@ -999,10 +1004,11 @@ function avo_part_chorus(timeline) {
 	};
 	#endregion
 
-	#region Equalizer: columns at the top and at the bottom jump on every beat, the way between them is a wave
+	#region Equalizer: a smooth wave between the columns at the top and at the bottom, copies of their ends fly slowly over the way
 	bars_top = [];
 	bars_bottom = [];
-	bars_noise = [];
+	bars_noise = []; //Every column moves a bit on its own: [at the top, at the bottom]
+	bars_copies = [];
 	bars_seen = -1;
 	bars_phase = 0; //Another wave on every try
 	bars_side = 1;
@@ -1013,12 +1019,13 @@ function avo_part_chorus(timeline) {
 		}
 
 		chorus_begin(37, "night");
+		bars_copies = [];
 		bars_seen = -1;
 		bars_phase = random(360);
 		bars_side = choose(-1, 1);
 
 		for (var i = 0; i < AVO_BARS_COUNT; i++) {
-			bars_noise[i] = [0, 0, 0, 0]; //At the top before and now, at the bottom before and now
+			bars_noise[i] = [random(360), random(360)];
 			bars_top[i] = [];
 			bars_bottom[i] = [];
 		}
@@ -1040,12 +1047,33 @@ function avo_part_chorus(timeline) {
 	///Middle of the way at a column
 	bars_middle = function(column) {
 		var slot = (time - avo_bar(37)) / AVO_SLOT;
-		var steps = floor(slot) + min(frac(slot) * 2, 1);
 
-		//The wave goes to one side, in the second bar it comes back
-		var phase = bars_phase + bars_side * ((steps < 16) ? steps * 17 : 16 * 17 - (steps - 16) * 19);
+		//The wave goes to one side and smoothly comes back in the second bar
+		var phase = bars_phase + bars_side * 170 * dsin(180 * clamp(slot / 32, 0, 1));
 		var height = 78 * clamp((slot - 3) / 8, 0, 1) + 14 * clamp((slot - 16) / 4, 0, 1);
 		return AVO_INTRO_Y + height * dsin(column * 25 - phase) + height * 0.22 * dsin(column * 70 + phase * 2);
+	};
+
+	///Small and slow noise, so the wave isn't perfect
+	bars_shift = function(column, side) {
+		var start = bars_noise[column][side];
+		return 5 * dsin(start + time * 210) + 4 * dsin(start * 3 + time * 340);
+	};
+
+	///The end of a random column makes a copy that leaves it: side 0 is at the top and falls, 1 is at the bottom and rises
+	bars_copy = function(side) {
+		var column = irandom(AVO_BARS_COUNT - 1);
+		var from = (side == 0) ? bars_top[column] : bars_bottom[column];
+
+		//Not right next to the player
+		if (array_length(from) == 0 || !instance_exists(from[0]) || point_distance(from[0].x, from[0].y, AVO_PLAYER.x, AVO_PLAYER.y) < 60) {
+			return;
+		}
+
+		var copy = avo_cherry(from[0].x, from[0].y, (side == 0) ? 270 : 90, random_range(1.3, 2.2), {scale: 1, color: from[0].image_blend, glow: 2.2, trail: 0});
+		copy.bars_column = column;
+		copy.bars_side = side;
+		array_push(bars_copies, copy);
 	};
 
 	timeline.during(avo_bar(37), avo_bar(39) - 0.03, function() {
@@ -1056,47 +1084,64 @@ function avo_part_chorus(timeline) {
 		var now = floor(slot);
 		var on_beat = array_contains(global.avo_slots_bars, now);
 
-		//Every column gets another height, like in a real equalizer
 		if (now != bars_seen) {
 			bars_seen = now;
 
-			for (var i = 0; i < AVO_BARS_COUNT; i++) {
-				var noise = bars_noise[i];
-				bars_noise[i] = [noise[1], random(26), noise[3], random(26)];
-			}
-
 			if (on_beat) {
-				avo_shake((now % 4 == 0) ? 5 : 2, 5);
+				avo_shake((now % 4 == 0) ? 4 : 1, 5);
+
+				if (now >= 5 && now < 28) {
+					bars_copy(0);
+					bars_copy(1);
+				}
 			}
 		}
 
 		//They close at the start, open for a moment in the middle and hide in the walls at the end
-		var half = lerp(300, 88, clamp(slot / 7, 0, 1)) - 12 * clamp((slot - 16) / 6, 0, 1);
-		half += 45 * dsin(180 * clamp((slot - 12.5) / 4, 0, 1)) + 90 * sqr(max(slot - 30, 0));
+		var half = lerp(300, 88, clamp(slot / 7, 0, 1));
+		half += 30 * dsin(180 * clamp((slot - 12.5) / 4, 0, 1)) + 90 * sqr(max(slot - 30, 0));
 
-		var move = min(frac(slot) * 2, 1);
-		var pump = (on_beat) ? 9 * sqr(1 - frac(slot)) : 0;
+		//The ends get lighter on the beats, only a bit closer
+		var pump = (on_beat) ? dsin(180 * frac(slot)) : 0;
 
 		for (var i = 0; i < AVO_BARS_COUNT; i++) {
 			var middle = bars_middle(i);
-			var top = middle - half + pump - lerp(bars_noise[i][0], bars_noise[i][1], move);
-			var bottom = middle + half - pump + lerp(bars_noise[i][2], bars_noise[i][3], move);
+			var top = middle - half + 4 * pump + bars_shift(i, 0);
+			var bottom = middle + half - 4 * pump + bars_shift(i, 1);
 			var hue = i * 11 + time * 70;
 
 			for (var j = 0; j < array_length(bars_top[i]); j++) {
 				var color = make_color_hsv((hue + j * 7) % 256, 190, max(255 - j * 14, 90));
+				color = (j == 0) ? merge_color(color, c_white, 0.35 + 0.35 * pump) : color;
 
 				if (instance_exists(bars_top[i][j])) {
 					bars_top[i][j].y = top - 14 - 25 * j;
 					bars_top[i][j].visible = (bars_top[i][j].y > 26);
-					bars_top[i][j].image_blend = (j == 0) ? merge_color(color, c_white, 0.2 + pump * 0.06) : color;
+					bars_top[i][j].image_blend = color;
 				}
 
 				if (instance_exists(bars_bottom[i][j])) {
 					bars_bottom[i][j].y = bottom + 14 + 25 * j;
 					bars_bottom[i][j].visible = (bars_bottom[i][j].y < 582);
-					bars_bottom[i][j].image_blend = (j == 0) ? merge_color(color, c_white, 0.2 + pump * 0.06) : color;
+					bars_bottom[i][j].image_blend = color;
 				}
+			}
+		}
+
+		//The copies disappear in the column on the other side
+		for (var i = array_length(bars_copies) - 1; i >= 0; i--) {
+			var copy = bars_copies[i];
+
+			if (!instance_exists(copy)) {
+				array_delete(bars_copies, i, 1);
+				continue;
+			}
+
+			var goal = (copy.bars_side == 0) ? bars_bottom[copy.bars_column] : bars_top[copy.bars_column];
+
+			if (instance_exists(goal[0]) && ((copy.bars_side == 0) ? (copy.y >= goal[0].y) : (copy.y <= goal[0].y))) {
+				instance_destroy(copy);
+				array_delete(bars_copies, i, 1);
 			}
 		}
 	});
