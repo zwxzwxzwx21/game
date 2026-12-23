@@ -65,10 +65,10 @@ global.avo_attacks = [
 	[70, "big cherries"],
 	[72, "triangle"],
 	[75, "two flowers"],
-	[77, "split screen 1"],
-	[77 + 4 / 3, "split screen 2"],
+	[76.9375, "Miku shoots"],
+	[78.75, "split screen 2"],
 	[77 + 8 / 3, "split screen 3"],
-	[81, "ending"]
+	[81.5625, "ending"]
 ];
 
 ///Which attack from the list happens at a second of the song, from 0

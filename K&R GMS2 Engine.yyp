@@ -633,6 +633,7 @@
     {"id":{"name":"sprAvoCherry","path":"sprites/sprAvoCherry/sprAvoCherry.yy",},},
     {"id":{"name":"sprAvoCherryBig","path":"sprites/sprAvoCherryBig/sprAvoCherryBig.yy",},},
     {"id":{"name":"sprAvoMiku","path":"sprites/sprAvoMiku/sprAvoMiku.yy",},},
+    {"id":{"name":"sprAvoMikuBoss","path":"sprites/sprAvoMikuBoss/sprAvoMikuBoss.yy",},},
     {"id":{"name":"sprAvoPellet","path":"sprites/sprAvoPellet/sprAvoPellet.yy",},},
     {"id":{"name":"sprAvoStar","path":"sprites/sprAvoStar/sprAvoStar.yy",},},
     {"id":{"name":"sprAvoWall","path":"sprites/sprAvoWall/sprAvoWall.yy",},},

@@ -15,8 +15,8 @@
 //	bar 19	0:35.13		black and white		bar 65	2:00.05		arcade machine
 //	scrAvoDrop								bar 69	2:07.44		break
 //	bar 20	0:36.97		shapes, evil player	bar 70	2:09.28		big cherries
-//	bar 25	0:46.20		ball in 3D			bar 77	2:22.20		split screen
-//	bar 27	0:49.90		cube in 3D			bar 81	2:29.59		ending
+//	bar 25	0:46.20		ball in 3D			bar 77	2:22.08		Miku, split screen
+//	bar 27	0:49.90		cube in 3D			bar 81	2:30.63		ending
 //	scrAvoCircles
 //	bar 45	1:23.13		hollow circles
 //	bar 47	1:26.82		huge circle

@@ -783,24 +783,66 @@ function avo_part_big(timeline) {
 }
 #endregion
 
-#region 2:22.2 - 2:29.6 The screen is split into 3 parts, they are played one after another
-#macro AVO_SPLIT_STEP (AVO_BEAT * 16 / 3) //Seconds for each one
+#region 2:22.1 - 2:29.6 Miku shoots across the whole room, then the screen is split into 3 parts and the other two are played
+#macro AVO_SPLIT_BAR 76.9375 //The last tapped beat before bar 77, frame 7104
+#macro AVO_SPLIT_STEP (AVO_BEAT * 16 / 3) //Seconds for a third of the 4 bars
 #macro AVO_SPLIT_WIDTH (736 / 3)
+
+#macro AVO_BOSS_X 660
+#macro AVO_BOSS_Y 320 //Where the shots come from
+#macro AVO_BOSS_SCALE 1.12
+#macro AVO_BOSS_STRIPS 20 //Violet strips on every beat, 3 cherries in each one
+#macro AVO_BOSS_STRIP_SPEED 9
+#macro AVO_BOSS_APPLES 3 //Big green ones on every beat
+#macro AVO_BOSS_PIECES 10 //Cherries that fly out of a big one
 
 function avo_part_split(timeline) {
 	#region Setup
 	split_now = -1;
 	split_area = undefined;
 	split_cross = [];
+	split_wall = noone;
+	split_boss = noone;
+	split_apples = [];
+	split_pulse = 0;
 
 	split_begin = function(index) {
-		var first = avo_scene(77, 2);
+		var first = avo_scene(AVO_SPLIT_BAR, -1, "miku");
 
-		if (first) {
-			avo_screen_freeze(1);
+		if (split_now == index) {
+			return;
+		}
+
+		var before = split_now;
+		split_now = index;
+
+		//The first one uses the whole room, but the player can't leave the left part
+		if (index == 0) {
+			avo_vanish(objAvoCherry, 12);
+			avo_flash(10);
+			split_area = [32, 32, round(32 + AVO_SPLIT_WIDTH), 576];
+			split_wall = instance_create_layer(split_area[2], 32, "Blocks", objBlock);
+			split_wall.image_yscale = 544 / 32;
+			array_push(scene_blocks, split_wall); //Also removed when the attack starts again
+			avo_move_player(32 + AVO_SPLIT_WIDTH / 2, 304);
+			avo_small_player(true);
+			split_boss = avo_draw(AVO_DEPTH_BACK, -1, avo_boss_draw);
+			return;
+		}
+
+		if (first || before == 0) {
+			//The whole room turns grey, the last part is only noise until it's played
+			avo_screen_freeze((first) ? 1 : 12);
 			avo_flash(12);
 
-			//Noise on the parts that weren't played yet
+			with (split_wall) {
+				instance_destroy();
+			}
+
+			with (split_boss) {
+				instance_destroy();
+			}
+
 			avo_draw(AVO_DEPTH_FRONT - 5, -1, function() {
 				for (var i = objAvoController.split_now + 1; i < 3; i++) {
 					var left = 32 + AVO_SPLIT_WIDTH * i;
@@ -824,34 +866,17 @@ function avo_part_split(timeline) {
 					draw_set_valign(fa_top);
 				}
 			});
-		}
-
-		if (split_now == index) {
-			return;
-		}
-
-		if (!first) {
+		} else {
 			avo_screen_freeze_panel(12);
 		}
 
-		split_now = index;
 		instance_destroy(objAvoCherry);
-		instance_destroy(objMovingPlatform);
 
 		var left = round(32 + AVO_SPLIT_WIDTH * index);
 		var middle = left + AVO_SPLIT_WIDTH / 2;
 		split_area = avo_screen_panel(left, round(left + AVO_SPLIT_WIDTH), ["room", "fall", "room"][index]);
 		avo_shake(8, 12);
-
-		if (index == 0) {
-			//Only one platform
-			avo_platform(middle - 72, middle + 72, 330);
-			avo_floor(split_area[0] + 10, split_area[2] - 10, 562);
-			avo_move_player(middle, 321);
-		} else {
-			avo_move_player(middle, (index == 1) ? 460 : 480);
-			AVO_PLAYER.jump_total = -1;
-		}
+		avo_move_player(middle, (index == 1) ? 460 : 480);
 
 		if (index == 1) {
 			//Cross that turns in the middle
@@ -864,30 +889,74 @@ function avo_part_split(timeline) {
 
 		avo_small_player(index == 2);
 	};
+
+	//The big green ones burst into small ones that fly everywhere
+	split_burst = function() {
+		for (var i = 0; i < array_length(split_apples); i++) {
+			with (split_apples[i]) {
+				for (var j = 0; j < AVO_BOSS_PIECES; j++) {
+					avo_cherry(x, y, 360 / AVO_BOSS_PIECES * j + random_range(-14, 14), random_range(5.5, 8.5), {scale: 0.8, color: #38E878, glow: 2});
+				}
+
+				instance_destroy();
+			}
+		}
+
+		split_apples = [];
+	};
 	#endregion
 
-	for (var i = 0; i < 3; i++) {
-		timeline.at(avo_bar(77) + AVO_SPLIT_STEP * i, function(i) {
-			split_begin(i);
-		}, i);
-	}
-
-	#region 1: cherries jump from the bottom and from the top
-	timeline.every(avo_bar(77) + 0.2, avo_bar(77) + AVO_SPLIT_STEP - 0.15, 0.13, function(i) {
+	#region 1: Miku comes in from the right and shoots, the violet strips and the green ones follow the 8 tapped beats (frames 7156 - 7237)
+	timeline.at(avo_bar(AVO_SPLIT_BAR), function() {
 		split_begin(0);
+	});
 
-		var spot = random_range(split_area[0] + 14, split_area[2] - 14);
+	timeline.beats(avo_bar(77, 2), AVO_BEAT / 2, 8, function() {
+		split_begin(0);
+		split_burst();
+		split_pulse = 1;
 
-		if (i % 2 == 0) {
-			avo_cherry(spot, 570, 90, random_range(10, 14), {scale: 0.75, color: #FF8040, glow: 2, grav: 0.25, area: [split_area[0], -100, split_area[2], 600]});
-		} else {
-			avo_cherry(spot, 40, 270, random_range(1, 3), {scale: 0.75, color: #FFE060, glow: 2, grav: 0.1, area: [split_area[0], -100, split_area[2], 600]});
+		var turn = random(360);
+
+		for (var i = 0; i < AVO_BOSS_STRIPS; i++) {
+			var dir = turn + 360 / AVO_BOSS_STRIPS * i;
+
+			for (var j = 0; j < 3; j++) {
+				var dist = 12 + 18 * j;
+				avo_cherry(AVO_BOSS_X + lengthdir_x(dist, dir), AVO_BOSS_Y + lengthdir_y(dist, dir), dir, AVO_BOSS_STRIP_SPEED, {scale: 0.75, color: #9A4CFF, glow: 2});
+			}
 		}
+
+		//They grow until the next beat
+		repeat (AVO_BOSS_APPLES) {
+			array_push(split_apples, avo_cherry(AVO_BOSS_X + random_range(-90, 80), AVO_BOSS_Y + random_range(-50, 130), random(360), 1.2, {scale: 0.6, grow: 0.15, color: #28C860, glow: 1.6}));
+		}
+	});
+
+	timeline.at(avo_bar(78, 2), function() {
+		split_begin(0);
+		split_burst();
+	});
+
+	//A red fountain upside down: from the top of the player's part to the bottom, it spreads a bit to the sides
+	timeline.every(avo_bar(77, 2), avo_bar(78, 2.5), 0.06, function() {
+		split_begin(0);
+		var side = random_range(-2.3, 2.3);
+		var down = random_range(2, 4);
+		avo_cherry((split_area[0] + split_area[2]) / 2 + random_range(-6, 6), split_area[1], point_direction(0, 0, side, down), point_distance(0, 0, side, down), {scale: 0.75, color: #FF3C48, glow: 2, grav: 0.15, area: split_area});
 	});
 	#endregion
 
+	timeline.at(avo_bar(78, 3), function() {
+		split_begin(1);
+	});
+
+	timeline.at(avo_bar(77) + AVO_SPLIT_STEP * 2, function() {
+		split_begin(2);
+	});
+
 	#region 2: rings around the turning cross
-	timeline.beats(avo_bar(77) + AVO_SPLIT_STEP + AVO_BEAT, AVO_BEAT, 4, function() {
+	timeline.beats(avo_bar(79), AVO_BEAT, 3, function() {
 		split_begin(1);
 		var middle = (split_area[0] + split_area[2]) / 2;
 		avo_ring(middle, 304, 10, 4, random(36), 3.2, 0, {scale: 0.65, color: #80E0FF, glow: 2, curve: choose(-0.6, 0.6), area: split_area, life: 110});
@@ -896,29 +965,78 @@ function avo_part_split(timeline) {
 	#endregion
 
 	#region 3: the player is only a dot, but there are a lot more cherries
-	timeline.every(avo_bar(77) + AVO_SPLIT_STEP * 2 + 0.2, avo_bar(81) - 0.2, 0.09, function(i) {
+	timeline.every(avo_bar(77) + AVO_SPLIT_STEP * 2 + 0.2, avo_bar(AVO_ENDING_BAR) - 0.15, 0.09, function(i) {
 		split_begin(2);
 		var middle = (split_area[0] + split_area[2]) / 2;
 		avo_ring(middle + 60 * dsin(i * 11), 130, 5, 4, i * 17, 3.6, 0, {scale: 0.45, color: avo_rainbow(i / 3), area: split_area});
 	});
 	#endregion
 }
+
+///Miku of the first part, drawn behind the player
+function avo_boss_draw() {
+	var song_time = objAvoController.time;
+	var start = avo_bar(AVO_SPLIT_BAR);
+	var pulse = objAvoController.split_pulse;
+	objAvoController.split_pulse = max(pulse - 0.09, 0);
+
+	//Darker than the background of attack 19, a bit brighter on every beat
+	draw_set_color(c_black);
+	draw_set_alpha(0.62 - 0.16 * pulse);
+	draw_rectangle(0, 0, room_width, room_height, false);
+	draw_set_alpha(1);
+
+	//The part for the player
+	var right = 32 + AVO_SPLIT_WIDTH;
+	draw_rectangle_color(32, 32, right, 576, #101C2C, #182C40, #182C40, #101C2C, false);
+	gpu_set_blendmode(bm_add);
+	draw_rectangle_color(right - 26, 32, right, 576, c_black, #1C6C70, #1C6C70, c_black, false);
+	draw_rectangle_color(right, 32, right + 26, 576, #1C6C70, c_black, c_black, #1C6C70, false);
+	gpu_set_blendmode(bm_normal);
+	draw_set_color(merge_color( #40D8D0, c_white, pulse));
+	draw_line_width(right, 32, right, 576, 3);
+	draw_set_color(c_white);
+
+	//She slides in quickly and slows down, a few pictures stay behind her while she's fast
+	var glide = function(song_time, start) {
+		return AVO_BOSS_X + 320 * power(1 - clamp((song_time - start) / 0.9, 0, 1), 3);
+	};
+
+	var boss_x = glide(song_time, start);
+	var boss_y = 320 + 4 * dsin(clock * 2);
+	var size = AVO_BOSS_SCALE * (1 + 0.025 * pulse);
+	gpu_set_blendmode(bm_add);
+	draw_circle_color(boss_x, AVO_BOSS_Y, 250 + 30 * pulse, merge_color(c_black, #20C8B8, 0.3 + 0.25 * pulse), c_black, false);
+	gpu_set_blendmode(bm_normal);
+
+	for (var i = 3; i >= 1; i--) {
+		var ghost_x = glide(song_time - 0.05 * i, start);
+
+		if (ghost_x - boss_x > 3) {
+			draw_sprite_ext(sprAvoMikuBoss, 0, ghost_x, boss_y, size, size, 0, #60FFF0, 0.4 - 0.1 * i);
+		}
+	}
+
+	draw_sprite_ext(sprAvoMikuBoss, 0, boss_x, boss_y, size, size, 0, c_white, 1);
+}
 #endregion
 
-#region 2:29.6 - the end Shapes like at the beginning, then the screen gets white
+#region 2:30.6 - the end Very fast shapes, then the screen gets white
+#macro AVO_ENDING_BAR 81.5625 //7 beats before the last tapped one, frame 7531
+
 function avo_part_ending(timeline) {
 	#region Setup
-	ending_shapes = array_shuffle([avo_points_circle(14), avo_points_polygon(3, 5), avo_points_polygon(4, 4), avo_points_polygon(5, 3), avo_points_star(5, 2), avo_points_heart(18)]);
+	ending_shapes = array_shuffle([avo_points_circle(14), avo_points_polygon(3, 5), avo_points_polygon(4, 4), avo_points_polygon(5, 3), avo_points_star(5, 2), avo_points_heart(18), avo_points_star(4, 2)]);
 	ending_white = 0;
 
 	ending_begin = function() {
-		if (!avo_scene(81, -1, "tunnel")) {
+		if (!avo_scene(AVO_ENDING_BAR, -1, "tunnel")) {
 			return;
 		}
 
-		avo_vanish(objAvoCherry, 10);
-		avo_flash(14);
-		avo_move_player(AVO_INTRO_X, 440);
+		instance_destroy(objAvoCherry);
+		avo_flash(4);
+		avo_move_player(AVO_INTRO_X, 400);
 
 		avo_draw(AVO_DEPTH_FRONT - 15, -1, function() {
 			white = approach(white, objAvoController.ending_white, 0.025);
@@ -928,30 +1046,23 @@ function avo_part_ending(timeline) {
 	};
 	#endregion
 
-	#region Shapes
-	timeline.beats(avo_bar(81), AVO_BEAT / 2, 6, function(i) {
+	#region The player gets here together with the first shape, 6 more follow on the last tapped beats (frames 7531 - 7566)
+	timeline.beats(avo_bar(AVO_ENDING_BAR), AVO_SLOT, 7, function(i) {
 		ending_begin();
 
 		var shape_x, shape_y;
 
 		do {
-			shape_x = random_range(120, 680);
-			shape_y = random_range(100, 460);
-		} until (point_distance(shape_x, shape_y, AVO_PLAYER.x, AVO_PLAYER.y) > 140);
+			shape_x = random_range(90, 710);
+			shape_y = random_range(90, 520);
+		} until (point_distance(shape_x, shape_y, AVO_PLAYER.x, AVO_PLAYER.y) > 220);
 
-		avo_shape_burst(ending_shapes[i], shape_x, shape_y, 8, random(360), 7, 24, {color: avo_rainbow(i), glow: 2});
-		avo_shake(6, 10);
-	});
-	#endregion
-
-	#region The last fast drums
-	timeline.beats(avo_bar(81, 3), AVO_SLOT, 4, function(i) {
-		ending_begin();
-		avo_ring(AVO_INTRO_X, AVO_INTRO_Y, 24, 10, random(15), 9, 0, {color: avo_rainbow(i), glow: 3, harmless: true, dim: 0.9});
-		avo_shake(10 + i * 3, 12);
+		avo_shape_burst(ending_shapes[i], shape_x, shape_y, 24, random(360), random_range(16, 20), 0, {color: avo_rainbow(i), glow: 2});
+		avo_shake(6 + i, 10);
 	});
 
-	timeline.at(avo_bar(82), function() {
+	//The shapes are gone by then
+	timeline.at(avo_bar(82, 1), function() {
 		ending_begin();
 		ending_white = 1;
 		avo_vanish(objAvoCherry, 30);
