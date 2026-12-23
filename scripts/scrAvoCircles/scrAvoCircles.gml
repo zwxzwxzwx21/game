@@ -530,7 +530,7 @@ function avo_part_moon(timeline) {
 	};
 	#endregion
 
-	#region Down, up on the left, down on the right, and up in the middle
+	#region Down, then on 3 beats: up on the left, down on the right, and out of the floor in the middle
 	timeline.during(avo_bar(47), avo_bar(51) - 0.03, function() {
 		moon_begin();
 
@@ -544,26 +544,36 @@ function avo_part_moon(timeline) {
 			for (var i = 0; i < array_length(moon); i++) {
 				moon[i].harmless = (bar < 47.3);
 			}
+		} else if (bar < 48.25) {
+			moon_place(AVO_MOON_LEFT, lerp(690, -165, (bar - 48) * 4), AVO_MOON_SMALL);
 		} else if (bar < 48.5) {
-			moon_place(AVO_MOON_LEFT, lerp(770, -165, (bar - 48) * 2), AVO_MOON_SMALL);
-		} else if (bar < 49) {
-			moon_place(800 - AVO_MOON_LEFT, lerp(-165, 770, (bar - 48.5) * 2), AVO_MOON_SMALL);
+			moon_place(800 - AVO_MOON_LEFT, lerp(-82, 770, (bar - 48.25) * 4), AVO_MOON_SMALL);
 		} else {
-			var part = clamp((bar - 49) / 0.25, 0, 1);
-			moon_place(AVO_INTRO_X, lerp(790, 640, part) + 8 * dsin(time * 400), AVO_MOON_SMALL);
+			var part = 1 - sqr(1 - clamp((bar - 48.5) / 0.12, 0, 1));
+			moon_place(AVO_INTRO_X, lerp(690, 610, part) + 8 * dsin(time * 400) * part, AVO_MOON_SMALL);
 		}
 	});
 
-	//It's clear where it's going to be
-	timeline.at(avo_bar(47, 1), function() {
+	//It moves on the beats tapped in the game (frames 4434, 4458 and 4481)
+	timeline.beats(avo_bar(48), AVO_BEAT, 3, function() {
 		moon_begin();
-		moon_arrow(AVO_MOON_LEFT, 540, 90, 70);
+		avo_shake(9, 12);
 	});
 
-	timeline.at(avo_bar(48, 1), function() {
-		moon_begin();
-		moon_arrow(800 - AVO_MOON_LEFT, 70, 270, 26);
-	});
+	//It's clear where it's going to be, every arrow is there until the circle comes: [bar, x, y, direction, steps]
+	moon_arrows = [
+		[47.25, AVO_MOON_LEFT, 540, 90, 69],
+		[47.65, 800 - AVO_MOON_LEFT, 70, 270, 55],
+		[48.05, AVO_INTRO_X, 550, 90, 41]
+	];
+
+	for (var i = 0; i < array_length(moon_arrows); i++) {
+		timeline.at(avo_bar(moon_arrows[i][0]), function(index) {
+			moon_begin();
+			var arrow = moon_arrows[index];
+			moon_arrow(arrow[1], arrow[2], arrow[3], arrow[4]);
+		}, i);
+	}
 
 	moon_arrow = function(x, y, dir, steps) {
 		avo_draw(AVO_DEPTH_FRONT, steps, function() {
@@ -596,7 +606,7 @@ function avo_part_moon(timeline) {
 	#endregion
 
 	#region Fountain
-	timeline.every(avo_bar(49, 1), avo_bar(50, 3), 0.06, function(i) {
+	timeline.every(avo_bar(48, 3), avo_bar(50, 3), 0.06, function(i) {
 		moon_begin();
 		avo_fountain(AVO_INTRO_X + random_range(-60, 60), 520, 2, 90 + 18 * dsin(i * 14), 44, 9, 15, 0.22, {scale: 0.8, color: make_color_hsv(150 + random(60), 180, 255)});
 
