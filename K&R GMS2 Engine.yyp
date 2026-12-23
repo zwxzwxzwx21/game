@@ -584,6 +584,7 @@
     {"id":{"name":"scrUtilityFunctions","path":"scripts/scrUtilityFunctions/scrUtilityFunctions.yy",},},
     {"id":{"name":"scrWetventureManagement","path":"scripts/scrWetventureManagement/scrWetventureManagement.yy",},},
     {"id":{"name":"shdAvoDeath","path":"shaders/shdAvoDeath/shdAvoDeath.yy",},},
+    {"id":{"name":"shdAvoDream","path":"shaders/shdAvoDream/shdAvoDream.yy",},},
     {"id":{"name":"shdAvoGrey","path":"shaders/shdAvoGrey/shdAvoGrey.yy",},},
     {"id":{"name":"shdPxUpscale","path":"shaders/shdPxUpscale/shdPxUpscale.yy",},},
     {"id":{"name":"bgmAvoidance","path":"sounds/bgmAvoidance/bgmAvoidance.yy",},},
