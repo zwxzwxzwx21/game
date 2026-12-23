@@ -24,6 +24,7 @@ function avo_part_chase(timeline) {
 	chase_hand = [];
 	chase_rim = [];
 	chase_small = [];
+	chase_rows = [0, 1, 0, 1]; //Colors of the falling rows, 0 is black and 1 is white
 	chase_gate = [];
 	chase_right = []; //Closes the second place on the right
 	chase_floor = [];
@@ -59,6 +60,9 @@ function avo_part_chase(timeline) {
 		chase_view = (bar == 0) ? [AVO_CLOCK_X, AVO_CLOCK_Y] : [place[0], place[1]];
 		chase_floor = avo_floor(42, 758, 562);
 		chase_small = [];
+		var first = irandom(1);
+		var last = irandom(1);
+		chase_rows = [first, 1 - first, last, 1 - last];
 		chase_gate = [];
 		chase_right = [];
 		chase_shaft = [];
@@ -319,11 +323,8 @@ function avo_part_chase(timeline) {
 	timeline.at(avo_bar(61), function() {
 		chase_begin();
 		chase_rim = avo_ring(AVO_CLOCK_X, AVO_CLOCK_Y, 40, AVO_CLOCK_RADIUS + 8, 0, 0, 0, {scale: 0.5, color: #FFD0D0, glow: 1.6, fade: 12});
-		//It goes a bit past the middle too, so the player has to run around it. It's thinner there
-		var opts = {scale: 0.4, color: #FF5050, glow: 2.2, fade: 12};
-		chase_hand = avo_line(AVO_CLOCK_X - 9, AVO_CLOCK_Y, AVO_CLOCK_X + 1.5, AVO_CLOCK_Y, 2, 0, 0, 0, opts);
-		opts.scale = 0.65;
-		chase_hand = array_concat(chase_hand, avo_line(AVO_CLOCK_X + 12, AVO_CLOCK_Y, AVO_CLOCK_X + AVO_CLOCK_RADIUS, AVO_CLOCK_Y, 9, 0, 0, 0, opts));
+		//Two of its cherries are behind the middle. It kills at once, otherwise it was possible to jump through it at the start
+		chase_hand = avo_line(AVO_CLOCK_X - 19.5, AVO_CLOCK_Y, AVO_CLOCK_X + AVO_CLOCK_RADIUS, AVO_CLOCK_Y, 12, 0, 0, 0, {scale: 0.65, color: #FF5050, glow: 2.2});
 		avo_orbit(chase_hand, AVO_CLOCK_X, AVO_CLOCK_Y, 0);
 	});
 
@@ -336,7 +337,7 @@ function avo_part_chase(timeline) {
 
 		for (var i = 0; i < array_length(chase_hand); i++) {
 			with (chase_hand[i]) {
-				orbit_angle = (i == 0) ? angle + 180 : angle; //The first one is behind the middle
+				orbit_angle = (i < 2) ? angle + 180 : angle;
 			}
 		}
 
@@ -368,7 +369,7 @@ function avo_part_chase(timeline) {
 	});
 	#endregion
 
-	#region Bar 62: closed on the second platform, small cherries fall from the one above
+	#region Bar 62: closed on the second platform, black and white rows fall from the one above
 	timeline.at(avo_bar(62), function() {
 		chase_begin();
 		chase_gate = avo_line(86, 234, 86, 280, 4, 0, 0, 0, {scale: 0.75, color: #C060FF, glow: 2, fade: 8});
@@ -378,18 +379,24 @@ function avo_part_chase(timeline) {
 	timeline.during(avo_bar(62), avo_frame(AVO_CHASE_OPEN), function() {
 		chase_begin();
 
-		if (array_length(chase_right) == 0 && ((AVO_PLAYER.x < 244 && AVO_PLAYER.y > 220 && AVO_PLAYER.y < 285) || time > avo_frame(5762))) {
+		if (array_length(chase_right) == 0 && ((AVO_PLAYER.x < 244 && AVO_PLAYER.y > 220 && AVO_PLAYER.y < 285) || time > avo_frame(5772))) {
 			chase_check(32, 215, 250, 290);
 			chase_right = avo_line(266, 234, 266, 280, 4, 0, 0, 0, {scale: 0.75, color: #C060FF, glow: 2, fade: 5});
 		}
 	});
 
-	timeline.beats(avo_bar(61, 3), AVO_SLOT, 14, function(i) {
+	//Whole rows of one color, so the player has to shoot to become black or white like the next one.
+	//They can be seen inside of the platform for 18 steps before they fall, the first one falls right before bar 62
+	timeline.beats(avo_bar(62) - AVO_SLOT - 18 / AVO_FPS, AVO_SLOT * 3, 4, function(row) {
 		chase_begin();
 
-		//They can be seen inside of the platform before they start falling
-		repeat ((i % 3 == 2) ? 2 : 1) {
-			array_push(chase_small, avo_cherry(random_range(102, 250), 213, 270, 2.2, {scale: 0.38, color: (i % 2 == 0) ? #FFA040 : #FF5050, glow: 2, fade: 18, delay: 18, area: [96, 200, 256, 290]}));
+		if (mono_side == undefined && !dead) {
+			mono_alpha = 1;
+			avo_mono(irandom(1));
+		}
+
+		for (var i = 0; i < 11; i++) {
+			array_push(chase_small, avo_cherry(101 + 15 * i, 213, 270, 3.2, {scale: 0.45, side: chase_rows[row], glow: 2, fade: 12, delay: 18, area: [96, 200, 256, 290]}));
 		}
 	});
 
@@ -403,6 +410,7 @@ function avo_part_chase(timeline) {
 	timeline.at(avo_frame(AVO_CHASE_OPEN), function() {
 		chase_begin();
 		avo_vanish(chase_small, 6);
+		avo_mono(undefined);
 		avo_shake(6, 10);
 		chase_goal(70, 200);
 
